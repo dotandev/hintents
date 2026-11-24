@@ -21,6 +21,23 @@ const wasmTargetPath = "target/wasm32-unknown-unknown/release"
 // (.dwp or .debug.wasm) is found for a given module hash.
 var ErrDetachedSymbolNotFound = errors.New("detached debug symbols not found")
 
+// ErrInvalidModuleHash is returned when a module hash is not exactly 64 hexadecimal characters.
+var ErrInvalidModuleHash = errors.New("invalid module hash: must be exactly 64 hexadecimal characters")
+
+// isValidModuleHash checks whether s is exactly 64 lowercase hexadecimal characters.
+func isValidModuleHash(s string) bool {
+	if len(s) != 64 {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
+			return false
+		}
+	}
+	return true
+}
+
 // DetachedSymbolNotFoundError provides details on which directories were searched
 // when a detached symbol file could not be found for a given module hash.
 type DetachedSymbolNotFoundError struct {
@@ -215,8 +232,8 @@ func matchFileWithHash(path string, targetHash string) bool {
 // If dirs is empty, DefaultDetachedSymbolDirs("") is used.
 func FindDetachedSymbolFile(dirs []string, moduleHash string) (string, error) {
 	cleanHash := strings.ToLower(strings.TrimSpace(moduleHash))
-	if cleanHash == "" {
-		return "", errors.New("module hash cannot be empty")
+	if !isValidModuleHash(cleanHash) {
+		return "", fmt.Errorf("%w: got %q", ErrInvalidModuleHash, moduleHash)
 	}
 
 	searchDirs := dirs
@@ -241,6 +258,7 @@ func FindDetachedSymbolFile(dirs []string, moduleHash string) (string, error) {
 			filepath.Join(dir, cleanHash, cleanHash+".debug.wasm"),
 		}
 		for _, cand := range candidates {
+			// #nosec G703 -- cleanHash is validated as 64 lowercase hex characters by isValidModuleHash
 			if fi, err := os.Stat(cand); err == nil && !fi.IsDir() {
 				abs, err := filepath.Abs(cand)
 				if err == nil {
@@ -273,7 +291,7 @@ func FindDetachedSymbolFile(dirs []string, moduleHash string) (string, error) {
 	}
 
 	return "", &DetachedSymbolNotFoundError{
-		ModuleHash: moduleHash,
+		ModuleHash: cleanHash,
 		Dirs:       searchDirs,
 	}
 }
@@ -381,6 +399,7 @@ func LoadDWARFForModule(moduleData []byte, searchDirs []string) (*dwarf.Parser, 
 		return nil, fmt.Errorf("module has no embedded DWARF: %w", err)
 	}
 
+	// #nosec G703 -- filePath is resolved using validated 64-character hex moduleHash
 	debugData, err := os.ReadFile(filePath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read detached symbol file %q: %w", filePath, err)
