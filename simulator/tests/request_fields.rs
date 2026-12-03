@@ -190,6 +190,39 @@ fn ledger_context_survives_ledger_entry_injection() {
 }
 
 #[test]
+fn omitted_ledger_sequence_preserves_existing_sequence() {
+    let expected_proto = host_protocol_version();
+    let mut host = SimHost::new(HostConfig::default());
+    host.set_ledger_sequence(512)
+        .expect("initial ledger sequence should be set");
+
+    let ts_only_payload = build_request_json(&json!({
+        "ledger_timestamp": 1_700_000_500_u64,
+    }));
+    let ts_only_req: SimulationRequest = serde_json::from_str(&ts_only_payload).unwrap();
+    assert_eq!(ts_only_req.ledger_sequence, None);
+
+    host.apply_request_ledger_context(&ts_only_req)
+        .expect("timestamp-only update should preserve existing sequence");
+    let info = host.ledger_info().unwrap();
+    assert_eq!(info.sequence_number, 512);
+    assert_eq!(info.timestamp, 1_700_000_500);
+
+    let proto_only_payload = build_request_json(&json!({
+        "protocol_version": expected_proto,
+    }));
+    let proto_only_req: SimulationRequest = serde_json::from_str(&proto_only_payload).unwrap();
+    assert_eq!(proto_only_req.ledger_sequence, None);
+
+    host.apply_request_ledger_context(&proto_only_req)
+        .expect("protocol-only update should preserve existing sequence and timestamp");
+    let info = host.ledger_info().unwrap();
+    assert_eq!(info.sequence_number, 512);
+    assert_eq!(info.timestamp, 1_700_000_500);
+    assert_eq!(info.protocol_version, expected_proto);
+}
+
+#[test]
 fn binary_executes_request_with_default_and_explicit_protocol_version() {
     let default_req = build_request_json(&json!({
         "ledger_sequence": 100,

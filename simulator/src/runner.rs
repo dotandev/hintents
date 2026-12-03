@@ -729,7 +729,10 @@ impl SimHost {
             || request.clock_advance_seconds.is_some()
             || request.protocol_version.is_some()
         {
-            let seq = request.ledger_sequence.unwrap_or(0);
+            let seq = request
+                .ledger_sequence
+                .or_else(|| self.get_ledger_sequence())
+                .unwrap_or(0);
             let effective_timestamp =
                 if request.ledger_timestamp.is_some() || request.clock_advance_seconds.is_some() {
                     Some(self.get_clock())
