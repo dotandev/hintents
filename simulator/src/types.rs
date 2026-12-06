@@ -47,6 +47,8 @@ pub struct SimulationRequest {
     /// when memory consumption exceeds this limit, simulating live network constraints.
     pub memory_limit: Option<u64>,
     #[serde(default)]
+    pub budget_limits: Option<BudgetLimits>,
+    #[serde(default)]
     pub restore_preamble: Option<serde_json::Value>,
     #[serde(default)]
     pub include_linear_memory: bool,
@@ -79,6 +81,12 @@ pub struct SimulationRequest {
     /// protocol this host build supports.
     #[serde(default)]
     pub protocol_version: Option<u32>,
+}
+
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq)]
+pub struct BudgetLimits {
+    pub cpu_instructions: u64,
+    pub memory_bytes: u64,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone)]

@@ -535,6 +535,7 @@ Local WASM Replay Mode:
 					Timestamp:         ts,
 					LedgerSequence:    resp.LedgerSequence,
 					ProtocolVersion:   nil,
+					BudgetLimits:      resolveReplayBudgetLimits(ctx, client),
 					EnableSnapshots:   snapshotsFlag,
 					EnableAssetSafety: assetSafetyFlag,
 				}
@@ -597,6 +598,7 @@ Local WASM Replay Mode:
 						LedgerEntries:   entries,
 						Timestamp:       ts,
 						LedgerSequence:  resp.LedgerSequence,
+						BudgetLimits:    resolveReplayBudgetLimits(ctx, client),
 						EnableSnapshots: snapshotsFlag,
 					}
 					applySimulationFeeMocks(primaryReq)
@@ -641,6 +643,7 @@ Local WASM Replay Mode:
 						LedgerEntries:   entries,
 						Timestamp:       ts,
 						LedgerSequence:  compareResp.LedgerSequence,
+						BudgetLimits:    resolveReplayBudgetLimits(ctx, compareClient),
 						EnableSnapshots: snapshotsFlag,
 					}
 					applySimulationFeeMocks(compareReq)
@@ -1611,6 +1614,28 @@ func collectVisibleSections(resp *simulator.SimulationResponse, findings []secur
 		sections = append(sections, "tokenflow")
 	}
 	return sections
+}
+
+type contractComputeLimitsFetcher interface {
+	GetContractComputeLimits(ctx context.Context) (*rpc.ContractComputeLimits, error)
+}
+
+func resolveReplayBudgetLimits(ctx context.Context, client contractComputeLimitsFetcher) *simulator.BudgetLimits {
+	if client == nil {
+		return nil
+	}
+	limits, err := client.GetContractComputeLimits(ctx)
+	if err != nil {
+		logger.Logger.Warn("Failed to fetch network compute limits; using simulator defaults", "error", err)
+		return nil
+	}
+	if limits == nil {
+		return nil
+	}
+	return &simulator.BudgetLimits{
+		CpuInstructions: limits.TxMaxInstructions,
+		MemoryBytes:     limits.TxMemoryLimit,
+	}
 }
 
 func applySimulationFeeMocks(req *simulator.SimulationRequest) {

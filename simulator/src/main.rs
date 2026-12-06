@@ -458,6 +458,18 @@ fn categorize_events(
 ///
 /// May panic if JSON serialization of the response fails (should not happen
 /// with valid `SimulationResponse` structures).
+pub(crate) fn host_config_from_request(request: &types::SimulationRequest) -> HostConfig {
+    HostConfig::default()
+        .with_budget_limits(
+            request
+                .budget_limits
+                .as_ref()
+                .map(|b| (b.cpu_instructions, b.memory_bytes)),
+        )
+        .with_calibration(request.resource_calibration.clone())
+        .with_memory_limit(request.memory_limit)
+}
+
 fn main() {
     init_logger();
 
@@ -619,9 +631,7 @@ fn main() {
     };
 
     // Initialize Host
-    let host_config = HostConfig::default()
-        .with_calibration(request.resource_calibration.clone())
-        .with_memory_limit(request.memory_limit);
+    let host_config = host_config_from_request(&request);
     let mut sim_host = runner::SimHost::new(host_config);
     if let Err(e) = sim_host.apply_request_ledger_context(&request) {
         send_error(format!("Failed to set ledger context: {e}"));

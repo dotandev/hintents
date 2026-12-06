@@ -67,6 +67,7 @@ mod restore_preamble_tests {
             enable_coverage: false,
             coverage_lcov_path: None,
             memory_limit: None,
+            budget_limits: None,
             restore_preamble: Some(restore_preamble),
             include_linear_memory: false,
             enable_asset_safety: false,
@@ -96,6 +97,32 @@ mod restore_preamble_tests {
             }
         }
 
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod budget_limits_tests {
+    use crate::host_config_from_request;
+    use crate::runner::SimHost;
+    use crate::types::SimulationRequest;
+
+    #[test]
+    fn test_request_budget_limits_configure_host_budget() -> Result<(), Box<dyn std::error::Error>> {
+        let json = serde_json::json!({
+            "envelope_xdr": "",
+            "result_meta_xdr": "",
+            "enable_optimization_advisor": false,
+            "budget_limits": {
+                "cpu_instructions": 123_456_789u64,
+                "memory_bytes": 33_554_432u64
+            }
+        });
+        let req: SimulationRequest = serde_json::from_value(json)?;
+        let sim_host = SimHost::new(host_config_from_request(&req));
+        let budget = sim_host.inner.budget_cloned();
+        assert_eq!(budget.get_cpu_insns_remaining()?, 123_456_789);
+        assert_eq!(budget.get_mem_bytes_remaining()?, 33_554_432);
         Ok(())
     }
 }

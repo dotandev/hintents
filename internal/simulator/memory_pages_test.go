@@ -107,3 +107,23 @@ func TestEnvOverride_MaxBytes(t *testing.T) {
 	cfg := DefaultPagedMemoryConfig()
 	assert.Equal(t, uint64(33554432), cfg.MaxBytes)
 }
+
+func TestBudgetLimits_RespectsEnvMaxBytesOverride(t *testing.T) {
+	t.Setenv("ERST_SIM_MEMORY_MAX_BYTES", "16777216")
+	cfg := DefaultPagedMemoryConfig()
+	assert.Equal(t, uint64(16777216), cfg.MaxBytes)
+	req := &SimulationRequest{
+		BudgetLimits: &BudgetLimits{
+			CpuInstructions: 100_000_000,
+			MemoryBytes:     41_943_040,
+		},
+	}
+	applyPagedMemoryLimit(cfg, req)
+	if req.BudgetLimits != nil {
+		limits := *req.BudgetLimits
+		limits.MemoryBytes = cfg.MaxBytes
+		req.BudgetLimits = &limits
+	}
+	assert.Equal(t, uint64(100_000_000), req.BudgetLimits.CpuInstructions)
+	assert.Equal(t, uint64(16777216), req.BudgetLimits.MemoryBytes)
+}

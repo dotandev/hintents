@@ -207,8 +207,15 @@ func (r *Runner) Run(ctx context.Context, req *SimulationRequest) (*SimulationRe
 	if req.MemoryLimit == nil {
 		req.MemoryLimit = getSimulatorMemoryLimit(req)
 	}
-	// Apply lazy paged memory allocation instead of eagerly zeroing full 64 MiB.
-	applyPagedMemoryLimit(DefaultPagedMemoryConfig(), req)
+	// Apply lazy paged memory allocation instead of eagerly zeroing full 64 MiB,
+	// and preserve explicit ERST_SIM_MEMORY_MAX_BYTES overrides over network limits.
+	pagedCfg := DefaultPagedMemoryConfig()
+	applyPagedMemoryLimit(pagedCfg, req)
+	if req.BudgetLimits != nil && os.Getenv("ERST_SIM_MEMORY_MAX_BYTES") != "" {
+		limits := *req.BudgetLimits
+		limits.MemoryBytes = pagedCfg.MaxBytes
+		req.BudgetLimits = &limits
+	}
 	if req.CoverageLCOVPath == nil {
 		req.CoverageLCOVPath = getSimulatorCoverageLCOVPath(req)
 	}

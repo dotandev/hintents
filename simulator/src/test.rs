@@ -517,6 +517,7 @@ mod contract_execution_tests {
             coverage_lcov_path: None,
             resource_calibration: None,
             memory_limit: None,
+            budget_limits: None,
             restore_preamble: None,
             include_linear_memory: false,
             enable_asset_safety: false,
