@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"errors"
+	"github.com/dotandev/hintents/internal/rpc"
 	"github.com/dotandev/hintents/internal/simulator"
 	"github.com/stellar/go-stellar-sdk/xdr"
 	"github.com/stretchr/testify/assert"
@@ -367,4 +369,54 @@ func buildTestEnvelopeXdr(t *testing.T) string { //nolint:unused // Reserved for
 	assert.NoError(t, err)
 
 	return base64.StdEncoding.EncodeToString(envelopeBytes)
+}
+
+type stubLedgerHeaderFetcher struct {
+	resp   *rpc.LedgerHeaderResponse
+	err    error
+	called int
+}
+
+func (s *stubLedgerHeaderFetcher) GetLedgerHeader(_ context.Context, _ uint32) (*rpc.LedgerHeaderResponse, error) {
+	s.called++
+	return s.resp, s.err
+}
+
+func TestResolveReplayProtocolVersion(t *testing.T) {
+	ctx := context.Background()
+
+	t.Run("explicit flag wins over header fetch", func(t *testing.T) {
+		validVersion := simulator.Supported()[0]
+		fetcher := &stubLedgerHeaderFetcher{
+			resp: &rpc.LedgerHeaderResponse{ProtocolVersion: 22},
+		}
+		got, err := resolveReplayProtocolVersion(ctx, fetcher, 12345, validVersion)
+		assert.NoError(t, err)
+		if assert.NotNil(t, got) {
+			assert.Equal(t, validVersion, *got)
+		}
+		assert.Equal(t, 0, fetcher.called)
+	})
+
+	t.Run("uses ledger header protocol version when flag is unset", func(t *testing.T) {
+		fetcher := &stubLedgerHeaderFetcher{
+			resp: &rpc.LedgerHeaderResponse{Sequence: 12345, ProtocolVersion: 22},
+		}
+		got, err := resolveReplayProtocolVersion(ctx, fetcher, 12345, 0)
+		assert.NoError(t, err)
+		if assert.NotNil(t, got) {
+			assert.Equal(t, uint32(22), *got)
+		}
+		assert.Equal(t, 1, fetcher.called)
+	})
+
+	t.Run("falls back to host default when header lookup fails", func(t *testing.T) {
+		fetcher := &stubLedgerHeaderFetcher{
+			err: errors.New("rpc unavailable"),
+		}
+		got, err := resolveReplayProtocolVersion(ctx, fetcher, 12345, 0)
+		assert.NoError(t, err)
+		assert.Nil(t, got)
+		assert.Equal(t, 1, fetcher.called)
+	})
 }

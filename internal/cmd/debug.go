@@ -539,12 +539,16 @@ Local WASM Replay Mode:
 					EnableAssetSafety: assetSafetyFlag,
 				}
 
-				// Apply protocol version override if specified
+				var headerFetcher ledgerHeaderFetcher
+				if client != nil {
+					headerFetcher = client
+				}
+				protoVer, protoErr := resolveReplayProtocolVersion(ctx, headerFetcher, resp.LedgerSequence, protocolVersionFlag)
+				if protoErr != nil {
+					return protoErr
+				}
+				simReq.ProtocolVersion = protoVer
 				if protocolVersionFlag > 0 {
-					if err := simulator.Validate(protocolVersionFlag); err != nil {
-						return fmt.Errorf("invalid protocol version %d: %w", protocolVersionFlag, err)
-					}
-					simReq.ProtocolVersion = &protocolVersionFlag
 					fmt.Printf("Using protocol version override: %d\n", protocolVersionFlag)
 				}
 				applySimulationFeeMocks(simReq)
@@ -591,12 +595,22 @@ Local WASM Replay Mode:
 						entries = simulator.MergeLedgerOverrides(entries, overrideEntries)
 						fmt.Printf("Applied %d mock ledger override entries to primary comparison\n", len(overrideEntries))
 					}
+					var headerFetcher ledgerHeaderFetcher
+					if client != nil {
+						headerFetcher = client
+					}
+					primaryProto, protoErr := resolveReplayProtocolVersion(ctx, headerFetcher, resp.LedgerSequence, protocolVersionFlag)
+					if protoErr != nil {
+						primaryErr = protoErr
+						return
+					}
 					primaryReq := &simulator.SimulationRequest{
 						EnvelopeXdr:     resp.EnvelopeXdr,
 						ResultMetaXdr:   resp.ResultMetaXdr,
 						LedgerEntries:   entries,
 						Timestamp:       ts,
 						LedgerSequence:  resp.LedgerSequence,
+						ProtocolVersion: primaryProto,
 						EnableSnapshots: snapshotsFlag,
 					}
 					applySimulationFeeMocks(primaryReq)
@@ -635,12 +649,22 @@ Local WASM Replay Mode:
 						fmt.Printf("Applied %d mock ledger override entries to compare comparison\n", len(overrideEntries))
 					}
 
+					var compareFetcher ledgerHeaderFetcher
+					if compareClient != nil {
+						compareFetcher = compareClient
+					}
+					compareProto, protoErr := resolveReplayProtocolVersion(ctx, compareFetcher, compareResp.LedgerSequence, protocolVersionFlag)
+					if protoErr != nil {
+						compareErr = protoErr
+						return
+					}
 					compareReq := &simulator.SimulationRequest{
 						EnvelopeXdr:     compareResp.EnvelopeXdr,
 						ResultMetaXdr:   compareResp.ResultMetaXdr,
 						LedgerEntries:   entries,
 						Timestamp:       ts,
 						LedgerSequence:  compareResp.LedgerSequence,
+						ProtocolVersion: compareProto,
 						EnableSnapshots: snapshotsFlag,
 					}
 					applySimulationFeeMocks(compareReq)
@@ -1611,6 +1635,41 @@ func collectVisibleSections(resp *simulator.SimulationResponse, findings []secur
 		sections = append(sections, "tokenflow")
 	}
 	return sections
+}
+
+type ledgerHeaderFetcher interface {
+	GetLedgerHeader(ctx context.Context, sequence uint32) (*rpc.LedgerHeaderResponse, error)
+}
+
+func resolveReplayProtocolVersion(
+	ctx context.Context,
+	client ledgerHeaderFetcher,
+	ledgerSequence uint32,
+	override uint32,
+) (*uint32, error) {
+	if override > 0 {
+		if err := simulator.Validate(override); err != nil {
+			return nil, fmt.Errorf("invalid protocol version %d: %w", override, err)
+		}
+		v := override
+		return &v, nil
+	}
+	if client == nil || ledgerSequence == 0 {
+		return nil, nil
+	}
+	header, err := client.GetLedgerHeader(ctx, ledgerSequence)
+	if err != nil {
+		logger.Logger.Warn("Failed to fetch ledger header for protocol version; using host default",
+			"ledger_sequence", ledgerSequence,
+			"error", err,
+		)
+		return nil, nil
+	}
+	if header == nil || header.ProtocolVersion == 0 {
+		return nil, nil
+	}
+	v := header.ProtocolVersion
+	return &v, nil
 }
 
 func applySimulationFeeMocks(req *simulator.SimulationRequest) {
