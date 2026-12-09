@@ -30,6 +30,14 @@ var authDebugCmd = &cobra.Command{
 	Short:   "Debug multi-signature and threshold-based authorization failures",
 	Long: `Analyze multi-signature authorization flows and identify which signatures or thresholds failed.
 
+Every account the transaction needs (its source, each operation's source and,
+for a fee bump, the fee source) is checked: which of its signers signed, the
+weight collected, and the threshold the operations require. Soroban
+authorization entries are listed with the address and call they authorize.
+
+Signers and thresholds are read from the ledger now, not as they were when the
+transaction ran, so a signer change since then is reflected in the result.
+
 Examples:
   erst auth-debug <tx-hash>
   erst auth-debug --detailed <tx-hash>
@@ -48,7 +56,8 @@ Examples:
 			defer probeCancel()
 			if resolved, err := rpc.ResolveNetwork(probeCtx, args[0], token); err == nil {
 				authNetworkFlag = string(resolved)
-				fmt.Printf("Resolved network: %s\n", authNetworkFlag)
+				// stderr, so --json output on stdout stays parseable.
+				fmt.Fprintf(os.Stderr, "Resolved network: %s\n", authNetworkFlag)
 			}
 		}
 		switch rpc.Network(authNetworkFlag) {
@@ -80,8 +89,6 @@ Examples:
 			return errors.WrapRPCConnectionFailed(err)
 		}
 
-		fmt.Printf("Transaction Envelope: %d bytes\n", len(resp.EnvelopeXdr))
-
 		config := authtrace.Config{
 			TraceCustomContracts: true,
 			CaptureSigDetails:    true,
@@ -89,7 +96,10 @@ Examples:
 		}
 
 		tracker := authtrace.NewTracker(config)
-		trace := tracker.GenerateTrace()
+		trace, err := analyzeAuth(cmd.Context(), client.GetLedgerEntries, resp.EnvelopeXdr, resp.ResultXdr, client.GetNetworkPassphrase(), tracker)
+		if err != nil {
+			return errors.WrapValidationError(fmt.Sprintf("auth analysis failed: %v", err))
+		}
 		reporter := authtrace.NewDetailedReporter(trace)
 
 		if authJSONOutputFlag {
