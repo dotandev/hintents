@@ -100,7 +100,7 @@ func findSimBinary(simPathOverride string) (string, string, error) {
 	// 3. Next to the erst executable. Release archives and package managers
 	// ship erst and erst-sim side by side, so an unpacked archive works
 	// without being on PATH.
-	if p, ok := siblingSimBinary(); ok {
+	if p, ok := SiblingBinary(); ok {
 		return p, "next to erst executable", nil
 	}
 
@@ -139,10 +139,11 @@ func findSimBinary(simPathOverride string) (string, string, error) {
 	return "", "", errors.WrapSimulatorNotFound("erst-sim binary not found (use --sim-path or set ERST_SIM_PATH)")
 }
 
-// siblingSimBinary looks for erst-sim in the directory of the running erst
+// SiblingBinary looks for erst-sim in the directory of the running erst
 // executable, following symlinks so a Homebrew-style bin/erst link resolves
-// to the directory the real binary lives in.
-func siblingSimBinary() (string, bool) {
+// to the directory the real binary lives in. Release archives and install.sh
+// put both binaries side by side.
+func SiblingBinary() (string, bool) {
 	exe, err := os.Executable()
 	if err != nil {
 		return "", false

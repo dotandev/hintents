@@ -19,6 +19,7 @@ import (
 	"github.com/dotandev/hintents/internal/config"
 	"github.com/dotandev/hintents/internal/deeplink"
 	"github.com/dotandev/hintents/internal/rpc"
+	"github.com/dotandev/hintents/internal/simulator"
 
 	"github.com/spf13/cobra"
 )
@@ -319,13 +320,26 @@ func checkSimulator(verbose bool) DependencyStatus {
 		}
 	}
 
+	// Next to the erst executable first: that is where release archives,
+	// install.sh and the Homebrew formula put it.
+	if simPath, ok := simulator.SiblingBinary(); ok {
+		versionOutput, validationErr := validateSimulatorBinary(simPath)
+		if validationErr == nil {
+			dep.Installed = true
+			dep.Path = simPath
+			dep.Version = versionOutput
+			return dep
+		}
+		dep.FixHint = validationErr.Error()
+	}
+
 	// Also check in PATH
 	if simPath, err := exec.LookPath("erst-sim"); err == nil {
 		versionOutput, validationErr := validateSimulatorBinary(simPath)
 		if validationErr == nil {
 			dep.Installed = true
 			dep.Path = simPath
-			dep.Version = strings.TrimSpace(versionOutput)
+			dep.Version = versionOutput
 			return dep
 		}
 		dep.FixHint = validationErr.Error()
@@ -342,7 +356,7 @@ func checkSimulator(verbose bool) DependencyStatus {
 			}
 			dep.Installed = true
 			dep.Path = absPath
-			dep.Version = strings.TrimSpace(versionOutput)
+			dep.Version = versionOutput
 			return dep
 		}
 	}
@@ -350,22 +364,48 @@ func checkSimulator(verbose bool) DependencyStatus {
 	return dep
 }
 
+// validateSimulatorBinary checks that path is a working erst-sim and returns
+// its version.
+//
+// erst-sim builds that understand --version print a line containing
+// "erst-sim". Builds up to v0.1.0 ignore arguments, read a request from stdin
+// and, given none, answer with a JSON error object that has a "status" field;
+// that reply is accepted too, so released binaries are recognised.
 func validateSimulatorBinary(path string) (string, error) {
-	cmd := exec.Command(path, "--version")
-	output, err := cmd.CombinedOutput()
-	text := strings.TrimSpace(string(output))
-	if err != nil {
-		if text == "" {
-			return "", fmt.Errorf("erst-sim version check failed with non-zero exit code: %v", err)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	cmd := exec.CommandContext(ctx, path, "--version")
+	cmd.Stdin = strings.NewReader("")
+	stdout, err := cmd.Output()
+	if ctx.Err() != nil {
+		return "", fmt.Errorf("erst-sim did not respond within 15s")
+	}
+	text := strings.TrimSpace(string(stdout))
+
+	for _, line := range strings.Split(text, "\n") {
+		if strings.Contains(line, "erst-sim") && !strings.HasPrefix(strings.TrimSpace(line), "{") {
+			return strings.TrimSpace(line), nil
 		}
-		return "", fmt.Errorf("erst-sim version check failed with non-zero exit code: %v (%s)", err, text)
 	}
-
-	if !strings.Contains(text, "erst-sim") {
-		return "", fmt.Errorf("erst-sim validation failed: --version output did not contain \"erst-sim\"")
+	if isSimulatorReply(text) {
+		return "unknown (this build has no --version)", nil
 	}
+	if err != nil {
+		return "", fmt.Errorf("erst-sim check failed: %v", err)
+	}
+	return "", fmt.Errorf("erst-sim validation failed: %s did not answer like erst-sim", path)
+}
 
-	return text, nil
+// isSimulatorReply reports whether out ends with erst-sim's JSON response
+// object. Log lines go to stderr, so stdout holds only the response.
+func isSimulatorReply(out string) bool {
+	lines := strings.Split(strings.TrimSpace(out), "\n")
+	last := strings.TrimSpace(lines[len(lines)-1])
+	var reply struct {
+		Status *string `json:"status"`
+	}
+	return json.Unmarshal([]byte(last), &reply) == nil && reply.Status != nil
 }
 
 // checkCacheDir verifies the cache directory exists (NEW: Issue #9)
