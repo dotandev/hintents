@@ -302,6 +302,12 @@ Local WASM Replay Mode:
 			return runLocalWasmReplay()
 		}
 
+		if ProfileFlag {
+			if err := validProfileFormat(ProfileFormatFlag); err != nil {
+				return errors.WrapValidationError(err.Error())
+			}
+		}
+
 		// Network transaction replay mode
 		ctx := cmd.Context()
 		txHash := cmdArgs[0]
@@ -537,6 +543,7 @@ Local WASM Replay Mode:
 					ProtocolVersion:   nil,
 					EnableSnapshots:   snapshotsFlag,
 					EnableAssetSafety: assetSafetyFlag,
+					Profile:           ProfileFlag,
 				}
 
 				// Apply protocol version override if specified
@@ -554,6 +561,7 @@ Local WASM Replay Mode:
 					return errors.WrapSimulationFailed(err, "")
 				}
 				printSimulationResult(networkFlag, simResp)
+				reportFlamegraph(txHash, simResp)
 				if assetSafetyFlag {
 					analyzer.PrintAssetAnomalies(simResp.AssetAnomalies)
 				}
@@ -951,6 +959,7 @@ func runLocalWasmReplay() error {
 
 func newLocalWasmSimulationRequest(forceNoCache bool) *simulator.SimulationRequest {
 	req := &simulator.SimulationRequest{
+		Profile:         ProfileFlag,
 		EnvelopeXdr:     "",  // Empty for local replay
 		ResultMetaXdr:   "",  // Empty for local replay
 		LedgerEntries:   nil, // Mock state will be generated
@@ -1000,6 +1009,9 @@ func runLocalWasmReplayOnce(ctx context.Context, runner simulator.RunnerInterfac
 	// Run simulation
 	fmt.Printf("%s Executing contract locally...\n", visualizer.Symbol("play"))
 	resp, err := runner.Run(ctx, req)
+	if err == nil {
+		reportFlamegraph(filepath.Base(strings.TrimSuffix(wasmPath, filepath.Ext(wasmPath))), resp)
+	}
 	if err != nil {
 		fmt.Printf("%s Technical failure: %v\n", visualizer.Error(), err)
 		return err
