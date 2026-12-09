@@ -97,7 +97,14 @@ func findSimBinary(simPathOverride string) (string, string, error) {
 		}
 	}
 
-	// 3. Local directory
+	// 3. Next to the erst executable. Release archives and package managers
+	// ship erst and erst-sim side by side, so an unpacked archive works
+	// without being on PATH.
+	if p, ok := siblingSimBinary(); ok {
+		return p, "next to erst executable", nil
+	}
+
+	// 4. Local directory
 	cwd, err := os.Getwd()
 	if err == nil {
 		localCandidates := []string{
@@ -112,7 +119,7 @@ func findSimBinary(simPathOverride string) (string, string, error) {
 		}
 	}
 
-	// 4. Dev target
+	// 5. Dev target
 	devCandidates := []string{
 		filepath.Join("simulator", "target", "debug", "erst-sim"),
 		filepath.Join("simulator", "target", "release", "erst-sim"),
@@ -124,12 +131,39 @@ func findSimBinary(simPathOverride string) (string, string, error) {
 		}
 	}
 
-	// 5. Global PATH
+	// 6. Global PATH
 	if p, err := exec.LookPath("erst-sim"); err == nil {
 		return p, "global PATH", nil
 	}
 
 	return "", "", errors.WrapSimulatorNotFound("erst-sim binary not found (use --sim-path or set ERST_SIM_PATH)")
+}
+
+// siblingSimBinary looks for erst-sim in the directory of the running erst
+// executable, following symlinks so a Homebrew-style bin/erst link resolves
+// to the directory the real binary lives in.
+func siblingSimBinary() (string, bool) {
+	exe, err := os.Executable()
+	if err != nil {
+		return "", false
+	}
+	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = resolved
+	}
+	return simBinaryIn(filepath.Dir(exe))
+}
+
+// simBinaryIn reports the erst-sim executable in dir, if there is one.
+func simBinaryIn(dir string) (string, bool) {
+	name := "erst-sim"
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	p := filepath.Join(dir, name)
+	if isExecutable(p) {
+		return p, true
+	}
+	return "", false
 }
 
 func isExecutable(path string) bool {
