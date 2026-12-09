@@ -38,6 +38,7 @@ installed binary filled in.
 | `decode_xdr` | Base64 ledger-entry or diagnostic-event XDR to JSON | no |
 | `inspect_contract_abi` | Functions, types and events from a local `.wasm` | no |
 | `estimate_cost` | Dry-run an unsubmitted envelope and estimate its fee | yes |
+| `verify_audit_log` | Check a signed audit log's hash, Ed25519 and ML-DSA-65 signatures ([QUANTUM.md](QUANTUM.md)) | no |
 | `doctor` | Diagnose the Erst installation | yes |
 | `version` | Installed version and build info | no |
 
