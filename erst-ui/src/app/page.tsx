@@ -16,6 +16,9 @@ import {
   FlaskConical,
   Blocks,
   ArrowRight,
+  Bot,
+  KeyRound,
+  Flame,
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import StarButton from '@/components/StarButton';
@@ -28,6 +31,20 @@ import { duration, ease } from '@/lib/motion';
 import styles from './page.module.css';
 
 const INSTALL_TABS: InstallTab[] = [
+  {
+    id: 'go',
+    label: 'go install',
+    lines: [
+      { text: '# CLI (Go 1.26+)', comment: true },
+      { text: 'go install github.com/dotandev/hintents/cmd/erst@latest' },
+      { text: '', comment: true },
+      { text: '# Simulator (Rust 1.87+)', comment: true },
+      { text: 'cargo install --git https://github.com/dotandev/hintents erst-sim' },
+      { text: '', comment: true },
+      { text: '# Check the install', comment: true },
+      { text: 'erst doctor' },
+    ],
+  },
   {
     id: 'source',
     label: 'From Source',
@@ -112,6 +129,21 @@ const FEATURES = [
     title: 'Offline-First Workflows',
     body: 'Replay local WASM builds with mocked ledger state, snapshot and time-travel through a session, or run a batch of saved transactions as a regression suite — no RPC required.',
   },
+  {
+    icon: Bot,
+    title: 'Built for AI Agents',
+    body: 'erst mcp exposes replay, explain, auth analysis and XDR decoding as Model Context Protocol tools, so Claude, Cursor or VS Code agents debug from a real replay instead of guessing from an error code.',
+  },
+  {
+    icon: KeyRound,
+    title: 'Quantum-Ready Audit Trails',
+    body: 'Co-sign audit logs with ML-DSA-65 (FIPS 204) alongside Ed25519. Both signatures must verify, so the record stays trustworthy after Ed25519 can be forged.',
+  },
+  {
+    icon: Flame,
+    title: 'Profiling & Flamegraphs',
+    body: 'See where CPU instructions and memory go during contract execution with interactive flamegraphs, then act on the optimization advisor’s suggestions.',
+  },
 ];
 
 const ECOSYSTEM = [
@@ -121,7 +153,15 @@ const ECOSYSTEM = [
     status: 'live' as const,
     statusLabel: 'Available',
     body: 'erst debug, erst compare, erst shell, and more — fetch, replay, diff, and profile transactions from your terminal.',
-    href: 'https://github.com/dotandev/hintents#installation',
+    href: 'https://github.com/dotandev/hintents#install',
+  },
+  {
+    icon: Bot,
+    title: 'MCP Server',
+    status: 'live' as const,
+    statusLabel: 'Available',
+    body: 'Run claude mcp add erst -- erst mcp and your AI agent can explain, replay and inspect Soroban transactions with Erst’s own tools.',
+    href: 'https://github.com/dotandev/hintents/blob/main/docs/MCP.md',
   },
   {
     icon: Code2,
@@ -353,7 +393,7 @@ export default function LandingPage() {
             <div className={styles.sectionHeader}>
               <span className={styles.sectionNumber}>05</span>
               <h2>One engine, every surface.</h2>
-              <p>The same Go + Rust simulation engine backs an interactive playground, a VS Code debugger, and a contract registry explorer.</p>
+              <p>The same Go + Rust simulation engine backs the CLI, an MCP server for AI agents, an interactive playground, a VS Code debugger, and a contract registry explorer.</p>
             </div>
           </Reveal>
 
