@@ -23,6 +23,7 @@ var (
 	auditSignPayloadFile string
 	auditSignSoftwareKey string
 	auditSignHSMProvider string
+	auditSignPQKey       string
 )
 
 type SignedAuditLog struct {
@@ -44,9 +45,15 @@ The payload can be supplied as a string via --payload, as a file via --payload-f
 or piped on stdin. Use --software-private-key for PEM-based Ed25519 signing or
 --hsm-provider pkcs11 for PKCS#11 signing.
 
+Add --pq-key (or ERST_AUDIT_PQ_KEY) to co-sign with ML-DSA-65 (FIPS 204), a
+post-quantum signature. The log then carries both signatures, and
+'erst audit:verify --require-pq' accepts it only if both verify. Generate a key
+with 'erst audit:keygen --algorithm ml-dsa-65 --out pq.key'.
+
 Examples:
   erst audit:sign --payload '{"input":{},"state":{},"events":[],"timestamp":"2026-01-01T00:00:00.000Z"}' --software-private-key "$(cat ./ed25519-private-key.pem)"
-  erst audit:sign --payload-file payload.json --hsm-provider pkcs11`,
+  erst audit:sign --payload-file payload.json --hsm-provider pkcs11
+  erst audit:sign --payload-file payload.json --software-private-key ./ed25519.pem --pq-key ./pq.key`,
 	Args: cobra.NoArgs,
 	RunE: runAuditSign,
 }
@@ -56,6 +63,7 @@ func init() {
 	auditSignCmd.Flags().StringVar(&auditSignPayloadFile, "payload-file", "", "Path to JSON payload file")
 	auditSignCmd.Flags().StringVar(&auditSignSoftwareKey, "software-private-key", "", "PKCS#8 PEM Ed25519 private key for software signing")
 	auditSignCmd.Flags().StringVar(&auditSignHSMProvider, "hsm-provider", "", "HSM provider to use for signing (pkcs11)")
+	auditSignCmd.Flags().StringVar(&auditSignPQKey, "pq-key", "", "ML-DSA-65 seed (hex) or path to a seed file; adds a post-quantum co-signature")
 
 	rootCmd.AddCommand(auditSignCmd)
 }
@@ -105,6 +113,11 @@ func runAuditSign(cmd *cobra.Command, args []string) error {
 		return errors.WrapValidationError(fmt.Sprintf("failed to retrieve public key: %v", err))
 	}
 
+	pqSigner, err := resolveAuditPQSigner()
+	if err != nil {
+		return err
+	}
+
 	// Build the envelope as a plain map so marshalCanonical can sort all keys,
 	// including nested ones, deterministically.
 	envelope := map[string]interface{}{
@@ -114,6 +127,22 @@ func runAuditSign(cmd *cobra.Command, args []string) error {
 		"signature":  hex.EncodeToString(signature),
 		"public_key": hex.EncodeToString(publicKey),
 		"payload":    payload, // already decoded interface{}; canonical encoder will sort its keys
+	}
+
+	if pqSigner != nil {
+		pqSignature, err := pqSigner.Sign(hash[:])
+		if err != nil {
+			return errors.WrapValidationError(fmt.Sprintf("post-quantum signing failed: %v", err))
+		}
+		pqPublicKey, err := pqSigner.PublicKey()
+		if err != nil {
+			return errors.WrapValidationError(fmt.Sprintf("failed to retrieve post-quantum public key: %v", err))
+		}
+		envelope["version"] = auditHybridVersion
+		envelope["signature_algorithm"] = signerImpl.Algorithm()
+		envelope["pq_algorithm"] = pqSigner.Algorithm()
+		envelope["pq_signature"] = hex.EncodeToString(pqSignature)
+		envelope["pq_public_key"] = hex.EncodeToString(pqPublicKey)
 	}
 
 	output, err := marshalCanonical(envelope)
@@ -186,4 +215,23 @@ func resolveAuditSigner() (signer.Signer, error) {
 	}
 
 	return signer.NewInMemorySignerFromPEM(keyPEM)
+}
+
+// auditHybridVersion is the envelope version of an audit log co-signed with a
+// post-quantum signature.
+const auditHybridVersion = "1.1.0"
+
+func resolveAuditPQSigner() (*signer.MLDSASigner, error) {
+	key := auditSignPQKey
+	if key == "" {
+		key = os.Getenv("ERST_AUDIT_PQ_KEY")
+	}
+	if key == "" {
+		return nil, nil
+	}
+	s, err := signer.NewMLDSASignerFromHex(key)
+	if err != nil {
+		return nil, errors.WrapValidationError(fmt.Sprintf("invalid --pq-key: %v", err))
+	}
+	return s, nil
 }
