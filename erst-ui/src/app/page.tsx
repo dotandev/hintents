@@ -32,6 +32,25 @@ import styles from './page.module.css';
 
 const INSTALL_TABS: InstallTab[] = [
   {
+    id: 'script',
+    label: 'Install script',
+    lines: [
+      { text: '# macOS and Linux: erst + erst-sim, checksum-verified, no sudo', comment: true },
+      { text: 'curl -fsSL https://raw.githubusercontent.com/dotandev/hintents/main/install.sh | sh' },
+      { text: '', comment: true },
+      { text: '# Check the install', comment: true },
+      { text: 'erst doctor' },
+    ],
+  },
+  {
+    id: 'homebrew',
+    label: 'Homebrew',
+    lines: [
+      { text: 'brew tap dotandev/hintents https://github.com/dotandev/hintents' },
+      { text: 'brew install erst' },
+    ],
+  },
+  {
     id: 'go',
     label: 'go install',
     lines: [
@@ -68,17 +87,9 @@ const INSTALL_TABS: InstallTab[] = [
       { text: 'docker pull ghcr.io/dotandev/hintents:latest' },
       { text: '', comment: true },
       { text: '# Debug a transaction', comment: true },
-      { text: 'docker run --rm ghcr.io/dotandev/hintents:latest \\' },
+      { text: 'docker run --rm -v "$PWD:/work" ghcr.io/dotandev/hintents:latest \\' },
       { text: '  debug <tx-hash> --network testnet' },
     ],
-  },
-  {
-    id: 'homebrew',
-    label: 'Homebrew',
-    badge: 'Soon',
-    disabled: true,
-    lines: [{ text: 'brew install dotandev/hintents/erst' }],
-    note: 'Pre-built Homebrew binaries are planned for a future release — build from source or use Docker today.',
   },
 ];
 

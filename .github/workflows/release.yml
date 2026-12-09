@@ -15,19 +15,42 @@ jobs:
     permissions:
       contents: write
     outputs:
-      changelog: ${{ steps.build_changelog.outputs.changelog }}
+      changelog: ${{ steps.changelog.outputs.text }}
+      tag: ${{ steps.version.outputs.tag }}
     steps:
+      # Validate the version once and hand later steps and jobs the checked
+      # value, so free-form input never reaches a shell.
+      - name: Validate version
+        id: version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ! printf '%s' "$VERSION" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+            echo "::error::version must look like v1.2.3 or v1.2.3-rc.1, got: $VERSION"
+            exit 1
+          fi
+          echo "tag=$VERSION" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
+      # The changelog builder fails when the repository has no tags, and
+      # otherwise guesses its range from existing tags. Give it the range.
+      - name: Find previous release
+        id: prev
+        run: echo "tag=$(git describe --tags --abbrev=0 2>/dev/null || true)" >> "$GITHUB_OUTPUT"
+
       - name: Build Changelog
         id: build_changelog
+        if: steps.prev.outputs.tag != ''
         uses: mikepenz/release-changelog-builder-action@v4
         with:
+          fromTag: ${{ steps.prev.outputs.tag }}
+          toTag: ${{ github.sha }}
           configurationJson: |
             {
-              "template": "# {{TAG}}\n\n{{CATEGORIES}}",
+              "template": "{{CATEGORIES}}",
               "categories": [
                 {
                   "title": "## [DEPLOY] Features",
@@ -49,11 +72,26 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Update CHANGELOG.md
+      - name: Finalize changelog
+        id: changelog
+        env:
+          BUILT: ${{ steps.build_changelog.outputs.changelog }}
         run: |
-          VERSION="${{ github.event.inputs.version }}"
+          text="${BUILT:-First release.}"
+          {
+            echo "text<<ERST_CHANGELOG_EOF"
+            printf '%s\n' "$text"
+            echo "ERST_CHANGELOG_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Update CHANGELOG.md
+        env:
+          VERSION: ${{ steps.version.outputs.tag }}
+          # Built from PR titles and commit messages: pass through env, never
+          # interpolate into the script.
+          CONTENT: ${{ steps.changelog.outputs.text }}
+        run: |
           DATE=$(date +%Y-%m-%d)
-          CONTENT="${{ steps.build_changelog.outputs.changelog }}"
           
           # Prepare the new entry (escape newlines for sed if necessary, or just use awk/perl)
           # A safer way to insert multiline string after a pattern:
@@ -80,6 +118,8 @@ jobs:
           fi
 
       - name: Commit, Push and Tag
+        env:
+          VERSION: ${{ steps.version.outputs.tag }}
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
@@ -87,97 +127,251 @@ jobs:
           git add CHANGELOG.md
           if [ -f docs/changelog.md ]; then git add docs/changelog.md; fi
           
-          git commit -m "docs: release ${{ github.event.inputs.version }} [skip ci]" || echo "No changes to commit"
+          git commit -m "docs: release ${VERSION} [skip ci]" || echo "No changes to commit"
           git push origin main
           
-          git tag ${{ github.event.inputs.version }}
-          git push origin ${{ github.event.inputs.version }}
+          git tag "$VERSION"
+          git push origin "$VERSION"
 
   publish-crates-io:
-    name: Publish to crates.io
+    name: Publish erst-sim to crates.io
     needs: prepare-release
     runs-on: ubuntu-latest
+    # Optional: a missing CRATES_IO_TOKEN skips publishing instead of
+    # blocking the binary release.
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.inputs.version }}
+          ref: ${{ needs.prepare-release.outputs.tag }}
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
       - name: Publish to crates.io
-        run: cd simulator && cargo publish --token ${{ secrets.CRATES_IO_TOKEN }}
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}
+        run: |
+          if [ -z "$CARGO_REGISTRY_TOKEN" ]; then
+            echo "CRATES_IO_TOKEN is not set; skipping crates.io publish."
+            exit 0
+          fi
+          cd simulator && cargo publish
 
-  build-go-cli:
-    name: Build Go CLI
+  build:
+    name: Build ${{ matrix.goos }}/${{ matrix.goarch }}
     needs: prepare-release
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
             goos: linux
             goarch: amd64
-          - os: ubuntu-latest
+            rust_target: x86_64-unknown-linux-musl
+          - os: ubuntu-24.04-arm
             goos: linux
             goarch: arm64
+            rust_target: aarch64-unknown-linux-musl
+          - os: macos-latest
+            goos: darwin
+            goarch: arm64
+            rust_target: aarch64-apple-darwin
           - os: macos-latest
             goos: darwin
             goarch: amd64
-          - os: macos-latest
-            goos: darwin
-            goarch: arm64
+            rust_target: x86_64-apple-darwin
           - os: windows-latest
             goos: windows
             goarch: amd64
+            rust_target: x86_64-pc-windows-msvc
+            experimental: true
     runs-on: ${{ matrix.os }}
+    # Windows is best-effort until the simulator is verified there; a
+    # failure drops the Windows archive instead of blocking the release.
+    continue-on-error: ${{ matrix.experimental == true }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      TAG: ${{ needs.prepare-release.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.inputs.version }}
+          ref: ${{ needs.prepare-release.outputs.tag }}
+
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
           go-version: "1.26.x"
-      - name: Build Binary
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+
+      - name: Install musl tools
+        if: matrix.goos == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+
+      - name: Build erst-sim
+        working-directory: simulator
+        run: cargo build --release --target ${{ matrix.rust_target }}
+
+      - name: Build erst
+        env:
+          CGO_ENABLED: "0"
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
         run: |
-          mkdir -p bin
-          BINARY_NAME=erst
-          if [ "${{ matrix.goos }}" = "windows" ]; then
-            BINARY_NAME=${BINARY_NAME}.exe
-          fi
-          GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} go build -v -o bin/$BINARY_NAME ./cmd/erst
-      - name: Generate Checksum
+          VERSION="${TAG#v}"
+          go build -trimpath \
+            -ldflags "-s -w \
+              -X github.com/dotandev/hintents/internal/version.Version=${VERSION} \
+              -X github.com/dotandev/hintents/internal/version.CommitSHA=${GITHUB_SHA} \
+              -X 'github.com/dotandev/hintents/internal/version.BuildDate=$(date -u '+%Y-%m-%d %H:%M:%S UTC')'" \
+            -o stage/erst${{ matrix.goos == 'windows' && '.exe' || '' }} ./cmd/erst
+
+      - name: Package
         run: |
-          cd bin
+          EXT="${{ matrix.goos == 'windows' && '.exe' || '' }}"
+          cp "simulator/target/${{ matrix.rust_target }}/release/erst-sim${EXT}" stage/
+          cp LICENSE README.md stage/
+          mkdir -p dist
+          NAME="erst_${{ matrix.goos }}_${{ matrix.goarch }}"
           if [ "${{ matrix.goos }}" = "windows" ]; then
-            sha256sum erst.exe > erst.exe.sha256
+            (cd stage && 7z a -tzip "../dist/${NAME}.zip" .)
           else
-            sha256sum erst > erst.sha256
+            tar -czf "dist/${NAME}.tar.gz" -C stage .
           fi
-      - name: Upload Artifact
+
+      - name: Smoke test
+        if: matrix.goos != 'darwin' || matrix.goarch == 'arm64'
+        run: |
+          EXT="${{ matrix.goos == 'windows' && '.exe' || '' }}"
+          ./stage/erst${EXT} version
+          ./stage/erst${EXT} mcp --help > /dev/null
+
+      - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: erst-${{ matrix.goos }}-${{ matrix.goarch }}-${{ matrix.os }}
-          path: bin/*
+          name: erst_${{ matrix.goos }}_${{ matrix.goarch }}
+          path: dist/*
+          if-no-files-found: error
 
   create-github-release:
     name: Create GitHub Release
-    needs: [prepare-release, build-go-cli, publish-crates-io]
+    needs: [prepare-release, build]
+    if: ${{ !cancelled() && needs.prepare-release.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: erst_*
+          merge-multiple: true
+
+      - name: Require the Unix archives
+        run: |
+          for a in darwin_arm64 darwin_amd64 linux_arm64 linux_amd64; do
+            test -f "dist/erst_${a}.tar.gz" || { echo "missing erst_${a}.tar.gz"; exit 1; }
+          done
+
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum erst_* > SHA256SUMS && cat SHA256SUMS
+
+      - name: Create release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ needs.prepare-release.outputs.tag }}
+          name: Erst ${{ needs.prepare-release.outputs.tag }}
+          body: |
+            ${{ needs.prepare-release.outputs.changelog }}
+
+            ## Install
+
+            ```bash
+            curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/main/install.sh | sh
+            ```
+
+            Or with Homebrew: `brew tap dotandev/hintents https://github.com/${{ github.repository }} && brew install erst`
+
+            Each archive contains `erst` and `erst-sim`. Verify downloads against `SHA256SUMS`.
+          files: dist/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  update-homebrew:
+    name: Update Homebrew formula
+    needs: [prepare-release, create-github-release]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.inputs.version }}
-      - name: Download Artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: artifacts
-      - name: Create Release
-        uses: softprops/action-gh-release@v1
-        with:
-          tag_name: ${{ github.event.inputs.version }}
-          name: Release ${{ github.event.inputs.version }}
-          body: ${{ needs.prepare-release.outputs.changelog }}
-          files: artifacts/**/*
+          ref: main
+
+      - name: Render formula
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare-release.outputs.tag }}
+        run: |
+          gh release download "$TAG" --pattern SHA256SUMS --dir /tmp/erst-release
+          mkdir -p Formula
+          bash scripts/render-homebrew-formula.sh "$TAG" /tmp/erst-release/SHA256SUMS > Formula/erst.rb
+
+      - name: Commit formula
+        env:
+          TAG: ${{ needs.prepare-release.outputs.tag }}
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add Formula/erst.rb
+          git commit -m "chore(brew): erst ${TAG} [skip ci]" || exit 0
+          git pull --rebase origin main
+          git push origin main
+
+  publish-docker:
+    name: Publish Docker image
+    needs: prepare-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare-release.outputs.tag }}
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image tags
+        id: meta
+        env:
+          TAG: ${{ needs.prepare-release.outputs.tag }}
+        run: |
+          IMAGE="ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')"
+          echo "tags=${IMAGE}:${TAG#v},${IMAGE}:latest" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          build-args: |
+            VERSION=${{ steps.meta.outputs.version }}
+            COMMIT_SHA=${{ github.sha }}
+            BUILD_DATE=${{ steps.meta.outputs.date }}

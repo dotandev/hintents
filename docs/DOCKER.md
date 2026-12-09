@@ -38,7 +38,7 @@ docker run --rm ghcr.io/dotandev/hintents:latest --help
 docker run --rm ghcr.io/dotandev/hintents:latest --version
 
 # Run with configuration
-docker run --rm -v $(pwd)/erst.toml:/app/erst.toml:ro \
+docker run --rm -v $(pwd)/erst.toml:/etc/erst/config.toml:ro \
   ghcr.io/dotandev/hintents:latest [command]
 ```
 
@@ -98,8 +98,8 @@ docker-compose --profile tracing up
 
 ### Included Binaries
 
-- `/app/erst` - Go CLI binary
-- `/app/simulator/target/release/erst-sim` - Rust simulator binary
+- `/usr/local/bin/erst` - Go CLI binary
+- `/usr/local/bin/erst-sim` - Rust simulator binary
 
 ## CI/CD Integration
 
@@ -152,7 +152,7 @@ docker image inspect ghcr.io/dotandev/hintents:latest | grep Architecture
 docker run --rm -it --entrypoint sh ghcr.io/dotandev/hintents:latest
 
 # Run simulator directly
-docker run --rm --entrypoint /app/simulator/target/release/erst-sim \
+docker run --rm --entrypoint erst-sim \
   ghcr.io/dotandev/hintents:latest --help
 ```
 
@@ -257,10 +257,10 @@ If binaries don't work on target platform:
 
 ```bash
 # Verify binary architecture
-docker run --rm --entrypoint file ghcr.io/dotandev/hintents:latest /app/erst
+docker run --rm --entrypoint file ghcr.io/dotandev/hintents:latest /usr/local/bin/erst
 
 # Check for dynamic linking issues
-docker run --rm --entrypoint ldd ghcr.io/dotandev/hintents:latest /app/erst
+docker run --rm --entrypoint ldd ghcr.io/dotandev/hintents:latest /usr/local/bin/erst
 ```
 
 ## Security
