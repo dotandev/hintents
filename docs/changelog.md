@@ -5,6 +5,12 @@ description: "Stay up to date with the latest features, improvements, and bug fi
 
 # Project Changelog
 
+## [v0.1.0] - 2026-12-09
+
+First release.
+
+---
+
 Welcome to the official ERST changelog. Here we document all major updates and how they impact your development workflow.
 
 ## [Unreleased]

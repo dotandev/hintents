@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [v0.1.0] - 2026-12-09
+
+First release.
+
+---
+
 ### Added
 - Foundation for **Time-Travel Debugging & State Rollback**.
 - `StateSnapshot` models in Rust simulator and Go SDK.
