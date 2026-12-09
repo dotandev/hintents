@@ -33,20 +33,37 @@ erst explain 5c0a…90ab --network testnet
 
 ## Install
 
-Erst is a Go CLI (`erst`) plus a Rust simulator (`erst-sim`).
+Erst is a Go CLI (`erst`) plus a Rust simulator (`erst-sim`). Every install
+method below gives you both.
 
 ```bash
-# CLI (Go 1.26+)
-go install github.com/dotandev/hintents/cmd/erst@latest
+# macOS and Linux: prebuilt binaries, checksum-verified, no sudo
+curl -fsSL https://raw.githubusercontent.com/dotandev/hintents/main/install.sh | sh
 
-# Simulator (Rust 1.87+)
-cargo install --git https://github.com/dotandev/hintents erst-sim
+# Homebrew
+brew tap dotandev/hintents https://github.com/dotandev/hintents
+brew install erst
+
+# Docker (linux/amd64, linux/arm64)
+docker run --rm ghcr.io/dotandev/hintents debug <tx-hash> --network testnet
 
 # Check everything is wired up
 erst doctor
 ```
 
-Prebuilt binaries are coming with the first tagged release.
+Windows: download `erst_windows_amd64.zip` from
+[Releases](https://github.com/dotandev/hintents/releases). Prebuilt binaries
+and the Homebrew formula are produced from the first tagged release onward.
+
+<details>
+<summary>With Go and Cargo</summary>
+
+```bash
+go install github.com/dotandev/hintents/cmd/erst@latest                # Go 1.26+
+cargo install --git https://github.com/dotandev/hintents erst-sim      # Rust 1.87+
+```
+
+</details>
 
 <details>
 <summary>Build from source</summary>

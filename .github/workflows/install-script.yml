@@ -1,0 +1,35 @@
+# Copyright 2026 Erst Users
+# SPDX-License-Identifier: Apache-2.0
+
+name: Install script
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - install.sh
+      - scripts/render-homebrew-formula.sh
+      - tests/test_install.sh
+      - .github/workflows/install-script.yml
+  pull_request:
+    paths:
+      - install.sh
+      - scripts/render-homebrew-formula.sh
+      - tests/test_install.sh
+      - .github/workflows/install-script.yml
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: install.sh (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run installer tests
+        run: bash tests/test_install.sh
