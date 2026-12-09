@@ -24,14 +24,13 @@ RUN apk add --no-cache musl-dev gcc clang lld llvm && \
   CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=clang \
   RUSTFLAGS="-C linker=clang -C link-arg=-fuse-ld=lld -C link-arg=--target=aarch64-unknown-linux-musl -C target-feature=+crt-static" \
   cargo build --release --target aarch64-unknown-linux-musl && \
-  cp target/aarch64-unknown-linux-musl/release/simulator target/release/erst-sim; \
+  mkdir -p target/release && cp target/aarch64-unknown-linux-musl/release/erst-sim target/release/erst-sim; \
   else \
-  cargo build --release && \
-  cp target/release/simulator target/release/erst-sim; \
+  cargo build --release; \
   fi
 
 # Stage 2: Build Go CLI
-FROM --platform=$BUILDPLATFORM golang:1.24-alpine AS builder-go
+FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS builder-go
 
 ARG TARGETPLATFORM
 ARG BUILDPLATFORM
@@ -48,8 +47,11 @@ RUN go mod download
 COPY . .
 
 # Build Go binary statically for target architecture
+ARG VERSION=0.0.0-dev
 ENV CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH}
-RUN go build -ldflags="-s -w" -o erst cmd/erst/main.go
+RUN go build -trimpath \
+  -ldflags="-s -w -X github.com/dotandev/hintents/internal/version.Version=${VERSION}" \
+  -o erst ./cmd/erst
 
 # Stage 3: Final Runtime Image
 FROM alpine:latest
@@ -59,27 +61,24 @@ ARG COMMIT_SHA
 ARG BUILD_DATE
 
 LABEL org.opencontainers.image.title="erst"
-LABEL org.opencontainers.image.description="Execution Runtime Simulation Tool with Go CLI and Rust simulator"
+LABEL org.opencontainers.image.description="Erst: glass-box debugging for Stellar Soroban smart contracts (CLI + simulator)"
 LABEL org.opencontainers.image.version="${VERSION}"
 LABEL org.opencontainers.image.revision="${COMMIT_SHA}"
 LABEL org.opencontainers.image.created="${BUILD_DATE}"
 LABEL org.opencontainers.image.source="https://github.com/dotandev/hintents"
 LABEL org.opencontainers.image.licenses="Apache-2.0"
 
-WORKDIR /app
-
 # Install runtime dependencies
-RUN apk add --no-cache ca-certificates
+RUN apk add --no-cache ca-certificates && \
+  adduser -D -u 10001 erst
 
-# Copy binaries from builders
-COPY --from=builder-go /app/erst .
-COPY --from=builder-rust /app/simulator/target/release/erst-sim ./simulator/target/release/erst-sim
+# erst and erst-sim sit side by side on PATH, so erst finds the simulator
+# from any working directory (mount your project at /work).
+COPY --from=builder-go /app/erst /usr/local/bin/erst
+COPY --from=builder-rust /app/simulator/target/release/erst-sim /usr/local/bin/erst-sim
 
-# Verify binaries are executable
-RUN chmod +x ./erst ./simulator/target/release/erst-sim
+USER erst
+WORKDIR /work
 
-# Add health check
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD ./erst --version || exit 1
-
-ENTRYPOINT ["./erst"]
+ENTRYPOINT ["erst"]
+CMD ["--help"]
