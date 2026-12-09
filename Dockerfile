@@ -10,6 +10,9 @@ WORKDIR /app/simulator
 # Copy Rust project files
 COPY simulator/Cargo.toml simulator/Cargo.lock ./
 COPY simulator/src ./src
+# The simulator embeds the IPC JSON schemas with include_str!("../../../docs/schema/…"),
+# which resolves to /app/docs/schema from /app/simulator/src/ipc.
+COPY docs/schema/*.json /app/docs/schema/
 
 # Install build dependencies for cross-compilation
 # clang and lld are used as cross-linkers
