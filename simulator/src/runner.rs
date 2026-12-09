@@ -5,7 +5,7 @@ use base64::Engine;
 use soroban_env_host::{
     budget::Budget,
     events::{Events, HostEvent},
-    storage::{AccessType, Footprint, FootprintMap, Storage, StorageMap},
+    storage::{AccessType, Storage},
     xdr::{Hash, HostFunction, Limits, ScErrorCode, ScErrorType, ScVal, WriteXdr},
     DiagnosticLevel, Error as EnvError, Host, HostError, TryIntoVal, Val,
 };
@@ -369,8 +369,8 @@ impl SimHost {
             );
         }
 
-        let storage = Self::storage_from_snapshot(snapshot, &budget)?;
-        let host = Host::with_storage_and_budget(storage, budget);
+        let host = Host::with_storage_and_budget(Storage::default(), budget);
+        Self::load_snapshot_into_host(&host, snapshot)?;
         host.set_diagnostic_level(DiagnosticLevel::Debug)?;
 
         debug!("simulator host restored from snapshot");
@@ -481,14 +481,22 @@ impl SimHost {
         self.restore_from_snapshot(&snapshot)
     }
 
-    #[instrument(level = "debug", fields(snapshot_len = snapshot.len()), skip(budget))]
-    fn storage_from_snapshot(
-        snapshot: &LedgerSnapshot,
-        budget: &Budget,
-    ) -> Result<Storage, SimHostError> {
-        debug!("building storage from snapshot");
-        let mut footprint_map = FootprintMap::new();
-        let mut storage_map = StorageMap::new();
+    /// Loads every snapshot entry into the host's enforcing-mode storage.
+    ///
+    /// soroban-env-host 28+ made `Footprint`, `FootprintMap`, `StorageMap`
+    /// and `Storage::with_enforcing_footprint_and_map` crate-private, so the
+    /// footprint can no longer be assembled outside the host. The supported
+    /// entry point is `Host::setup_storage_entry` (testutils), which records
+    /// the key in the enforcing footprint with the given access type and puts
+    /// the entry (plus its live-until ledger) into the storage map. The result
+    /// is the same storage the previous hand-built footprint produced: every
+    /// snapshot key is accessible read-write, keys outside the snapshot fail
+    /// with `Storage/ExceededLimit`, and TTL entries are folded into the
+    /// live-until ledger of the contract entry they belong to, so archived
+    /// (expired) persistent entries are still reported as archived by the host.
+    #[instrument(level = "debug", fields(snapshot_len = snapshot.len()), skip(host))]
+    fn load_snapshot_into_host(host: &Host, snapshot: &LedgerSnapshot) -> Result<(), SimHostError> {
+        debug!("loading snapshot into host storage");
 
         let mut ttl_by_hash = std::collections::HashMap::new();
         for (_, entry) in snapshot.iter() {
@@ -517,16 +525,15 @@ impl SimHost {
                 }
                 _ => None,
             };
-            footprint_map = footprint_map.insert(Rc::clone(&key), AccessType::ReadWrite, budget)?;
-            storage_map =
-                storage_map.insert(key, Some((Rc::new(entry.clone()), live_until)), budget)?;
+            host.setup_storage_entry(
+                key,
+                Some((Rc::new(entry.clone()), live_until)),
+                AccessType::ReadWrite,
+            )?;
         }
 
-        let storage =
-            Storage::with_enforcing_footprint_and_map(Footprint(footprint_map), storage_map);
-
-        debug!("storage built from snapshot");
-        Ok(storage)
+        debug!("snapshot loaded into host storage");
+        Ok(())
     }
 
     /// Set the contract ID for execution context.
