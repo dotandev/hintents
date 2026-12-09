@@ -1,4 +1,4 @@
-// Copyright (c) Hintents Authors.
+// Copyright 2026 Erst Users
 // SPDX-License-Identifier: Apache-2.0
 
 "use client";
@@ -390,7 +390,7 @@ export default function LandingPage() {
         <div className={styles.footerContent}>
           <div className={styles.footerBrand}>
             <span className={styles.footerLogo}>Erst.</span>
-            <span className={styles.footerCopyright}>&copy; 2026 Hintents</span>
+            <span className={styles.footerCopyright}>&copy; 2026 Erst</span>
           </div>
           <div className={styles.navLinks}>
             <a href="https://crates.io/crates/erst-sim" target="_blank" rel="noopener noreferrer">Crates.io</a>

@@ -13,13 +13,13 @@ if [[ "${1:-}" == "--check" ]]; then
 fi
 
 # License headers
-GO_RS_HEADER="// Copyright (c) Hintents Authors.
+GO_RS_HEADER="// Copyright 2026 Erst Users
 // SPDX-License-Identifier: Apache-2.0"
 
-SH_HEADER="# Copyright (c) Hintents Authors.
+SH_HEADER="# Copyright 2026 Erst Users
 # SPDX-License-Identifier: Apache-2.0"
 
-JS_TS_HEADER="// Copyright (c) Hintents Authors.
+JS_TS_HEADER="// Copyright 2026 Erst Users
 // SPDX-License-Identifier: Apache-2.0"
 
 # Helper: check or fix one file

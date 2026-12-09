@@ -1,8 +1,8 @@
-// Copyright (c) Hintents Authors.
+// Copyright 2026 Erst Users
 // SPDX-License-Identifier: Apache-2.0
 
 import { Readable } from 'stream';
-// Copyright (c) Hintents Authors.
+// Copyright 2026 Erst Users
 // SPDX-License-Identifier: Apache-2.0
 
 import { xdr } from '@stellar/stellar-sdk';

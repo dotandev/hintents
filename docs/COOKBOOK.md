@@ -1,6 +1,6 @@
-# Hintents Debugging Cookbook
+# Erst Debugging Cookbook
 
-This cookbook provides practical recipes for debugging common Soroban smart contract errors using Hintents. It is designed to help you move from an opaque error code to a clear understanding of the root cause by teaching you how to read execution traces and diagnostic events.
+This cookbook provides practical recipes for debugging common Soroban smart contract errors using Erst. It is designed to help you move from an opaque error code to a clear understanding of the root cause by teaching you how to read execution traces and diagnostic events.
 
 ## Table of Contents
 
@@ -23,7 +23,7 @@ In a standard Soroban client, you might see a generic error:
 Error: HostError: Error(Context, InvalidAction)
 ```
 
-In **Hintents**, the error is decoded, and the trace will show a failure during the authorization check:
+In **Erst**, the error is decoded, and the trace will show a failure during the authorization check:
 ```
 Event: Diagnostic
 Topics: ["fn_call", "contract:123...", "transfer"]
@@ -55,7 +55,7 @@ erst debug --wasm ./contract.wasm --args "transfer" --args "UserA" --args "UserB
 Soroban's auth framework requires that any address whose state is being modified (or who is approving an action) must explicitly authorize the invocation. If your contract calls another contract (like a token transfer) that calls `require_auth`, the top-level invoker must have signed the transaction, and the authorization tree must match.
 
 ### How to Read the Trace
-1.  **Look for `Diagnostic` events**: Hintents captures host events. Look for events preceding the failure.
+1.  **Look for `Diagnostic` events**: Erst captures host events. Look for events preceding the failure.
 2.  **Check the Auth Stack**: In the trace explorer, check if there is an `Authorize` entry.
 3.  **Identify the Blocker**: If the error is `InvalidAction` in the context of a cross-contract call (like `transfer`), it usually means the sub-invocation failed verification.
 
@@ -112,9 +112,9 @@ If you construct a transaction manually (or use `erst` with a manual footprint) 
 Soroban requires a **Storage Footprint** for every transaction. This footprint declares every storage key the contract will read or write. If the contract attempts to access a key that wasn't declared in the transaction's footprint, the host halts execution immediately.
 
 ### How to Read the Trace
-1.  **Hintents Log**: Look for "Loaded X Ledger Entries". If the count is 0 or low, your footprint might be empty.
+1.  **Erst Log**: Look for "Loaded X Ledger Entries". If the count is 0 or low, your footprint might be empty.
 2.  **Error Location**: The trace will point to the exact line where `env.storage().get()` or `.set()` was called.
-3.  **Diagnostic Events**: Hintents often captures the specific key that failed. Look for a `Diagnostic` event with the key hash right before the crash.
+3.  **Diagnostic Events**: Erst often captures the specific key that failed. Look for a `Diagnostic` event with the key hash right before the crash.
 
 ### How to Fix It
 Ensure your transaction simulation includes the necessary keys.
@@ -156,8 +156,8 @@ Calling `get_admin` immediately after deploying the WASM, without calling an `in
 Smart contracts do not have a "constructor" that runs automatically on upload. You must explicitly initialize state. Accessing a key that hasn't been written yet returns `None`. Calling `.unwrap()` on that `None` causes a panic (Trap).
 
 ### How to Read the Trace
-1.  **Identify the Panic**: Hintents decodes the error as **"VM Trap: Unreachable Instruction"**.
-2.  **Source Mapping**: If you compiled with debug symbols, Hintents will point to the exact line number:
+1.  **Identify the Panic**: Erst decodes the error as **"VM Trap: Unreachable Instruction"**.
+2.  **Source Mapping**: If you compiled with debug symbols, Erst will point to the exact line number:
     ```
     Failed at line 15 in src/lib.rs
     env.storage().instance().get(&DataKey::Admin).unwrap()
@@ -213,9 +213,9 @@ erst debug --wasm ./contract.wasm --args "add_unsafe" --args 1844674407370955161
 In Rust (and WASM), standard arithmetic operators (`+`, `-`, `*`) can panic if the result exceeds the maximum value for the type (e.g., `u64::MAX`). Soroban contracts run with overflow checks enabled for safety.
 
 ### How to Read the Trace
-1.  **Decoded Error**: Hintents specifically parses the trap code and displays **"VM Trap: Integer Overflow"**.
+1.  **Decoded Error**: Erst specifically parses the trap code and displays **"VM Trap: Integer Overflow"**.
 2.  **Instruction Pointer**: The trace will stop at the arithmetic instruction.
-3.  **Source Map**: Hintents links this directly to the `a + b` line in your Rust code.
+3.  **Source Map**: Erst links this directly to the `a + b` line in your Rust code.
 
 ### How to Fix It
 Use explicit checked or saturating arithmetic if overflow is possible:
@@ -256,11 +256,11 @@ The `.unwrap()` method on an `Option` or `Result` tells the program to panic if 
 
 ### How to Read the Trace
 1.  **Ambiguous Error**: "Unreachable" can mean many things (panic, assertion failed, index out of bounds).
-2.  **Context Clues**: Look at the function call immediately preceding the trap in the Hintents trace.
+2.  **Context Clues**: Look at the function call immediately preceding the trap in the Erst trace.
     *   Did you just call `map.get()`?
     *   Did you just call `vec.get()`?
     *   Did you just call a sub-contract?
-3.  **Hintents Insight**: If the previous host function call (e.g., `map_get`) succeeded but returned a "void" or "absent" value, and *then* the trap occurred, it is almost certainly a failed `unwrap()`.
+3.  **Erst Insight**: If the previous host function call (e.g., `map_get`) succeeded but returned a "void" or "absent" value, and *then* the trap occurred, it is almost certainly a failed `unwrap()`.
 
 ### How to Fix It
 Always handle potential absence of data:
@@ -413,7 +413,7 @@ func main() {
 
 #### Auth not propagated (most common mistake)
 
-If you see this in the Hintents trace:
+If you see this in the Erst trace:
 ```
 Event: Diagnostic
 Topics: ["fn_call", "contract:<vault_id>", "deposit"]
@@ -449,7 +449,7 @@ You can also debug this from the CLI without writing Go code:
 erst debug <tx-hash> --network testnet
 ```
 
-Hintents will automatically:
+Erst will automatically:
 - Fetch the envelope and result metadata
 - Discover ledger entries from the transaction footprint
 - Replay the full call tree, showing Contract A → Contract B as nested events
