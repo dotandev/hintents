@@ -15,7 +15,7 @@ jobs:
     permissions:
       contents: write
     outputs:
-      changelog: ${{ steps.build_changelog.outputs.changelog }}
+      changelog: ${{ steps.changelog.outputs.text }}
       tag: ${{ steps.version.outputs.tag }}
     steps:
       # Validate the version once and hand later steps and jobs the checked
@@ -35,13 +35,22 @@ jobs:
         with:
           fetch-depth: 0
 
+      # The changelog builder fails when the repository has no tags, and
+      # otherwise guesses its range from existing tags. Give it the range.
+      - name: Find previous release
+        id: prev
+        run: echo "tag=$(git describe --tags --abbrev=0 2>/dev/null || true)" >> "$GITHUB_OUTPUT"
+
       - name: Build Changelog
         id: build_changelog
+        if: steps.prev.outputs.tag != ''
         uses: mikepenz/release-changelog-builder-action@v4
         with:
+          fromTag: ${{ steps.prev.outputs.tag }}
+          toTag: ${{ github.sha }}
           configurationJson: |
             {
-              "template": "# {{TAG}}\n\n{{CATEGORIES}}",
+              "template": "{{CATEGORIES}}",
               "categories": [
                 {
                   "title": "## [DEPLOY] Features",
@@ -63,12 +72,24 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Finalize changelog
+        id: changelog
+        env:
+          BUILT: ${{ steps.build_changelog.outputs.changelog }}
+        run: |
+          text="${BUILT:-First release.}"
+          {
+            echo "text<<ERST_CHANGELOG_EOF"
+            printf '%s\n' "$text"
+            echo "ERST_CHANGELOG_EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Update CHANGELOG.md
         env:
           VERSION: ${{ steps.version.outputs.tag }}
           # Built from PR titles and commit messages: pass through env, never
           # interpolate into the script.
-          CONTENT: ${{ steps.build_changelog.outputs.changelog }}
+          CONTENT: ${{ steps.changelog.outputs.text }}
         run: |
           DATE=$(date +%Y-%m-%d)
           
