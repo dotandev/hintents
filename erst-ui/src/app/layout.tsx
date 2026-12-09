@@ -1,4 +1,4 @@
-// Copyright (c) Hintents Authors.
+// Copyright 2026 Erst Users
 // SPDX-License-Identifier: Apache-2.0
 
 import React from 'react';
@@ -20,7 +20,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata = {
   title: 'Erst — High-Fidelity Glass-Box Debugging for Stellar',
   description:
-    'Erst eliminates the opaque black-box experience of failed Soroban smart contract transactions: local-first replay, trace decoding, and source mapping for the Stellar network.',
+    'Erst replays failed Soroban smart contract transactions locally and tells you why they failed: trace decoding, source mapping, an MCP server for AI agents, and quantum-ready signed audit logs for the Stellar network.',
 };
 
 // Runs before hydration so a stored light/dark choice applies before first

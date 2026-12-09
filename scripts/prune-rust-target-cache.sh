@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright (c) Hintents Authors.
+# Copyright 2026 Erst Users
 # SPDX-License-Identifier: Apache-2.0
 
 

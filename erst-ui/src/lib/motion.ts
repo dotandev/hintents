@@ -1,4 +1,4 @@
-// Copyright (c) Hintents Authors.
+// Copyright 2026 Erst Users
 // SPDX-License-Identifier: Apache-2.0
 
 // Single house curve + duration scale. Every animation in erst-ui pulls from

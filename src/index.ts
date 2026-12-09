@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 
-// Copyright (c) Hintents Authors.
+// Copyright 2026 Erst Users
 // SPDX-License-Identifier: Apache-2.0
 
 // Copyright (c) 2026 dotandev

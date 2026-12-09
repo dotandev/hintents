@@ -1,4 +1,4 @@
-// Copyright (c) Hintents Authors.
+// Copyright 2026 Erst Users
 // SPDX-License-Identifier: Apache-2.0
 
 import React from "react"; export default ({events,currentTime,onScrub}:any) => <input type="range" min={events[0]?.timestamp||0} max={events[events.length-1]?.timestamp||100} value={currentTime} onChange={e=>onScrub(+e.target.value)} />
