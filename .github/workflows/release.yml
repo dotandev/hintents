@@ -16,7 +16,21 @@ jobs:
       contents: write
     outputs:
       changelog: ${{ steps.build_changelog.outputs.changelog }}
+      tag: ${{ steps.version.outputs.tag }}
     steps:
+      # Validate the version once and hand later steps and jobs the checked
+      # value, so free-form input never reaches a shell.
+      - name: Validate version
+        id: version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ! printf '%s' "$VERSION" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+            echo "::error::version must look like v1.2.3 or v1.2.3-rc.1, got: $VERSION"
+            exit 1
+          fi
+          echo "tag=$VERSION" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -50,10 +64,13 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Update CHANGELOG.md
+        env:
+          VERSION: ${{ steps.version.outputs.tag }}
+          # Built from PR titles and commit messages: pass through env, never
+          # interpolate into the script.
+          CONTENT: ${{ steps.build_changelog.outputs.changelog }}
         run: |
-          VERSION="${{ github.event.inputs.version }}"
           DATE=$(date +%Y-%m-%d)
-          CONTENT="${{ steps.build_changelog.outputs.changelog }}"
           
           # Prepare the new entry (escape newlines for sed if necessary, or just use awk/perl)
           # A safer way to insert multiline string after a pattern:
@@ -80,6 +97,8 @@ jobs:
           fi
 
       - name: Commit, Push and Tag
+        env:
+          VERSION: ${{ steps.version.outputs.tag }}
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
@@ -87,11 +106,11 @@ jobs:
           git add CHANGELOG.md
           if [ -f docs/changelog.md ]; then git add docs/changelog.md; fi
           
-          git commit -m "docs: release ${{ github.event.inputs.version }} [skip ci]" || echo "No changes to commit"
+          git commit -m "docs: release ${VERSION} [skip ci]" || echo "No changes to commit"
           git push origin main
           
-          git tag ${{ github.event.inputs.version }}
-          git push origin ${{ github.event.inputs.version }}
+          git tag "$VERSION"
+          git push origin "$VERSION"
 
   publish-crates-io:
     name: Publish erst-sim to crates.io
@@ -103,7 +122,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.inputs.version }}
+          ref: ${{ needs.prepare-release.outputs.tag }}
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
       - name: Publish to crates.io
@@ -152,11 +171,11 @@ jobs:
       run:
         shell: bash
     env:
-      TAG: ${{ github.event.inputs.version }}
+      TAG: ${{ needs.prepare-release.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.inputs.version }}
+          ref: ${{ needs.prepare-release.outputs.tag }}
 
       - name: Set up Go
         uses: actions/setup-go@v5
@@ -245,8 +264,8 @@ jobs:
       - name: Create release
         uses: softprops/action-gh-release@v1
         with:
-          tag_name: ${{ github.event.inputs.version }}
-          name: Erst ${{ github.event.inputs.version }}
+          tag_name: ${{ needs.prepare-release.outputs.tag }}
+          name: Erst ${{ needs.prepare-release.outputs.tag }}
           body: |
             ${{ needs.prepare-release.outputs.changelog }}
 
@@ -265,7 +284,7 @@ jobs:
 
   update-homebrew:
     name: Update Homebrew formula
-    needs: create-github-release
+    needs: [prepare-release, create-github-release]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -277,18 +296,20 @@ jobs:
       - name: Render formula
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.event.inputs.version }}
+          TAG: ${{ needs.prepare-release.outputs.tag }}
         run: |
           gh release download "$TAG" --pattern SHA256SUMS --dir /tmp/erst-release
           mkdir -p Formula
           bash scripts/render-homebrew-formula.sh "$TAG" /tmp/erst-release/SHA256SUMS > Formula/erst.rb
 
       - name: Commit formula
+        env:
+          TAG: ${{ needs.prepare-release.outputs.tag }}
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           git add Formula/erst.rb
-          git commit -m "chore(brew): erst ${{ github.event.inputs.version }} [skip ci]" || exit 0
+          git commit -m "chore(brew): erst ${TAG} [skip ci]" || exit 0
           git pull --rebase origin main
           git push origin main
 
@@ -302,7 +323,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.inputs.version }}
+          ref: ${{ needs.prepare-release.outputs.tag }}
 
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
@@ -316,7 +337,7 @@ jobs:
       - name: Image tags
         id: meta
         env:
-          TAG: ${{ github.event.inputs.version }}
+          TAG: ${{ needs.prepare-release.outputs.tag }}
         run: |
           IMAGE="ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')"
           echo "tags=${IMAGE}:${TAG#v},${IMAGE}:latest" >> "$GITHUB_OUTPUT"
