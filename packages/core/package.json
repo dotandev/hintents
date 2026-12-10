@@ -14,7 +14,9 @@
   },
   "files": [
     "dist",
-    "schema"
+    "schema",
+    "README.md",
+    "LICENSE"
   ],
   "sideEffects": false,
   "scripts": {
@@ -36,5 +38,21 @@
     "type": "git",
     "url": "https://github.com/dotandev/hintents",
     "directory": "packages/core"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "keywords": [
+    "stellar",
+    "soroban",
+    "transaction",
+    "explain",
+    "simulation",
+    "wallet"
+  ],
+  "homepage": "https://docs.erstt.xyz",
+  "engines": {
+    "node": ">=20"
   }
 }

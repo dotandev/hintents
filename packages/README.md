@@ -116,3 +116,18 @@ replays to the developer view for failures the fast path cannot fully explain.
 Deploying on Vercel: create a project with root directory `packages/guard`.
 `guard/vercel.json` installs the workspace, builds the SDK packages first and
 serves `out/`.
+
+## Publishing to npm
+
+`.github/workflows/sdk-publish.yml` publishes `@erst/core` and `@erst/client`
+with npm provenance. Bump the versions (and the client's dependency on
+`@erst/core`), merge, and push a tag `sdk-vX.Y.Z`; the workflow refuses a tag
+that does not match the package versions. Running it by hand defaults to a
+dry run that only packs. It needs an `NPM_TOKEN` secret for the `erst` npm
+organization.
+
+## Hosting the engine API
+
+`deploy/engine/Dockerfile` runs the released CLI image as `erst serve`, and
+`render.yaml` defines it as the `erst-engine` service. Point clients at it with
+`engineUrl`, and Guard with `NEXT_PUBLIC_ERST_ENGINE_URL`.
