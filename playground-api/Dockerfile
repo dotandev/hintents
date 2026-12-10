@@ -82,9 +82,11 @@ WORKDIR /opt/playground/template
 
 # 1. Resolve and fetch every crate once, at image build time. This is the
 #    only step with network access. A committed template/Cargo.lock is used
-#    as-is; without one, cargo resolves it here (see README).
+#    as-is; without one, cargo resolves it here (see README). Fetch for all
+#    targets, not only wasm32v1-none: proc macros and their dependencies
+#    (ahash and others) build for the host, and the offline build needs them.
 RUN if [ ! -f Cargo.lock ]; then cargo generate-lockfile; fi \
- && cargo fetch --locked --target wasm32v1-none
+ && cargo fetch --locked
 
 # 2. Warm one target directory per build slot, building from the same
 #    per-slot work path request builds use, so requests only recompile the
