@@ -18,7 +18,7 @@ erst explain 5c0a…90ab --network testnet
 ## Why Erst
 
 - **Replay, not guesswork.** Erst re-executes the failed transaction in a local
-  Soroban host built on `soroban-env-host` (protocol 27) and shows you exactly
+  Soroban host built on `soroban-env-host` (protocol 30) and shows you exactly
   where it stopped.
 - **Answers in plain English.** `erst explain` turns `Error(Contract, #6)` into a
   root cause, and the suggestion engine proposes the fix for common failures.

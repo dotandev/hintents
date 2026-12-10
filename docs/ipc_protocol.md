@@ -56,13 +56,14 @@ optional fields the simulator accepts:
 | `rewind_step` | Int | Snapshot sequence to rewind to before resuming |
 | `fork_params` | Map (String → String) | Parameters for a forked simulation run |
 | `harness_reset` | Bool | Reset the regression harness state before running |
-| `timestamp` | Int64 | Ledger timestamp to simulate |
+| `ledger_timestamp` | Int64 | Ledger close time to simulate, in seconds since the Unix epoch. Protocol 30 (CAP-88) adds a millisecond close time to the ledger header, but the host's ledger timestamp is still whole seconds (`closeTime == closeTimeMs / 1000`), so this stays in seconds |
 | `ledger_sequence` | Uint32 | Ledger sequence to simulate |
 | `wasm_path` | String (path) | Local WASM file to execute instead of the on-chain code |
 | `no_cache` | Bool | Bypass the local ledger state cache |
 | `mock_args` | Array (String) | Arguments for mocked host functions |
 | `profile` | Bool | Enable profiler output |
-| `protocol_version` | Uint32 | Negotiated protocol version |
+| `protocol_version` | Uint32 | Ledger protocol override. erst-sim runs only its host's protocol (30) and rejects any other value; contracts built for protocols 27-29 run under it unchanged |
+| `network_passphrase` | String | Network the transaction ran on. Hashed into the network id that authorization signatures are bound to; with it the operation's auth entries are enforced as on chain, without it authorization is recorded instead |
 | `mock_base_fee` / `mock_gas_price` | Uint32 / Uint64 | Override fee parameters for mocking |
 | `memory_limit` | Uint64 | Per-instance memory limit |
 | `enable_coverage` / `coverage_lcov_path` | Bool / String | Emit an LCOV coverage report |

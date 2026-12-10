@@ -120,7 +120,11 @@
     "protocol_version": {
       "type": "integer",
       "minimum": 0,
-      "description": "Optional protocol version"
+      "description": "Optional ledger protocol override. erst-sim runs only the ledger protocol of the soroban-env-host it is built on (30); contracts built for older protocols still run under it. Any other value is rejected."
+    },
+    "network_passphrase": {
+      "type": "string",
+      "description": "Optional passphrase of the network the transaction ran on. Its SHA-256 is the network id authorization signatures are bound to: with it the transaction's auth entries are enforced as on chain, without it authorization is recorded instead of enforced."
     },
     "mock_base_fee": {
       "type": "integer",
