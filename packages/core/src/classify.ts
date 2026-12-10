@@ -68,12 +68,12 @@ const TX_CODES: Record<string, [CauseCode, Record<string, string>?]> = {
 
 /** Classifies a failed transaction from its TransactionResult JSON. */
 export function classifyResult(result: Json, ctx: ClassifyContext): FailureCause {
-  let res = obj(obj(result).result);
-  let [code, body] = arm(res);
+  // Results with no body (tx_bad_seq, tx_too_late, ...) decode to a bare
+  // string, so the arm is read from the value itself, not from an object.
+  let [code, body] = arm(obj(result).result);
   const codes = [code];
   if (code === 'tx_fee_bump_inner_failed') {
-    res = obj(obj(obj(body).result).result);
-    [code, body] = arm(res);
+    [code, body] = arm(obj(obj(body).result).result);
     codes.push(code);
   }
 

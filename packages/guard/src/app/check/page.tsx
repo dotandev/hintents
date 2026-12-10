@@ -8,12 +8,13 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import AnalysisView from '@/components/AnalysisView';
+import FixPanel from '@/components/FixPanel';
 import LookupForm, { ENVELOPE_KEY } from '@/components/LookupForm';
 import Skeleton from '@/components/Skeleton';
 import styles from '@/components/states.module.css';
 import { client, isNetwork, networkLabel, type Network } from '@/lib/erst';
 
-type State = { kind: 'empty' } | { kind: 'loading' } | { kind: 'done'; analysis: TransactionAnalysis } | { kind: 'error'; message: string };
+type State = { kind: 'empty' } | { kind: 'loading' } | { kind: 'done'; analysis: TransactionAnalysis; xdr: string } | { kind: 'error'; message: string };
 
 function Check() {
   const params = useSearchParams();
@@ -37,7 +38,7 @@ function Check() {
     setState({ kind: 'loading' });
     client(network)
       .checkTransaction(xdr)
-      .then((analysis) => !cancelled && setState({ kind: 'done', analysis }))
+      .then((analysis) => !cancelled && setState({ kind: 'done', analysis, xdr: xdr as string }))
       .catch((e: Error) => {
         if (cancelled) return;
         const msg = /xdr|decode|invalid/i.test(e.message)
@@ -70,7 +71,12 @@ function Check() {
         </div>
       )}
       {state.kind === 'loading' && <Skeleton label="Simulating the transaction" />}
-      {state.kind === 'done' && <AnalysisView analysis={state.analysis} />}
+      {state.kind === 'done' && (
+        <>
+          <AnalysisView analysis={state.analysis} />
+          <FixPanel network={network} envelopeXdr={state.xdr} analysis={state.analysis} />
+        </>
+      )}
       {state.kind === 'error' && (
         <div className={styles.panel}>
           <h2>Could not check this transaction</h2>

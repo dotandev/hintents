@@ -54,6 +54,25 @@ unrecognized events and high fee limits. A rule that lacks the facts it needs
 stays silent. Only predicted failures and denylist hits block; on the
 corpus, no real successful transaction asks for confirmation.
 
+### One-tap fixes
+
+```ts
+const fix = await erst.fixTransaction(envelopeXdr, analysis);
+if (fix.fixable) {
+  for (const step of fix.steps) await wallet.signAndSubmit(step.xdr); // unsigned, in order
+} else {
+  show(fix.reason); // e.g. "The recipient has not added this asset. They have to add it ..."
+}
+```
+
+Fixes rebuild the failed operations on the account's current sequence number
+with a fresh time window, then, depending on the cause: raise the fee to the
+network's current 90th percentile, re-simulate for current resources and
+footprint, restore archived data in a first transaction, or add the missing
+trustline. Soroban fixes are simulated before they are offered (`verified`).
+`scripts/fix-demo.ts` proves the flow on testnet: it submits transactions the
+network rejects, signs the fixes with a throwaway key, and confirms they land.
+
 Every result is an `erst.analysis/1` object, described by
 [`core/schema/analysis.schema.json`](core/schema/analysis.schema.json).
 
