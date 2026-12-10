@@ -84,10 +84,10 @@ const STAGES: Stage[] = [
     id: 'deploy',
     label: 'Deploy',
     title: 'Know the cost before you ship.',
-    body: 'Dry-run an unsubmitted envelope to see its resource fee, and replay a past transaction against your new WASM before upgrading a live contract. The packages explorer will publish verified source next to the deployed contract.',
+    body: 'Dry-run an unsubmitted envelope to see its resource fee, and replay a past transaction against your new WASM before upgrading a live contract. The explorer shows whether a deployed contract has a verified build, and how to publish one.',
     surfaces: [
       { name: 'CLI', status: 'live', href: `${GH}#install` },
-      { name: 'Packages explorer', status: 'dev', href: `${GH}/tree/main/packages-explorer` },
+      { name: 'Explorer', status: 'live', href: 'https://explorer.erstt.xyz' },
     ],
     file: 'deploy',
     lines: [

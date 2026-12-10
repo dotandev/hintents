@@ -60,4 +60,4 @@ For a single-sentence diagnosis rather than a list, use [`erst explain`](/guides
 
 ## Soroban host errors
 
-Contract failures surface as `Error(<type>, <code>)` from the Soroban host, for example `Error(Contract, #6)` for a contract-defined error 6, or `Error(Auth, InvalidAction)`. For `Contract` errors, the number is the contract's own error enum value; the [packages explorer](/tools/packages-explorer) shows the error codes a contract defines, and `erst abi` lists its types.
+Contract failures surface as `Error(<type>, <code>)` from the Soroban host, for example `Error(Contract, #6)` for a contract-defined error 6, or `Error(Auth, InvalidAction)`. For `Contract` errors, the number is the contract's own error enum value; the [contract explorer](/tools/packages-explorer) shows the error codes a contract defines, and `erst abi` lists its types.

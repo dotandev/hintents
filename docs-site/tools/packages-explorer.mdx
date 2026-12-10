@@ -1,20 +1,35 @@
 ---
-title: "Packages explorer"
-description: "A registry browser for Soroban contracts: interfaces, error codes and WASM hashes. In development."
+title: "Contract explorer"
+description: "Look up any Soroban contract, decode a failed transaction, compare versions and check for a verified build."
 ---
 
-<Warning>
-  The packages explorer is in development. Features and URLs on this page may change before its first release.
-</Warning>
+[explorer.erstt.xyz](https://explorer.erstt.xyz) reads contracts straight from Soroban RPC on testnet and mainnet. There is nothing to install and no account to create. Its source is in [`packages-explorer/`](https://github.com/dotandev/hintents/tree/main/packages-explorer).
 
-The packages explorer is a web app for finding Soroban contracts and reading what they expose. Its source is in [`packages-explorer/`](https://github.com/dotandev/hintents/tree/main/packages-explorer).
+## Look up a contract
 
-## What it does today
+Paste a contract ID (`C...`) and pick the network. The contract page shows:
 
-- Look up a deployed contract and read its interface, its error codes and its WASM hash.
-- Open a contract in the [Playground](/tools/playground) with **Use in Playground**. Source is not stored in the registry yet, so you paste the code yourself.
+- **Functions, types, errors and events** from the contract's spec, with the doc comments the author wrote.
+- **Storage**: the instance storage entries the contract holds.
+- **Health**: when the instance and code entries archive, which protocol and SDK the contract was built with, whether it can be upgraded and by whom, and whether Erst can replay its transactions.
+- **Source**: whether the WASM has a verified build. See [Verified builds](#verified-builds).
 
-Verified source publishing is planned, not available.
+## Decode a failed transaction
+
+Under **Decode a failure**, paste a transaction hash. The explorer shows which operation failed, the contract error with its name from the spec, and the `erst debug` command that replays it locally.
+
+## Compare and watch
+
+- **Compare** puts two contracts, or two versions of one contract, side by side and lists the functions and types that changed.
+- **Watchlist** keeps the contracts you care about in your browser, with their health at a glance. Nothing is sent to a server.
+
+## Verified builds
+
+A contract can declare the repository it was built from in its WASM metadata. The explorer reads that, asks GitHub for a build attestation that matches the WASM's hash ([SEP-55](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0055.md)), and shows the commit, workflow and signer it found.
+
+A verified build proves that a GitHub Actions run built this exact WASM from that commit. It does not mean the code is audited or safe. To check the Sigstore signature yourself, run the `gh attestation verify` command the explorer gives you.
+
+**Publish** walks you through getting your own contract verified: it generates the GitHub workflow, shows the release and deploy steps, and checks a deployed contract against the attestation. Stellar Lab and stellar.expert read the same attestation.
 
 ## Packages from the CLI
 
