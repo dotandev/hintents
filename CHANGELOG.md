@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [v0.1.1] - 2026-12-10
+
+{{CATEGORIES}}
+
+---
+
 ### Changed
 - **erst-sim runs on soroban-env-host 30 (protocol 30).** Mainnet and testnet
   are on protocol 30; the 27.x host rejected every recent contract call with
