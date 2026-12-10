@@ -2,6 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Tokens mirror erst-ui/src/app/globals.css so the explorer and the landing
+   page read as one instrument. Tailwind consumes them via theme.extend.colors. */
+
 :root {
   --bg: #08090a;
   --bg-elevated: #0d0e10;
@@ -12,7 +15,7 @@
 
   --text: #f4f4f5;
   --text-secondary: #a1a1aa;
-  --text-muted: #6b7280;
+  --text-muted: #7d8592;
 
   --accent: #a3e635;
   --accent-strong: #bef264;
@@ -20,15 +23,24 @@
   --accent-foreground: #0e1a02;
 
   --success: #4ade80;
+  --success-dim: rgba(74, 222, 128, 0.12);
   --warning: #fbbf24;
+  --warning-dim: rgba(251, 191, 36, 0.12);
   --error: #f87171;
+  --error-dim: rgba(248, 113, 113, 0.12);
   --info: #60a5fa;
+  --info-dim: rgba(96, 165, 250, 0.12);
+
+  /* Syntax roles for type signatures */
+  --syntax-type: #7dd3fc;
+  --syntax-keyword: #c4b5fd;
+
+  --shadow-panel: 0 30px 80px -40px rgba(0, 0, 0, 0.6);
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
-  --font-sans: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+  color-scheme: dark;
 }
 
 :root[data-theme='light'] {
@@ -40,11 +52,23 @@
   --border-strong: #d4d4d8;
   --text: #18181b;
   --text-secondary: #52525b;
-  --text-muted: #71717a;
-  --accent: #65a30d;
-  --accent-strong: #4d7c0f;
-  --accent-dim: rgba(101, 163, 13, 0.1);
+  --text-muted: #6b6b74;
+  --accent: #4d7c0f;
+  --accent-strong: #3f6212;
+  --accent-dim: rgba(77, 124, 15, 0.1);
   --accent-foreground: #ffffff;
+  --success: #15803d;
+  --success-dim: rgba(22, 163, 74, 0.1);
+  --warning: #b45309;
+  --warning-dim: rgba(217, 119, 6, 0.1);
+  --error: #dc2626;
+  --error-dim: rgba(220, 38, 38, 0.08);
+  --info: #2563eb;
+  --info-dim: rgba(37, 99, 235, 0.08);
+  --syntax-type: #0369a1;
+  --syntax-keyword: #6d28d9;
+  --shadow-panel: 0 30px 80px -40px rgba(24, 24, 27, 0.25);
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: light) {
@@ -57,17 +81,106 @@
     --border-strong: #d4d4d8;
     --text: #18181b;
     --text-secondary: #52525b;
-    --text-muted: #71717a;
-    --accent: #65a30d;
-    --accent-strong: #4d7c0f;
-    --accent-dim: rgba(101, 163, 13, 0.1);
+    --text-muted: #6b6b74;
+    --accent: #4d7c0f;
+    --accent-strong: #3f6212;
+    --accent-dim: rgba(77, 124, 15, 0.1);
     --accent-foreground: #ffffff;
+    --success: #15803d;
+    --success-dim: rgba(22, 163, 74, 0.1);
+    --warning: #b45309;
+    --warning-dim: rgba(217, 119, 6, 0.1);
+    --error: #dc2626;
+    --error-dim: rgba(220, 38, 38, 0.08);
+    --info: #2563eb;
+    --info-dim: rgba(37, 99, 235, 0.08);
+    --syntax-type: #0369a1;
+    --syntax-keyword: #6d28d9;
+    --shadow-panel: 0 30px 80px -40px rgba(24, 24, 27, 0.25);
+    color-scheme: light;
   }
 }
 
+html,
 body {
   background-color: var(--bg);
   color: var(--text);
+}
+
+body {
+  transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out);
+}
+
+::selection {
+  background-color: var(--accent-dim);
+  color: var(--accent-strong);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Cursor spotlight for panels: lib/spotlight.ts writes --mx / --my. */
+.spotlight {
+  position: relative;
+}
+
+.spotlight::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--accent) 7%, transparent),
+    transparent 60%
+  );
+  transition: opacity 300ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .spotlight:hover::after {
+    opacity: 1;
+  }
+}
+
+/* Skeleton shimmer; static under reduced motion. */
+.skeleton {
+  background: linear-gradient(90deg, var(--surface) 0%, var(--surface-hover) 50%, var(--surface) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+  border-radius: 4px;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.status-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: currentColor;
+  flex-shrink: 0;
+}
+
+.status-dot[data-pulse] {
+  animation: pulse 1.6s var(--ease-out) infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -77,5 +190,6 @@ body {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

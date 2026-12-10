@@ -21,18 +21,26 @@ export default function ThemeToggle() {
   const [mode, setMode] = useState<Mode>('auto');
 
   useEffect(() => {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (stored === 'light' || stored === 'dark') setMode(stored);
+    try {
+      const stored = window.localStorage.getItem(STORAGE_KEY);
+      if (stored === 'light' || stored === 'dark') setMode(stored);
+    } catch {
+      // Storage blocked: stay on auto.
+    }
   }, []);
 
   const applyMode = (next: Mode) => {
     setMode(next);
     if (next === 'auto') {
       document.documentElement.removeAttribute('data-theme');
-      window.localStorage.removeItem(STORAGE_KEY);
     } else {
       document.documentElement.setAttribute('data-theme', next);
-      window.localStorage.setItem(STORAGE_KEY, next);
+    }
+    try {
+      if (next === 'auto') window.localStorage.removeItem(STORAGE_KEY);
+      else window.localStorage.setItem(STORAGE_KEY, next);
+    } catch {
+      // Not persisted; the choice still applies to this page.
     }
   };
 
@@ -48,7 +56,7 @@ export default function ThemeToggle() {
       type="button"
       onClick={cycle}
       className={styles.toggle}
-      aria-label={`Theme: ${mode}. Click to change.`}
+      aria-label={`Theme: ${mode}. Switch theme`}
       title={`Theme: ${mode}`}
     >
       <Icon size={15} />
