@@ -3,7 +3,7 @@
 The backend for [playground.erstt.xyz](https://playground.erstt.xyz). It takes a
 single-file Soroban contract, compiles it with soroban-sdk 27.0.6 for
 `wasm32v1-none`, runs one function through `erst-sim` (the Erst simulator,
-soroban-env-host 27), and returns structured JSON: compiler diagnostics with
+soroban-env-host 30), and returns structured JSON: compiler diagnostics with
 positions, the return value, contract and diagnostic events, the CPU and memory
 budget, and errors with the contract error code.
 
@@ -98,9 +98,9 @@ SDK version, target, slot usage and limits. The frontend uses it to tell
 
 `erst-sim` replays transactions: it reads a JSON request on stdin with a
 transaction envelope plus the ledger entries the transaction touches, and
-executes the envelope's `InvokeHostFunction` operations. The CLI's local mode
-(`erst debug --wasm`, `erst run`) does not yet invoke a chosen function with
-typed arguments, so the API builds the request itself (`src/simulate.ts`):
+executes the envelope's `InvokeHostFunction` operations. The API builds that
+request itself (`src/simulate.ts`), the same way the CLI's local mode
+(`erst debug --wasm`, `erst run`) does:
 
 - a `ContractCode` entry holding the compiled WASM, and a contract instance
   entry pointing at it, with TTL entries for both, as if the contract were
@@ -145,6 +145,24 @@ docker run --rm --entrypoint cat erst-playground-api /opt/playground/template/Ca
 ```
 
 ## Deploying
+
+### Render
+
+`render.yaml` at the repository root is a Blueprint for this service. In
+Render, choose **New > Blueprint**, select the repository, and apply it. It
+builds this folder's Dockerfile on the free plan, checks `/api/health`, sets
+`ALLOWED_ORIGINS` and `TRUST_PROXY`, runs one build at a time with a longer
+compile timeout, and redeploys when `playground-api/` changes on `main`. The
+first image build takes about ten minutes.
+
+The free plan has 512 MB and sleeps when idle, so the first request after a
+pause is slow, and a release build with LTO may run out of memory. If compiles
+come back killed or out of memory, change `plan` to `standard` (2 GB) or `pro`
+(4 GB, 2 CPU, with `BUILD_SLOTS=2`). Then add a custom domain such as
+`api.playground.erstt.xyz` and set the playground's
+`NEXT_PUBLIC_PLAYGROUND_API_URL` to it.
+
+### Any container host
 
 Any container host that can give the service about 2 CPUs and 3 GB of memory
 works (Fly.io, Railway, Cloud Run with a min instance, a VM). Release-mode

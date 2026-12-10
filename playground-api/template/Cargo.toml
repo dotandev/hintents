@@ -25,8 +25,9 @@ doctest = false
 test = false
 
 [dependencies]
-# Must match the soroban-env-host line erst-sim is built against (27.x).
-# soroban-sdk 27.0.6 depends on soroban-env-host =27.0.1.
+# Contracts built with soroban-sdk 27 run on erst-sim's newer host
+# (soroban-env-host 30): a host runs contracts built for its protocol or an
+# older one.
 soroban-sdk = "=27.0.6"
 
 [profile.release]
