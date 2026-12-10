@@ -18,8 +18,9 @@ this folder if you want one. That is optional.
 
 ## Connect Mintlify to this folder (optional)
 
-The Mintlify project (currently https://dotandev-hintents-75.mintlify.app/) must
-read from this folder instead of its current source:
+The live docs at https://docs.erstt.xyz are built by `erst-docs` on Vercel, so
+Mintlify is not needed. To also publish through a Mintlify project, point it at
+this folder:
 
 1. Open the [Mintlify dashboard](https://dashboard.mintlify.com) and select the project.
 2. Go to **Settings > Git settings** (deployment / GitHub app settings).

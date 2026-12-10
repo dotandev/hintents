@@ -55,7 +55,7 @@ const ALSO = [
 
 const HEADLINE = ['Your', 'Stellar', 'companion,', 'from', 'first', 'build', 'to', 'mainnet.'];
 
-const DOCS_URL = 'https://dotandev-hintents-75.mintlify.app/';
+const DOCS_URL = 'https://docs.erstt.xyz';
 
 // Three ways in, by what the visitor wants to do first.
 const ENTRIES = [
