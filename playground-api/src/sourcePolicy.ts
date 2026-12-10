@@ -55,10 +55,12 @@ export interface ScanResult {
 
 /** Blank out comments and string/char literals, keeping length and newlines. */
 export function maskSource(src: string): string {
-  const out = src.split('');
+  // Char codes in a typed array: same length and newlines, numeric writes only.
+  const out = new Uint16Array(src.length);
+  for (let k = 0; k < src.length; k++) out[k] = src.charCodeAt(k);
   const n = src.length;
   const blank = (from: number, to: number) => {
-    for (let k = from; k < to && k < n; k++) if (out[k] !== '\n') out[k] = ' ';
+    for (let k = from; k < to && k < n; k++) if (out[k] !== 10) out[k] = 32;
   };
   const isIdentChar = (c: string | undefined) => !!c && /[A-Za-z0-9_]/.test(c);
 
@@ -145,7 +147,7 @@ export function maskSource(src: string): string {
 
     i++;
   }
-  return out.join('');
+  return fromCodes(out);
 }
 
 function positionOf(src: string, index: number): { line: number; column: number } {
@@ -177,7 +179,8 @@ function diag(src: string, start: number, length: number, rule: Rule, what: stri
 /** Finds the bracketed body of each attribute (#[...] or #![...]) in masked source. */
 function attributeSpans(masked: string): Array<[number, number]> {
   const spans: Array<[number, number]> = [];
-  const re = /#\s*!?\s*\[/g;
+  // One way to match each input: `#`, spaces, an optional `!` and its spaces, `[`.
+  const re = /#\s*(?:!\s*)?\[/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(masked))) {
     let depth = 1;
@@ -301,4 +304,11 @@ export function scanSource(src: string): ScanResult {
 
   diagnostics.sort((a, b) => (a.line ?? 0) - (b.line ?? 0) || (a.column ?? 0) - (b.column ?? 0));
   return { ok: diagnostics.length === 0, diagnostics };
+}
+
+/** Builds a string from char codes in chunks (spreading a large array overflows the stack). */
+function fromCodes(codes: Uint16Array): string {
+  let s = '';
+  for (let i = 0; i < codes.length; i += 8192) s += String.fromCharCode(...codes.subarray(i, i + 8192));
+  return s;
 }

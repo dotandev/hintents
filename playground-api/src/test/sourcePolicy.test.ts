@@ -87,3 +87,10 @@ test('rejects oversized source and NUL bytes', () => {
   assert.equal(scanSource('a'.repeat(70 * 1024)).diagnostics[0].code, 'source-too-large');
   assert.equal(scanSource('fn f() {}\u0000').diagnostics[0].code, 'invalid-source');
 });
+
+test('a long run of spaces after # is checked in linear time (no regex backtracking)', () => {
+  const hostile = '#' + ' '.repeat(60_000) + 'x';
+  const started = Date.now();
+  scanSource(`#![no_std]\n${hostile}\n`);
+  assert.ok(Date.now() - started < 500, 'source policy took too long on a hostile input');
+});
