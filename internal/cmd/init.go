@@ -272,8 +272,8 @@ network_passphrase = %s
 log_level = "info"
 cache_path = ".erst/cache"
 
-# Optional: point to a locally built simulator binary
-# simulator_path = "./erst-sim"
+# Optional: point to a locally built simulator binary (absolute path)
+# simulator_path = "/absolute/path/to/erst-sim"
 `, strconv.Quote(rpcURL), strconv.Quote(network), strconv.Quote(passphrase))
 }
 

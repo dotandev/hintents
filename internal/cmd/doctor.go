@@ -530,15 +530,11 @@ func checkConfigTOML(verbose bool) DependencyStatus {
 	dep := DependencyStatus{
 		ID:      DepConfigTOML,
 		Name:    "TOML config",
-		FixHint: "Fix syntax in .erst.toml or remove the malformed file",
+		FixHint: "Fix syntax in erst.toml or remove the malformed file",
 		Fixable: false,
 	}
 
-	paths := []string{
-		".erst.toml",
-		joinPath(os.ExpandEnv("$HOME"), ".erst.toml"),
-		"/etc/erst/config.toml",
-	}
+	paths := config.SearchPaths()
 
 	for _, p := range paths {
 		data, err := os.ReadFile(p)

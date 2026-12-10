@@ -38,3 +38,23 @@ func TestSimBinaryIn(t *testing.T) {
 		}
 	}
 }
+
+func TestFindSimBinary_SimulatorPathAlias(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses a shell-script stand-in for erst-sim")
+	}
+	path := filepath.Join(t.TempDir(), "erst-sim")
+	if err := os.WriteFile(path, []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("ERST_SIM_PATH", "")
+	t.Setenv("ERST_SIMULATOR_PATH", path)
+
+	got, source, err := findSimBinary("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != path || source != "env ERST_SIMULATOR_PATH" {
+		t.Fatalf("findSimBinary = %q (%s), want %q from ERST_SIMULATOR_PATH", got, source, path)
+	}
+}
