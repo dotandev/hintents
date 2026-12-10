@@ -10,7 +10,7 @@
   /* Text */
   --text: #f4f4f5;
   --text-secondary: #a1a1aa;
-  --text-muted: #6b7280;
+  --text-muted: #7d8592; /* 4.9:1 or better on every dark surface */
 
   /* Brand accent — signal lime on near-black. Reserved for CTAs, links, active states. */
   --accent: #a3e635;
@@ -57,7 +57,7 @@
   --accent-strong: #4d7c0f;
   --accent-dim: rgba(101, 163, 13, 0.1);
   --accent-foreground: #ffffff;
-  --success: #16a34a;
+  --success: #15803d;
   --success-dim: rgba(22, 163, 74, 0.1);
   --warning: #d97706;
   --warning-dim: rgba(217, 119, 6, 0.1);
@@ -81,7 +81,7 @@
     --accent-strong: #4d7c0f;
     --accent-dim: rgba(101, 163, 13, 0.1);
     --accent-foreground: #ffffff;
-    --success: #16a34a;
+    --success: #15803d;
     --success-dim: rgba(22, 163, 74, 0.1);
     --warning: #d97706;
     --warning-dim: rgba(217, 119, 6, 0.1);

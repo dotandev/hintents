@@ -4,20 +4,21 @@
 import React, { useId } from 'react';
 
 /**
- * Erst's mark: a solid rounded square with a rounded window cut through the
- * middle — a simple, literal "glass box" you can see into. Renders in
- * `currentColor` so it inherits the brand accent wherever it's placed.
+ * Erst's mark, shared with the docs: a rounded square with three bars, like
+ * lines of a trace read top to bottom. The bars are cut out of the square, so
+ * the mark takes `currentColor` (the brand accent wherever it is placed) and
+ * works on any background.
  */
 export default function Logo({ size = 24 }: { size?: number }) {
   const maskId = `erst-logo-mask-${useId()}`;
 
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <mask id={maskId}>
-        <rect width="32" height="32" rx="9" fill="white" />
-        <rect x="12" y="11" width="8" height="10" rx="2" fill="black" />
+        <rect width="20" height="20" rx="5" fill="white" />
+        <path d="M6 5h8M6 10h6M6 15h8" stroke="black" strokeWidth="2.2" strokeLinecap="round" />
       </mask>
-      <rect width="32" height="32" rx="9" fill="currentColor" mask={`url(#${maskId})`} />
+      <rect width="20" height="20" rx="5" fill="currentColor" mask={`url(#${maskId})`} />
     </svg>
   );
 }

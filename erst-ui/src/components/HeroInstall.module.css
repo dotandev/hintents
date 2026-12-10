@@ -1,0 +1,245 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  max-width: 40rem;
+  padding-top: 0.4rem;
+}
+
+/* ---------- Bar ---------- */
+
+.bar {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background-color: var(--bg-elevated);
+  box-shadow: 0 18px 40px -28px color-mix(in srgb, var(--text) 35%, transparent);
+  overflow: hidden;
+  transition: border-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
+}
+
+.bar:focus-within,
+.bar:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border-strong));
+}
+
+.bar[data-state='copied'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.switch {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 0.3rem;
+  border-right: 1px solid var(--border);
+  background-color: var(--surface);
+}
+
+.switchItem {
+  position: relative;
+  padding: 0.2rem 0.6rem;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font: 500 0.7rem var(--font-mono);
+  text-align: left;
+  cursor: pointer;
+  isolation: isolate;
+  transition: color 150ms var(--ease-out);
+}
+
+.switchItem > span:last-child {
+  position: relative;
+  z-index: 1;
+}
+
+.switchItem[aria-checked='true'],
+.switchItem:hover {
+  color: var(--text);
+}
+
+.switchItem:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.switchBg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: 6px;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+}
+
+.commandWrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+/* Fade the end of a long command instead of cutting it hard. */
+.commandWrap::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 2.5rem;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--bg-elevated));
+}
+
+.command {
+  display: block;
+  width: 100%;
+  padding: 0.9rem 2.5rem 0.9rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  color: var(--text-secondary);
+}
+
+.command::-webkit-scrollbar {
+  display: none;
+}
+
+.command:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+  border-radius: 6px;
+}
+
+.prompt {
+  color: var(--text-muted);
+  margin-right: 0.65rem;
+  user-select: none;
+}
+
+.command [data-tok='prog'] {
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
+.command [data-tok='flag'] {
+  color: var(--info);
+}
+
+.command [data-tok='url'] {
+  color: var(--text);
+}
+
+.command [data-tok='op'] {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.copy {
+  flex-shrink: 0;
+  min-width: 6.75rem;
+  padding: 0 1rem;
+  border: none;
+  border-left: 1px solid var(--border-strong);
+  background-color: var(--accent-strong);
+  color: var(--accent-foreground);
+  font: 600 0.85rem var(--font-sans);
+  cursor: pointer;
+  transition: background-color 150ms var(--ease-out);
+}
+
+.copy:hover {
+  background-color: color-mix(in srgb, var(--accent-strong) 88%, var(--text));
+}
+
+.copy:active {
+  transform: scale(0.98);
+}
+
+.copy:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -4px;
+}
+
+.copy[data-state='failed'] {
+  background-color: var(--surface);
+  color: var(--text);
+}
+
+.copyInner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 479px) {
+  .copy {
+    min-width: 0;
+    padding: 0 0.85rem;
+  }
+
+  .copyInner span {
+    display: none;
+  }
+}
+
+/* ---------- Badges ---------- */
+
+.badges {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.5rem;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.badges li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+
+.badges li svg {
+  color: var(--success);
+}
+
+.badges li.next {
+  border: none;
+  background: none;
+  padding-left: 0.15rem;
+  color: var(--text-muted);
+}
+
+.next code {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--text);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

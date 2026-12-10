@@ -4,7 +4,7 @@
 "use client";
 
 import React from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import { duration, ease, fadeUp } from '@/lib/motion';
 
 interface RevealProps {
@@ -20,7 +20,6 @@ interface RevealProps {
  * re-rendered often — see the `animate` skill's frequency gate.
  */
 export default function Reveal({ children, delay = 0, className, as = 'div' }: RevealProps) {
-  const reduce = useReducedMotion();
   const Component = motion[as];
 
   return (
@@ -29,7 +28,8 @@ export default function Reveal({ children, delay = 0, className, as = 'div' }: R
       initial="hidden"
       whileInView="show"
       viewport={{ once: true, margin: '-10% 0px' }}
-      variants={reduce ? { hidden: { opacity: 0 }, show: { opacity: 1 } } : fadeUp}
+      // Reduced motion is handled by the page's <MotionConfig reducedMotion="user">.
+      variants={fadeUp}
       transition={{ duration: duration.base, ease: ease.out, delay }}
     >
       {children}
