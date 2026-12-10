@@ -150,10 +150,15 @@ docker run --rm --entrypoint cat erst-playground-api /opt/playground/template/Ca
 
 `render.yaml` at the repository root is a Blueprint for this service. In
 Render, choose **New > Blueprint**, select the repository, and apply it. It
-builds this folder's Dockerfile on the `standard` plan (2 GB, one build at a
-time), checks `/api/health`, sets `ALLOWED_ORIGINS`, `TRUST_PROXY` and
-`BUILD_SLOTS`, and redeploys when `playground-api/` changes on `main`. The
-first image build takes about ten minutes. Then add a custom domain such as
+builds this folder's Dockerfile on the free plan, checks `/api/health`, sets
+`ALLOWED_ORIGINS` and `TRUST_PROXY`, runs one build at a time with a longer
+compile timeout, and redeploys when `playground-api/` changes on `main`. The
+first image build takes about ten minutes.
+
+The free plan has 512 MB and sleeps when idle, so the first request after a
+pause is slow, and a release build with LTO may run out of memory. If compiles
+come back killed or out of memory, change `plan` to `standard` (2 GB) or `pro`
+(4 GB, 2 CPU, with `BUILD_SLOTS=2`). Then add a custom domain such as
 `api.playground.erstt.xyz` and set the playground's
 `NEXT_PUBLIC_PLAYGROUND_API_URL` to it.
 

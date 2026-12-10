@@ -1,15 +1,17 @@
 # Render Blueprint for the playground API (Render > New > Blueprint).
 #
-# The API compiles Rust contracts, so it needs real memory: release builds
-# of soroban-sdk do not fit in the free plan's 512 MB. "standard" (2 GB,
-# 1 CPU) runs one build at a time; move to "pro" (4 GB, 2 CPU) and raise
-# BUILD_SLOTS to 2 for concurrent builds.
+# Runs on the free plan for now: 512 MB, a fraction of a CPU, and the
+# service sleeps after 15 idle minutes (the next request waits for it to
+# start). Compiles are slow there, so the compile timeout is raised and only
+# one build runs at a time. A release build of soroban-sdk with LTO can
+# exceed 512 MB; if compiles fail with the build killed or out of memory,
+# move to "standard" (2 GB) or "pro" (4 GB, 2 CPU, BUILD_SLOTS=2).
 services:
   - type: web
     name: erst-playground-api
     runtime: docker
     region: ohio
-    plan: standard
+    plan: free
     rootDir: playground-api
     dockerfilePath: ./Dockerfile
     branch: main
@@ -27,3 +29,9 @@ services:
         value: "1"
       - key: BUILD_SLOTS
         value: "1"
+      - key: COMPILE_TIMEOUT_MS
+        value: "180000"
+      - key: MAX_QUEUE
+        value: "3"
+      - key: QUEUE_WAIT_MS
+        value: "60000"
