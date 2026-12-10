@@ -1,0 +1,61 @@
+---
+title: "Regression tests from real transactions"
+description: "Capture a real transaction as a replayable test, and check the simulator against historic failures."
+---
+
+Erst has two commands for turning real network activity into tests.
+
+| Command | What it produces | Who it is for |
+| --- | --- | --- |
+| `erst generate-test` | Go and Rust test files that replay one transaction | Erst contributors capturing a bug as a fixture |
+| `erst regression-test` | A pass/fail run over many historic failed transactions | Anyone checking that the simulator still reproduces network results |
+
+## Generate a test from a transaction
+
+```bash
+erst generate-test <tx-hash> --network testnet --lang both --name token_overflow
+```
+
+Erst fetches the transaction's envelope, result meta and ledger entries and writes:
+
+| Language | File |
+| --- | --- |
+| Go | `internal/simulator/regression_tests/regression_<name>_test.go` |
+| Rust | `simulator/tests/regression/regression_<name>.rs` |
+
+Paths are relative to `--output`, which defaults to the current directory. `--lang` accepts `go`, `rust` or `both`, and `--name` defaults to the transaction hash.
+
+<Note>
+  The generated Go test imports `github.com/dotandev/hintents/internal/simulator`, and the paths match the Erst repository layout. Run `generate-test` from a checkout of the Erst repository; the files will not compile inside your own project. This is the intended way to turn a replay bug you have found into a fixture in a pull request.
+</Note>
+
+Then run them like any other test:
+
+```bash
+go test ./internal/simulator/regression_tests/...
+cd simulator && cargo test --test regression_token_overflow
+```
+
+## Run the historic regression suite
+
+`erst regression-test` downloads recent failed transactions from a network, replays each one in parallel, and checks that the simulator produces the same traps and events as the network did.
+
+```bash
+erst regression-test --count 100
+erst regression-test --count 500 --workers 8 --network mainnet
+erst regression-test --count 200 --start-seq 52000000 --protocol-version 27
+```
+
+| Flag | Default | Meaning |
+| --- | --- | --- |
+| `--count` | `100` | Number of failed transactions to test, up to 1000 |
+| `--workers` | `4` | Parallel replays |
+| `-n`, `--network` | `mainnet` | Where to fetch transactions from |
+| `--start-seq` | none | Ledger sequence to start from |
+| `--protocol-version` | none | Protocol override for every replay |
+
+Read the results with the [replay limitations](/guides/debug-a-transaction#replay-limitations) in mind: transactions whose meta has expired from RPC, or that depend on classic-account `require_auth`, can diverge for reasons that are not regressions.
+
+## Fuzz a contract
+
+`erst fuzz` feeds generated XDR inputs to a contract to look for crashes. See the [`erst fuzz` reference](/reference/cli/fuzz) for its flags.

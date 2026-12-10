@@ -1,0 +1,98 @@
+---
+title: "Debug a failed transaction"
+description: "Replay a failed Soroban transaction locally and read the decoded trace, events, budget and suggestions."
+---
+
+`erst debug` is the main command. Give it a transaction hash and it fetches everything the transaction ran against, re-executes it in `erst-sim`, and prints what happened.
+
+```bash
+erst debug <tx-hash> --network testnet
+```
+
+## What happens
+
+<Steps>
+  <Step title="Fetch">
+    Erst fetches the transaction envelope and result meta, then resolves the ledger entries in the transaction's footprint from the RPC endpoint.
+  </Step>
+  <Step title="Replay">
+    The envelope and ledger entries go to `erst-sim` as JSON over stdin. The simulator runs the transaction in `soroban-env-host` with diagnostics enabled, at the ledger close time the transaction saw unless you pass `--timestamp`.
+  </Step>
+  <Step title="Decode">
+    Erst decodes diagnostic events and host calls, traces token flows, reports CPU and memory budget usage, and, when the contract's WASM carries debug symbols, the Rust file and line of the trap.
+  </Step>
+  <Step title="Suggest">
+    The [suggestion engine](/reference/error-suggestions) matches the failure against known patterns, such as a missing `initialize()` call or a missing signature, and prints potential fixes.
+  </Step>
+</Steps>
+
+<Warning>
+  In v0.1.0 the "active session" that `erst debug` creates lives only inside that process. Running `erst session save`, `erst explain` with no hash, or `erst stats` with no `--session` as a separate command afterwards reports that there is no active session, even though their help text suggests chaining them. Pass the hash to `erst explain` directly, and use `--save-snapshots` (below) to keep a replay.
+</Warning>
+
+## Choose the network and endpoint
+
+| You want | Use |
+| --- | --- |
+| A public network | `--network testnet`, `mainnet` or `futurenet`. When omitted, Erst probes for the hash and falls back to `mainnet`. |
+| Your own RPC provider | `--rpc-url https://...` (a comma-separated list enables failover) |
+| An RPC token | `--rpc-token`, or better, `ERST_RPC_TOKEN` in the environment |
+| To wait for a transaction that is not on chain yet | `--watch`, with `--watch-timeout` in seconds (default 30) |
+| To run the same transaction against a second network | `--compare-network testnet` |
+
+## Useful options
+
+| Option | What it does |
+| --- | --- |
+| `-v`, `--verbose` | Prints the full simulator response and sets the log level to `debug` |
+| `--theme dark\|light\|none` | Overrides the color theme |
+| `--no-cache` | Fetches ledger state again instead of using the local cache |
+| `--protocol-version <n>` | Overrides the protocol version passed to the simulator |
+| `--mock-ledger-entry`, `--mock-ledger-manifest` | Overrides ledger entries before the replay. See [Local WASM replay and mocked state](/guides/local-wasm-replay#override-ledger-state). |
+| `--snapshot <file>` | Uses ledger entries from a snapshot file instead of fetching them |
+| `--timestamp`, `--window` | Replays at a different ledger time. See [Time travel and snapshots](/guides/time-travel). |
+| `--export-svg <file>` | Writes the call graph as SVG |
+| `--demo` | Prints sample output with no network, to check your terminal's colors |
+
+Every flag is listed in the [`erst debug` reference](/reference/cli/debug).
+
+## Keep and share a replay
+
+Save a snapshot registry: a gzip-compressed JSON file with the envelope, result meta and the ledger entries the replay used. It replays offline, with no hash and no network:
+
+```bash
+erst debug <tx-hash> --network testnet --save-snapshots ./bug.erstsnap
+erst debug --load-snapshots ./bug.erstsnap
+```
+
+The file contains only the entries this transaction touched, not the whole ledger, so it is reasonable to attach to an issue. `erst session list`, `resume` and `delete` manage saved sessions in the local session store.
+
+## Decode raw XDR
+
+When you have a ledger entry or diagnostic event as base64 XDR, decode it directly:
+
+```bash
+erst xdr --type ledger-entry --data <base64>
+erst xdr --type diagnostic-event --data <base64> --format table
+```
+
+## Replay limitations
+
+A local replay is close to, but not always identical to, what the network did. These gaps are known in v0.1.0:
+
+<AccordionGroup>
+  <Accordion title="Classic-account require_auth can fail locally">
+    The simulator sets the network ID to all zeros instead of the hash of the network passphrase. Anything that checks a signature against the network passphrase, which includes `require_auth` for a classic `G...` address, computes a different signing payload and fails. A local `Error(Auth, InvalidAction)` on a transaction that succeeded on chain is usually this gap, not a contract bug.
+  </Accordion>
+  <Accordion title="Some ledger entries are current, not historical">
+    When the transaction meta does not cover a footprint key, Erst fetches that entry as it is now. Contract code never changes, so that is exact; contract data may have changed since the transaction ran. Soroban RPC also keeps transaction meta for a limited window only, so older transactions may not be replayable at all.
+  </Accordion>
+  <Accordion title="Protocol version is the simulator's own">
+    Unless you pass `--protocol-version`, the replay runs under the protocol of the linked `soroban-env-host` (27). The host rejects other versions, so passing an older or newer one fails rather than approximating.
+  </Accordion>
+  <Accordion title="Budget limits are not the network's">
+    The simulator applies a flat 64 MiB memory ceiling instead of the protocol's real resource limits, so budget-exceeded failures may not reproduce exactly.
+  </Accordion>
+</AccordionGroup>
+
+The source for this list is [`docs/REPLAY_FIDELITY.md`](https://github.com/dotandev/hintents/blob/main/docs/REPLAY_FIDELITY.md), which is updated as gaps close.

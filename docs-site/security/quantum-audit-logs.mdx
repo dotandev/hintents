@@ -1,0 +1,90 @@
+---
+title: "Quantum-ready audit logs"
+description: "Sign audit logs with Ed25519 and ML-DSA-65 so they stay verifiable after Ed25519 can be forged."
+---
+
+An audit log is only useful if people can trust it years later. Erst can sign each log with two schemes at once: classical Ed25519 and the post-quantum ML-DSA-65 (FIPS 204, NIST security category 3). Both signatures cover the same trace hash, and verification requires both.
+
+## Sign and verify
+
+<Steps>
+  <Step title="Generate keys">
+    ```bash
+    erst audit:keygen --algorithm ed25519   --out audit-ed25519.pem
+    erst audit:keygen --algorithm ml-dsa-65 --out audit-pq.key
+    ```
+
+    Each command writes the private key with `0600` permissions and prints the public key. `--algorithm` defaults to `ml-dsa-65`. The ML-DSA key file holds a 32-byte seed in hex.
+  </Step>
+  <Step title="Sign a payload">
+    ```bash
+    erst audit:sign --payload-file trace.json \
+      --software-private-key audit-ed25519.pem \
+      --pq-key audit-pq.key > signed.json
+    ```
+
+    The payload can also come from `--payload '<json>'` or from stdin. `--software-private-key` accepts either a path to a PKCS#8 PEM file or the PEM text itself. Both keys can come from the environment instead: `ERST_AUDIT_PRIVATE_KEY_PEM` and `ERST_AUDIT_PQ_KEY`.
+  </Step>
+  <Step title="Verify">
+    ```bash
+    erst audit:verify --require-pq signed.json
+    ```
+
+    ```text
+    trace hash:            valid
+    ed25519 signature:     valid
+    ml-dsa-65 signature:   valid
+    result:                OK
+    ```
+
+    The log is read from the file you name, or from stdin. The command exits non-zero if any check fails.
+  </Step>
+</Steps>
+
+Signing and verifying can be piped:
+
+```bash
+erst audit:sign --payload-file trace.json --software-private-key audit-ed25519.pem --pq-key audit-pq.key \
+  | erst audit:verify --require-pq
+```
+
+## Log format
+
+Without `--pq-key`, the output is unchanged from earlier releases and has version `1.0.0`. A hybrid log has version `1.1.0` and these fields:
+
+| Field | Content |
+| --- | --- |
+| `version` | `1.1.0` for hybrid logs |
+| `timestamp` | When the log was signed |
+| `payload` | The canonicalized JSON payload |
+| `trace_hash` | SHA-256 of the canonical payload |
+| `signature`, `public_key`, `signature_algorithm` | The Ed25519 signature, its public key, and `ed25519` |
+| `pq_signature`, `pq_public_key`, `pq_algorithm` | The ML-DSA-65 signature, its public key, and `ml-dsa-65` |
+
+## Design
+
+- **Hybrid, not replacement.** The log stays trustworthy if either scheme breaks: Ed25519 to a quantum computer, or ML-DSA to an unexpected classical attack on a young scheme.
+- **Downgrade-resistant.** Stripping the ML-DSA fields turns a hybrid log into a classical one. `--require-pq` rejects that, so a verifier with a post-quantum policy cannot be downgraded.
+- **Domain-separated.** ML-DSA signatures are bound to the FIPS 204 context string `erst-audit-v1`, so they cannot be replayed into another protocol that uses the same key.
+- **Hedged signing.** ML-DSA uses randomized signing, which resists fault and side-channel attacks better than the deterministic variant.
+- **Crypto agility.** Every signer declares its algorithm and logs name theirs, so adding a scheme is a new signer, not a format change.
+
+The implementation uses Cloudflare's CIRCL library (`sign/mldsa/mldsa65`), in `internal/signer/mldsa.go`.
+
+## Threat model
+
+A cryptographically relevant quantum computer running Shor's algorithm would break elliptic-curve signatures, including Ed25519. Hash functions such as SHA-256 are weakened but not broken. The near-term risk is to long-lived evidence: a log signed today with Ed25519 alone could be forged once such a machine exists, so its signature would no longer prove anything.
+
+What Erst cannot change:
+
+- **Stellar transactions are Ed25519.** Account signatures on chain are not quantum-resistant; changing that is a Stellar protocol decision. Soroban custom-account contracts can implement their own signature checks, and Erst replays them like any other contract.
+- **Hardware keys are classical.** PKCS#11 and AWS KMS signing stay classical until those providers offer ML-DSA. A hybrid log can pair an HSM-held Ed25519 key with a software ML-DSA key.
+- **Transport.** RPC traffic uses Go's TLS stack, which negotiates the hybrid `X25519MLKEM768` key exchange by default when the server supports it. Whether that happens depends on your RPC provider.
+
+## Recommended policy
+
+1. Co-sign with `--pq-key` every audit log you need to trust for more than a few years.
+2. Verify with `--require-pq` in CI and in every system that consumes the logs.
+3. Store the ML-DSA seed like any other signing key.
+
+AI agents will be able to verify logs through the MCP `verify_audit_log` tool from the next release.

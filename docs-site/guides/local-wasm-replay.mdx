@@ -1,0 +1,103 @@
+---
+title: "Local WASM and mocked ledger state"
+description: "Run your own contract build against real transactions, inject ledger state, and import network state into a snapshot."
+---
+
+You often want to run a contract you just built, or change the state a transaction sees, without deploying anything. Erst does this by swapping code or ledger entries into a replay before it runs.
+
+## Replay a real transaction with your local build
+
+`erst compare` runs a transaction twice, once with the on-chain contract and once with your local WASM, and prints a side-by-side diff of events, diagnostic output, budget usage and divergent call paths.
+
+```bash
+erst compare <tx-hash> --wasm ./target/wasm32-unknown-unknown/release/my_contract.wasm --network testnet
+```
+
+If the transaction calls other contracts that you also build locally, swap them in too:
+
+```bash
+erst compare <tx-hash> --wasm ./root.wasm --bridge-wasm CABC...=./deps/token.wasm
+```
+
+`--optimize` runs dead-code elimination on the local WASM first, and `--sim-path` points at a specific `erst-sim`.
+
+To check a planned upgrade instead, see [`erst simulate-upgrade`](/guides/fees-and-upgrades#simulate-a-contract-upgrade).
+
+## Inspect a contract's interface
+
+```bash
+erst abi ./my_contract.wasm
+erst abi ./my_contract.wasm --format json
+```
+
+This lists the contract's functions, types and events from the WASM file. No network is needed.
+
+## Override ledger state
+
+`erst debug` can replace ledger entries before a replay, which is how you test "what if this balance or this config value had been different".
+
+<Tabs>
+  <Tab title="On the command line">
+    Pass base64 XDR `LedgerKey:LedgerEntry` pairs. Repeat the flag for more entries.
+
+    ```bash
+    erst debug <tx-hash> --network testnet \
+      --mock-ledger-entry '<base64 LedgerKey>:<base64 LedgerEntry>'
+    ```
+  </Tab>
+  <Tab title="From a manifest">
+    ```json overrides.json
+    {
+      "ledger_entries": {
+        "<base64 LedgerKey>": "<base64 LedgerEntry>"
+      }
+    }
+    ```
+
+    ```bash
+    erst debug <tx-hash> --network testnet --mock-ledger-manifest ./overrides.json
+    ```
+  </Tab>
+</Tabs>
+
+When both are given, entries from `--mock-ledger-entry` win over the manifest. Use `erst xdr` to decode the entries you are replacing.
+
+You can also mock the environment rather than the state:
+
+| Flag | Effect |
+| --- | --- |
+| `--mock-time <unix seconds>` | Ledger timestamp for the replay |
+| `--mock-base-fee <stroops>` | Base fee used for local fee sufficiency checks |
+| `--mock-gas-price <n>` | Gas price multiplier for local fee sufficiency checks |
+| `--protocol-version <n>` | Protocol version passed to the simulator |
+
+## Import network state into a snapshot
+
+`erst import` fetches a contract's instance entry and its WASM code entry and writes them to a snapshot file, so you can replay against them later without refetching:
+
+```bash
+erst import --contract CABC... --contract CDEF... -o snapshot.json --network testnet
+erst import --key <base64 LedgerKey> -o snapshot.json --network testnet
+```
+
+If `snapshot.json` already exists, new entries are merged in. Add `--dry-run` to fetch without writing. Use the file with:
+
+```bash
+erst debug <tx-hash> --snapshot ./snapshot.json
+```
+
+## Sandbox overlays
+
+`erst sandbox` manages local override state for simulations. It never submits anything on chain. See the [`erst sandbox` reference](/reference/cli/sandbox) for its subcommands.
+
+## Standalone WASM replay
+
+`erst debug --wasm ./contract.wasm --args ...` is meant to run a contract with fully mocked state and no transaction at all.
+
+<Warning>
+  This mode does not work in v0.1.0. `erst debug --wasm` and `erst run` send the simulator a request without a transaction envelope, which is rejected with `validation error on field 'envelope_xdr': cannot be empty`. The simulator also does not yet deploy and invoke a local WASM file on its own. Until this is finished, run local builds through `erst compare` or `erst simulate-upgrade` against a real transaction. `--hot-reload` depends on `--wasm` and is affected in the same way.
+</Warning>
+
+## Floating point is rejected
+
+When the simulator is handed contract WASM directly, it refuses code that contains floating-point instructions, the same restriction the network applies. If a local build is rejected for this reason, look for floating-point code in your dependencies.

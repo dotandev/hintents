@@ -1,0 +1,66 @@
+---
+title: "Contributing"
+description: "Set up a development build of Erst, run the checks CI runs, and open a pull request."
+---
+
+Contributions are welcome: bug fixes, new suggestion rules, replay-fidelity fixes and documentation. The full guide is [CONTRIBUTING.md](https://github.com/dotandev/hintents/blob/main/CONTRIBUTING.md) in the repository.
+
+## Prerequisites
+
+- Go 1.26 or later (the version in `go.mod`)
+- Rust 1.88 or later, with Cargo
+- Node.js LTS, only for the TypeScript SDK, the VS Code extension or the web apps
+
+## Build
+
+```bash
+git clone https://github.com/dotandev/hintents.git
+cd hintents
+cd simulator && cargo build --release && cd ..
+go build -o erst ./cmd/erst
+./erst doctor
+```
+
+## Repository layout
+
+| Path | What it is |
+| --- | --- |
+| `cmd/erst`, `internal/cmd` | CLI entry point and command definitions |
+| `internal/` | Go packages: RPC client, decoder, MCP server, signers, trace viewer |
+| `simulator/` | The Rust `erst-sim` simulator |
+| `src/` | TypeScript SDK |
+| `erst_extension/` | VS Code extension |
+| `erst-playground/`, `playground-api/` | Web playground and its compile service |
+| `packages-explorer/` | Packages explorer |
+| `docs-site/` | This documentation |
+
+## Checks
+
+Run what CI runs before you push:
+
+```bash
+go test -race ./...
+cd simulator && cargo test && cd ..
+make lint-all-strict        # Go and Rust, warnings are errors
+```
+
+CI fails on unused code and on any lint warning. `pip install pre-commit && pre-commit install` runs the checks on every commit.
+
+## Pull requests
+
+1. Branch from `main`: `feat/<name>` or `fix/<name>`.
+2. Write commit messages in [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) form, such as `fix(sim): use the real network id`. The changelog is generated from them.
+3. Add tests for new behavior. A replay bug can be captured with [`erst generate-test`](/guides/regression-tests).
+4. Fill in the pull request template and link the issue it closes.
+5. A maintainer reviews and approves before merge.
+
+Report security problems privately, as described in [SECURITY.md](https://github.com/dotandev/hintents/blob/main/SECURITY.md), not in public issues.
+
+## Documentation
+
+These pages live in `docs-site/`. The CLI reference is generated; do not edit `reference/cli/` by hand. After changing a command or flag, regenerate it:
+
+```bash
+node docs-site/scripts/gen-cli-reference.mjs
+node docs-site/scripts/validate.mjs
+```

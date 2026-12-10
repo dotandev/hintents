@@ -68,6 +68,8 @@ commit_309*.next
 !package-lock.json
 !tsconfig*.json
 !vercel.json
+!docs-site/docs.json
+!erst-docs/src/app/search-index.json/
 !perf_baseline.json
 
 .gocache

@@ -1,0 +1,116 @@
+---
+title: "Client setup"
+description: "Connect Erst's MCP server to Claude Code, Claude Desktop, Cursor, VS Code and other MCP clients."
+---
+
+Every client needs the same two things: the command `erst` and the argument `mcp`. Print ready-made snippets with the absolute path of your installed binary filled in:
+
+```bash
+erst mcp --print-config
+```
+
+```text
+# Claude Code
+claude mcp add erst -- /usr/local/bin/erst mcp
+
+# Claude Desktop, Cursor, Windsurf and other clients (mcpServers JSON)
+{
+  "mcpServers": {
+    "erst": {
+      "args": [
+        "mcp"
+      ],
+      "command": "/usr/local/bin/erst"
+    }
+  }
+}
+```
+
+<Tip>
+  Desktop apps often start with a shorter `PATH` than your terminal. Use the absolute path from `--print-config` in their config files so they can find `erst`.
+</Tip>
+
+<Tabs>
+  <Tab title="Claude Code">
+    ```bash
+    claude mcp add erst -- erst mcp
+    ```
+
+    Add `--scope project` to write the server to the project's `.mcp.json` so everyone working in the repository gets it. Check it is connected with `claude mcp list`.
+  </Tab>
+  <Tab title="Claude Desktop">
+    Open **Settings > Developer > Edit Config**, or edit the file directly:
+
+    - macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
+    - Windows: `%APPDATA%\Claude\claude_desktop_config.json`
+
+    ```json claude_desktop_config.json
+    {
+      "mcpServers": {
+        "erst": {
+          "command": "/usr/local/bin/erst",
+          "args": ["mcp"]
+        }
+      }
+    }
+    ```
+
+    Restart Claude Desktop after saving.
+  </Tab>
+  <Tab title="Cursor">
+    Add the server to `.cursor/mcp.json` in your project, or to `~/.cursor/mcp.json` for every project:
+
+    ```json .cursor/mcp.json
+    {
+      "mcpServers": {
+        "erst": {
+          "command": "/usr/local/bin/erst",
+          "args": ["mcp"]
+        }
+      }
+    }
+    ```
+  </Tab>
+  <Tab title="VS Code">
+    VS Code reads MCP servers from `.vscode/mcp.json` in your workspace. Its format uses a `servers` key and an explicit transport type:
+
+    ```json .vscode/mcp.json
+    {
+      "servers": {
+        "erst": {
+          "type": "stdio",
+          "command": "/usr/local/bin/erst",
+          "args": ["mcp"]
+        }
+      }
+    }
+    ```
+
+    Then start the server from the file's code lens, or from the **MCP: List Servers** command, and use it from Copilot Chat in agent mode.
+  </Tab>
+  <Tab title="Other clients">
+    Windsurf, Zed and most other clients accept the same `mcpServers` block that `erst mcp --print-config` prints. Put it wherever the client keeps its MCP configuration.
+  </Tab>
+</Tabs>
+
+## Pass RPC credentials
+
+Tools never take credentials as arguments. Set them in the environment the server runs in, for example with an `env` block:
+
+```json
+{
+  "mcpServers": {
+    "erst": {
+      "command": "/usr/local/bin/erst",
+      "args": ["mcp"],
+      "env": { "ERST_RPC_TOKEN": "your-token" }
+    }
+  }
+}
+```
+
+With Claude Code: `claude mcp add erst --env ERST_RPC_TOKEN=your-token -- erst mcp`.
+
+## Check it works
+
+Ask the agent to run the `version` or `doctor` tool, or something like "Why did testnet transaction `<hash>` fail?". If a call times out, raise the limit with `erst mcp --timeout 5m`.

@@ -1,0 +1,89 @@
+---
+title: "Quickstart"
+description: "Install Erst, check your setup, debug a failed testnet transaction and connect an AI agent."
+---
+
+This page takes you from nothing to a decoded failure in a few minutes. You need macOS or Linux and the hash of a failed Soroban transaction on testnet.
+
+<Steps>
+  <Step title="Install Erst">
+    The install script downloads the prebuilt `erst` and `erst-sim` binaries for your platform, checks them against the release's `SHA256SUMS`, and installs them without `sudo`.
+
+    <CodeGroup>
+    ```bash Install script
+    curl -fsSL https://raw.githubusercontent.com/dotandev/hintents/main/install.sh | sh
+    ```
+
+    ```bash Homebrew
+    brew tap dotandev/hintents https://github.com/dotandev/hintents
+    brew install erst
+    ```
+    </CodeGroup>
+
+    For Windows, Docker and building from source, see [Installation](/installation).
+  </Step>
+
+  <Step title="Check your setup">
+    ```bash
+    erst version
+    erst doctor
+    ```
+
+    `erst doctor` checks that the simulator binary can be found, that your config files parse, and that the configured RPC endpoint is reachable. It also reports on the Go and Rust toolchains; you only need those if you build from source.
+
+    <Note>
+      If doctor reports that `erst-sim` is missing, make sure it sits next to `erst` or on your `PATH`, or point `ERST_SIM_PATH` at it. See [Configuration](/configuration#how-erst-finds-the-simulator).
+    </Note>
+  </Step>
+
+  <Step title="Explain a failed transaction">
+    Start with the one-paragraph answer:
+
+    ```bash
+    erst explain <tx-hash> --network testnet
+    ```
+
+    When you leave out `--network`, `erst explain` and `erst debug` probe the public networks for the hash (for up to five seconds) and fall back to `mainnet`. Passing `--network testnet` skips the probe. Most other commands default to `mainnet` without probing.
+  </Step>
+
+  <Step title="Replay it in full">
+    ```bash
+    erst debug <tx-hash> --network testnet
+    ```
+
+    `erst debug` fetches the envelope, result meta and ledger entries, replays the transaction in `erst-sim`, and prints the status, decoded diagnostic events, token flows, budget usage and fix suggestions. Add `--save-snapshots ./tx.erstsnap` to keep a copy you can replay offline later with `erst debug --load-snapshots ./tx.erstsnap`.
+
+    If the failure involves signatures or thresholds, run:
+
+    ```bash
+    erst auth-debug <tx-hash> --network testnet --detailed
+    ```
+  </Step>
+
+  <Step title="Connect an AI agent">
+    Erst runs as an MCP server, so an agent can call the same replays.
+
+    ```bash
+    claude mcp add erst -- erst mcp
+    ```
+
+    Then ask your agent "why did transaction 5c0a... fail on testnet?". For Claude Desktop, Cursor and VS Code, run `erst mcp --print-config` and follow [Client setup](/ai-agents/client-setup).
+  </Step>
+</Steps>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Debug a failed transaction" icon="bug" href="/guides/debug-a-transaction">
+    Every option of `erst debug`, and where replay can differ from the network.
+  </Card>
+  <Card title="Local WASM replay" icon="flask" href="/guides/local-wasm-replay">
+    Run a contract you just built with mocked ledger state.
+  </Card>
+  <Card title="Configuration" icon="gear" href="/configuration">
+    Set a default network, RPC URL and token.
+  </Card>
+  <Card title="CLI reference" icon="terminal" href="/reference/cli/overview">
+    Every command and flag.
+  </Card>
+</CardGroup>

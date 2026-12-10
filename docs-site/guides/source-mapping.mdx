@@ -1,0 +1,43 @@
+---
+title: "Source mapping"
+description: "Build contracts with DWARF debug symbols so Erst can map a WASM trap to a Rust file and line."
+---
+
+When a contract traps, the host reports a WASM instruction offset. If the WASM carries DWARF debug symbols, Erst's simulator maps that offset back to the Rust file, line and column that produced it.
+
+<Warning>
+  Status in v0.1.0: the simulator builds its source map from contract WASM that the CLI passes in directly. The CLI only does that in standalone `erst debug --wasm` mode, which [does not run yet](/guides/local-wasm-replay#standalone-wasm-replay). Replays of on-chain transactions load contract code from the ledger, where it is normally stripped, and do not produce source locations. The build steps below are still the right preparation, and this page will describe the full flow once it is connected.
+</Warning>
+
+## Build with debug symbols
+
+Turn on debug information in the release profile of your contract's `Cargo.toml`. Debug sections make the WASM much larger, so keep this for debugging builds and deploy a build without it.
+
+```toml Cargo.toml
+[profile.release]
+debug = true
+lto = false
+codegen-units = 1
+opt-level = "z"
+panic = "abort"
+```
+
+Then build:
+
+```bash
+cargo build --target wasm32-unknown-unknown --release
+```
+
+Disabling link-time optimization (`lto = false`) and using a single codegen unit keep the mapping more precise. Erst warns when it detects LTO in the project that produced a local WASM file.
+
+## Check the symbols are there
+
+```bash
+wasm-objdump -h target/wasm32-unknown-unknown/release/my_contract.wasm | grep debug
+```
+
+`wasm-objdump` is part of [WABT](https://github.com/WebAssembly/wabt). You should see `.debug_info` and `.debug_line`, usually with `.debug_str` and `.debug_abbrev`.
+
+## Without debug symbols
+
+In local replay, when no symbols are available but the simulator reports the trapping offset, Erst disassembles the surrounding WASM instructions and prints them instead, so you still see where execution stopped.

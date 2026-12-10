@@ -1,0 +1,107 @@
+---
+title: "HSM and KMS signing"
+description: "Keep audit signing keys in a PKCS#11 device, a YubiKey, or AWS KMS."
+---
+
+Software keys are the simplest way to sign audit logs. When policy requires the key to stay in hardware, Erst supports PKCS#11 devices and, through the TypeScript SDK, AWS KMS.
+
+## What is available where
+
+| Provider | Go CLI (`erst audit:sign`) | TypeScript SDK (`audit:sign`) |
+| --- | --- | --- |
+| Software Ed25519 | Yes | Yes |
+| ML-DSA-65 co-signature | Yes, with `--pq-key` | No |
+| PKCS#11 (SoftHSM, YubiKey PIV, network HSMs) | Experimental, see below | Yes |
+| AWS KMS | No | Yes |
+
+The TypeScript SDK is the `src/` package in the repository. Build it with `npm install && npm run build` and run it with `node dist/index.js`.
+
+## PKCS#11
+
+Both implementations read the device settings from the environment:
+
+| Variable | Required | Meaning |
+| --- | --- | --- |
+| `ERST_PKCS11_MODULE` | Yes | Path to the vendor's PKCS#11 library, such as `libsofthsm2.so` or `libykcs11.so` |
+| `ERST_PKCS11_PIN` | Yes | User PIN |
+| `ERST_PKCS11_TOKEN_LABEL` | No | Selects the token when several are present |
+| `ERST_PKCS11_KEY_LABEL` | One of these | Selects the key by `CKA_LABEL` |
+| `ERST_PKCS11_KEY_ID` | One of these | Selects the key by `CKA_ID`, in hex |
+| `ERST_PKCS11_PIV_SLOT` | One of these | YubiKey PIV slot, such as `9c` (TypeScript SDK only) |
+| `ERST_PKCS11_SLOT` | No | Selects the slot by index (TypeScript SDK only) |
+| `ERST_PKCS11_PUBLIC_KEY_PEM` | YubiKey | SPKI PEM public key (TypeScript SDK only) |
+| `ERST_PKCS11_ALGORITHM` | No | Key algorithm, `ed25519` by default (TypeScript SDK only) |
+
+<Tabs>
+  <Tab title="TypeScript SDK">
+    ```bash
+    export ERST_PKCS11_MODULE=/usr/lib/softhsm/libsofthsm2.so
+    export ERST_PKCS11_PIN=1234
+    export ERST_PKCS11_KEY_LABEL=erst-audit
+
+    node dist/index.js audit:sign --hsm-provider pkcs11 \
+      --payload '{"input":{},"state":{},"events":[],"timestamp":"2026-01-01T00:00:00.000Z"}'
+    ```
+
+    The SDK loads the module through `pkcs11js`. Add `--dry-run` to check the payload and the connection to the device without signing.
+  </Tab>
+  <Tab title="Go CLI">
+    ```bash
+    erst audit:sign --payload-file payload.json --hsm-provider pkcs11
+    ```
+
+    Setting `ERST_SIGNER_TYPE=pkcs11` has the same effect when no software key is given.
+
+    <Warning>
+      The Go signer loads `ERST_PKCS11_MODULE` with Go's `plugin` package, which only opens libraries built as Go plugins. Standard vendor PKCS#11 libraries such as SoftHSM and YKCS11 are C libraries and will fail to load. It is also unavailable on Windows. Use the TypeScript SDK for hardware keys until the Go signer moves to a cgo or pure-Go PKCS#11 binding.
+    </Warning>
+  </Tab>
+</Tabs>
+
+### YubiKey PIV
+
+Use Yubico's YKCS11 module and pick the key by PIV slot. The SDK maps slots to PKCS#11 key IDs for you:
+
+| PIV slot | Key ID |
+| --- | --- |
+| `9a` | `01` |
+| `9c` | `02` |
+| `9d` | `03` |
+| `9e` | `04` |
+| `82` to `95` | `05` to `18` |
+| `f9` | `19` |
+
+```bash
+export ERST_PKCS11_MODULE=/usr/local/lib/libykcs11.so
+export ERST_PKCS11_PIN=123456
+export ERST_PKCS11_TOKEN_LABEL="YubiKey PIV"
+export ERST_PKCS11_PIV_SLOT=9c
+export ERST_PKCS11_PUBLIC_KEY_PEM="$(cat ./yubikey-piv-spki.pem)"
+
+node dist/index.js audit:sign --hsm-provider pkcs11 --payload "$(cat payload.json)"
+```
+
+Slot `9c` is the PIV digital signature slot. If you only have the slot's certificate, extract the SPKI public key with `openssl x509 -in cert.pem -pubkey -noout`.
+
+## AWS KMS
+
+KMS signing is available in the TypeScript SDK. It uses an asymmetric KMS key and the KMS `Sign` API directly.
+
+```bash
+npm install @aws-sdk/client-kms
+export AWS_REGION=us-east-1
+export ERST_KMS_KEY_ID=arn:aws:kms:us-east-1:111122223333:key/...
+
+node dist/index.js audit:sign --hsm-provider kms --payload "$(cat payload.json)"
+```
+
+| Setting | Flag | Variable | Default |
+| --- | --- | --- | --- |
+| Key ID or ARN | `--kms-key-id` | `ERST_KMS_KEY_ID` | required |
+| Signing algorithm | `--kms-signing-algorithm` | `ERST_KMS_SIGNING_ALGORITHM` | `ECDSA_SHA_256` |
+
+Supported algorithms are `ECDSA_SHA_256`, `ECDSA_SHA_384`, `ECDSA_SHA_512`, `RSASSA_PSS_SHA_256`, `RSASSA_PSS_SHA_384`, `RSASSA_PSS_SHA_512`, `RSASSA_PKCS1_V1_5_SHA_256`, `RSASSA_PKCS1_V1_5_SHA_384` and `RSASSA_PKCS1_V1_5_SHA_512`. KMS does not offer Ed25519 signing keys. AWS credentials come from the standard credential chain, and the role needs `kms:Sign` and `kms:GetPublicKey` on the key.
+
+## Combining hardware and post-quantum keys
+
+Hardware providers sign with classical algorithms only. For a long-lived log, sign with a hardware Ed25519 key and add a software ML-DSA-65 co-signature with `--pq-key`; see [Quantum-ready audit logs](/security/quantum-audit-logs). That combination is supported by the Go CLI's software path today; pairing it with the Go PKCS#11 path is subject to the warning above.

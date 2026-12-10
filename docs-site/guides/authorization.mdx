@@ -1,0 +1,57 @@
+---
+title: "Authorization and multi-sig"
+description: "Find out which signer, signature or threshold made a transaction fail."
+---
+
+Authorization failures are among the most common Soroban errors: a `require_auth` that was not satisfied, a missing signature on a multi-sig account, or collected signer weight below the account's threshold.
+
+## Start with explain
+
+```bash
+erst explain <tx-hash> --network testnet
+```
+
+The first check `erst explain` runs is for authorization failures. When a contract called another contract that lacked authorization, the summary names both. See [Explain errors](/guides/explain-errors).
+
+## Read the diagnostic events
+
+`erst debug` prints the decoded diagnostic events from the replay. For an authorization failure, look for the `require_auth` call that escalated to a trap and the address it was checking:
+
+```bash
+erst debug <tx-hash> --network testnet --verbose
+```
+
+```text
+Host(HostError: Error(Auth, InvalidAction) ...
+[Diagnostic Event] ... "escalating error to VM trap from failed host function call: require_auth"
+[Diagnostic Event] ... ["Unauthorized function call for address", G...]
+```
+
+The address in the last event is the one whose authorization was missing or invalid.
+
+<Warning>
+  For classic `G...` accounts, a local replay can report `Error(Auth, InvalidAction)` for a transaction that succeeded on chain, because the simulator does not yet use the real network ID when checking signatures. Confirm the on-chain result before chasing this error. See [Replay limitations](/guides/debug-a-transaction#replay-limitations).
+</Warning>
+
+## erst auth-debug
+
+`erst auth-debug` is the dedicated command for multi-signature and threshold analysis. It prints which signers were required, which signed, and the weight collected against each threshold.
+
+```bash
+erst auth-debug <tx-hash> --network testnet
+erst auth-debug <tx-hash> --network testnet --detailed   # missing signatures and failure details
+erst auth-debug <tx-hash> --network testnet --json       # machine-readable
+```
+
+<Note>
+  In v0.1.0, `auth-debug` fetches the transaction but does not yet feed it into the authorization tracker, so its report comes back without signer or threshold data. Use `erst debug` and `erst explain` as described above until this is fixed. `auth-debug` also has no `--rpc-token` flag and does not send `ERST_RPC_TOKEN` to the endpoint it fetches from.
+</Note>
+
+## Common causes
+
+| Symptom | Likely cause |
+| --- | --- |
+| `Error(Auth, InvalidAction)` on a contract call | The address passed to `require_auth` did not sign, or signed a different invocation tree |
+| A contract-to-contract call fails authorization | The outer contract did not authorize the inner call, or the inner contract expects authorization from a different address |
+| A multi-sig account's transaction fails | The collected signer weight is below the account's low, medium or high threshold for that operation |
+| Custom account contract rejects the call | The contract's `__check_auth` returned an error; its diagnostic events show why |

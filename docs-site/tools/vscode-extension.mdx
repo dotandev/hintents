@@ -1,0 +1,55 @@
+---
+title: "VS Code extension"
+description: "An in-editor trace explorer and debugger for Soroban transactions. Source only, not on the Marketplace yet."
+---
+
+<Warning>
+  The extension is early. It is not published to the VS Code Marketplace, and you build it from source. Its connection to Erst is not finished: it opens a raw TCP JSON-RPC connection to `127.0.0.1:8080`, while `erst daemon` serves JSON-RPC over HTTP at `/rpc`, so the two do not talk to each other yet.
+</Warning>
+
+For AI-assisted debugging inside VS Code today, use the [MCP server](/ai-agents/client-setup) with Copilot Chat's agent mode, which works with the released CLI.
+
+## What it provides
+
+The source in [`erst_extension/`](https://github.com/dotandev/hintents/tree/main/erst_extension) contributes:
+
+- A **Traces** view in its own activity-bar container, listing the steps of a transaction trace
+- A debugger type `erst` with **launch** (debug a transaction hash) and **attach** configurations
+- Commands: **ERST: Trigger Debug**, **Set Trace Search Query**, **Export Trace Tree (JSON/HTML)**, **Show XDR**, **Show State Diff**, **Next Trace Step** and **Previous Trace Step**
+- Keybindings in the Traces view: `F10` and `Shift+F10` to step, `e` to export
+- Code lens and hover providers for Soroban sources, and a flamegraph webview
+
+## Build and install from source
+
+You need Node.js and VS Code 1.90 or later.
+
+```bash
+git clone https://github.com/dotandev/hintents.git
+cd hintents/erst_extension
+npm install
+npm run compile
+npx @vscode/vsce package
+code --install-extension erst-vscode-0.0.1.vsix
+```
+
+To try it without installing, open `erst_extension/` in VS Code and press `F5` to start an Extension Development Host.
+
+## Debug configuration
+
+```json .vscode/launch.json
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "erst",
+      "request": "launch",
+      "name": "ERST: Debug Transaction",
+      "transactionHash": "<tx-hash>",
+      "host": "127.0.0.1",
+      "port": 8080
+    }
+  ]
+}
+```
+
+`transactionHash` is required for `launch`. `host` and `port` default to `127.0.0.1` and `8080`.

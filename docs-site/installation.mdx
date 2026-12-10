@@ -1,0 +1,157 @@
+---
+title: "Installation"
+description: "Install the erst CLI and the erst-sim simulator with the install script, Homebrew, Docker, or from source."
+---
+
+Erst is two binaries: the Go CLI `erst` and the Rust simulator `erst-sim`. Every method on this page gives you both. `erst` finds `erst-sim` automatically when they sit in the same directory.
+
+## Prebuilt binaries
+
+v0.1.0 is the first release. Each [GitHub release](https://github.com/dotandev/hintents/releases) carries these archives and a `SHA256SUMS` file:
+
+| Platform | Archive |
+| --- | --- |
+| macOS, Apple silicon | `erst_darwin_arm64.tar.gz` |
+| macOS, Intel | `erst_darwin_amd64.tar.gz` |
+| Linux, x86-64 | `erst_linux_amd64.tar.gz` |
+| Linux, ARM64 | `erst_linux_arm64.tar.gz` |
+| Windows, x86-64 (experimental) | `erst_windows_amd64.zip` |
+
+<Tabs>
+  <Tab title="Install script">
+    ```bash
+    curl -fsSL https://raw.githubusercontent.com/dotandev/hintents/main/install.sh | sh
+    ```
+
+    The script detects your OS and architecture, downloads the matching archive and `SHA256SUMS`, refuses to install if the checksum does not match, and never uses `sudo`. It installs into `/usr/local/bin` when that directory is writable and into `~/.local/bin` otherwise.
+
+    You can change its behavior with environment variables:
+
+    | Variable | Default | Effect |
+    | --- | --- | --- |
+    | `ERST_VERSION` | `latest` | Release tag to install, for example `v0.1.0` |
+    | `ERST_INSTALL_DIR` | `/usr/local/bin` or `~/.local/bin` | Where the binaries go |
+    | `ERST_DOWNLOAD_BASE` | the GitHub release | Base URL holding the release assets, for mirrors |
+
+    ```bash
+    curl -fsSL https://raw.githubusercontent.com/dotandev/hintents/main/install.sh \
+      | ERST_VERSION=v0.1.0 ERST_INSTALL_DIR="$HOME/bin" sh
+    ```
+  </Tab>
+  <Tab title="Homebrew">
+    The formula lives in the main repository, so tap it by URL:
+
+    ```bash
+    brew tap dotandev/hintents https://github.com/dotandev/hintents
+    brew install erst
+    ```
+
+    Upgrade with `brew upgrade erst`.
+  </Tab>
+  <Tab title="Docker">
+    <Warning>
+      The image `ghcr.io/dotandev/hintents` is published from the next release onward. It is not available for v0.1.0. Until then, build it locally from the repository's `Dockerfile`.
+    </Warning>
+
+    Once published, the image targets `linux/amd64` and `linux/arm64`, and its entrypoint is `erst`:
+
+    ```bash
+    docker run --rm ghcr.io/dotandev/hintents debug <tx-hash> --network testnet
+    ```
+
+    To build it yourself:
+
+    ```bash
+    git clone https://github.com/dotandev/hintents.git
+    cd hintents
+    docker build -t erst .
+    docker run --rm erst debug <tx-hash> --network testnet
+    ```
+  </Tab>
+  <Tab title="Windows">
+    <Warning>
+      Windows support is experimental. The install script does not run on Windows.
+    </Warning>
+
+    Download `erst_windows_amd64.zip` and `SHA256SUMS` from the [releases page](https://github.com/dotandev/hintents/releases), check the hash, and unzip both `erst.exe` and `erst-sim.exe` into the same folder on your `PATH`.
+
+    ```powershell
+    Get-FileHash .\erst_windows_amd64.zip -Algorithm SHA256
+    Select-String erst_windows_amd64.zip .\SHA256SUMS
+    ```
+
+    The two hashes must match. PKCS#11 hardware signing is not available on Windows.
+  </Tab>
+</Tabs>
+
+## Verify a manual download
+
+If you download an archive yourself, check it before unpacking:
+
+<CodeGroup>
+```bash Linux
+sha256sum --check --ignore-missing SHA256SUMS
+```
+
+```bash macOS
+shasum -a 256 --check --ignore-missing SHA256SUMS
+```
+</CodeGroup>
+
+The command prints `OK` next to the archive name when it matches. Then unpack it and keep `erst` and `erst-sim` together:
+
+```bash
+tar -xzf erst_linux_amd64.tar.gz erst erst-sim
+mv erst erst-sim ~/.local/bin/
+```
+
+## From source
+
+You need Go 1.26 or later and Rust 1.88 or later.
+
+<Tabs>
+  <Tab title="go install and cargo install">
+    ```bash
+    go install github.com/dotandev/hintents/cmd/erst@latest
+    cargo install --git https://github.com/dotandev/hintents erst-sim
+    ```
+
+    `go install` puts `erst` in `$(go env GOPATH)/bin` and `cargo install` puts `erst-sim` in `~/.cargo/bin`. Both directories need to be on your `PATH`, or set `ERST_SIM_PATH` to the simulator.
+  </Tab>
+  <Tab title="Clone and build">
+    ```bash
+    git clone https://github.com/dotandev/hintents.git
+    cd hintents
+    cd simulator && cargo build --release && cd ..
+    go build -o erst ./cmd/erst
+    ./erst doctor
+    ```
+
+    Run from the repository root, `erst` finds the simulator in `simulator/target/release/` without further setup.
+  </Tab>
+</Tabs>
+
+## Check the install
+
+```bash
+erst version
+erst doctor
+```
+
+`erst doctor --fix` attempts to fix what it can, and `erst doctor --fix --yes` does so without prompting.
+
+## Update
+
+```bash
+erst update
+```
+
+`erst update --version <tag>` installs a specific version. Erst also checks for new releases in the background and prints a one-line notice on stderr; set `ERST_NO_UPDATE_CHECK=1` to turn that off. If you installed with Homebrew, use `brew upgrade erst` instead.
+
+## Shell completion
+
+```bash
+erst completion bash   # or zsh, fish, powershell
+```
+
+Run `erst completion --help` for where to put the script on your system.

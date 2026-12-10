@@ -1,0 +1,20 @@
+---
+title: "Changelog"
+description: "Release history for Erst."
+---
+
+Release notes, archives and checksums for every version are on [GitHub releases](https://github.com/dotandev/hintents/releases).
+
+## v0.1.0
+
+The first release of Erst.
+
+- Prebuilt archives for macOS (Apple silicon and Intel), Linux (x86-64 and ARM64) and Windows (x86-64, experimental), each containing `erst` and `erst-sim`, with a `SHA256SUMS` file.
+- Install script with checksum verification, and a Homebrew formula tapped from the main repository.
+- `erst mcp`, a Model Context Protocol server for AI agents.
+- Hybrid Ed25519 and ML-DSA-65 audit signatures: `audit:keygen`, `audit:sign --pq-key`, `audit:verify --require-pq`.
+- Simulator pinned to `soroban-env-host` 27 (protocol 27).
+
+The Docker image `ghcr.io/dotandev/hintents` is published starting with the next release. The MCP `verify_audit_log` tool is also planned for the next release.
+
+Known gaps in this release are listed throughout these docs and collected in [Troubleshooting](/reference/troubleshooting).

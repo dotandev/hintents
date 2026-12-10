@@ -1,0 +1,77 @@
+---
+title: "Introduction"
+description: "Erst is your Stellar companion from build to deployment: an open-source debugger and toolchain for Soroban smart contracts."
+---
+
+A failed Soroban transaction gives you an error code such as `Error(Contract, #6)`. Erst gives you the reason. It fetches the transaction and the ledger state it ran against, re-executes it in a local Soroban host with diagnostics turned on, decodes every host call and diagnostic event, maps WASM traps back to your Rust source when debug symbols are available, and suggests a fix for common failures.
+
+Erst is open source under the Apache 2.0 license. The code lives at [github.com/dotandev/hintents](https://github.com/dotandev/hintents).
+
+## From build to deployment
+
+Erst is useful at every stage of a contract's life, not only after something breaks.
+
+<Steps>
+  <Step title="Build">
+    Replay a contract you just compiled with `erst debug --wasm`, with mocked ledger state and no network. Inspect its interface with `erst abi`.
+  </Step>
+  <Step title="Test">
+    Turn a real transaction into a Go or Rust regression test with `erst generate-test`, compare a new build against on-chain behavior with `erst compare`, and keep state between calls in `erst shell`.
+  </Step>
+  <Step title="Deploy">
+    Estimate the fee of an unsubmitted envelope with `erst dry-run`, and check that an upgrade will not break existing calls with `erst simulate-upgrade`.
+  </Step>
+  <Step title="Debug">
+    When a transaction fails, `erst explain` gives a one-paragraph root cause, `erst debug` gives the full replay, and `erst auth-debug` shows which signers or thresholds were missing.
+  </Step>
+  <Step title="Audit">
+    Sign the evidence with `erst audit:sign`. Logs can carry a hybrid Ed25519 and ML-DSA-65 signature so they stay verifiable after Ed25519 stops being safe.
+  </Step>
+</Steps>
+
+## How it works
+
+```text
+ erst (Go CLI)  --fetch-->  Stellar RPC   envelope, result meta, ledger entries
+      |
+      | JSON over stdio
+      v
+ erst-sim (Rust)  ------>  soroban-env-host   re-executes the transaction
+      |
+      v
+ diagnostic events, budget, trap  -->  decoder + source map + heuristics  -->  you
+```
+
+The Stellar host strips trap details from the on-chain result to keep the ledger small. Erst restores them by running the same host locally with diagnostics enabled. The simulator is built on `soroban-env-host` 30 and replays every transaction under ledger protocol 30, the protocol the networks run today. Read [Debug a failed transaction](/guides/debug-a-transaction#replay-limitations) for the cases where a local replay can differ from what happened on the network.
+
+## What ships
+
+| Piece | What it is |
+| --- | --- |
+| `erst` | The Go command-line tool. Every feature in these docs starts here. |
+| `erst-sim` | The Rust simulator that re-executes transactions. Installed alongside `erst`. |
+| `erst mcp` | A Model Context Protocol server so AI agents can debug with real replays. |
+| Audit signing | `audit:keygen`, `audit:sign` and `audit:verify`, with optional post-quantum co-signatures. |
+| VS Code extension | Source only, in `erst_extension/`. Not on the Marketplace yet. |
+| Playground | Write and compile Soroban contracts in the browser at [playground.erstt.xyz](https://playground.erstt.xyz). |
+| Packages explorer | A registry browser for Soroban contracts. In development. |
+| TypeScript SDK | The `src/` package, which also provides AWS KMS signing for audit logs. |
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Install Erst, check your setup and debug your first transaction.
+  </Card>
+  <Card title="Installation" icon="download" href="/installation">
+    Install script, Homebrew, Docker, or build from source.
+  </Card>
+  <Card title="Connect an AI agent" icon="robot" href="/ai-agents/mcp-server">
+    Let Claude, Cursor or VS Code call Erst through MCP.
+  </Card>
+  <Card title="CLI reference" icon="terminal" href="/reference/cli/overview">
+    Every command and flag, generated from the CLI.
+  </Card>
+</CardGroup>
+
+## Status
+
+Erst is in active development and v0.1.0 is its first release. The [roadmap](https://github.com/dotandev/hintents/blob/main/ROADMAP.md) lists what is known to be unfinished.
