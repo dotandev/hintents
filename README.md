@@ -60,7 +60,7 @@ and the Homebrew formula are produced from the first tagged release onward.
 
 ```bash
 go install github.com/dotandev/hintents/cmd/erst@latest                # Go 1.26+
-cargo install --git https://github.com/dotandev/hintents erst-sim      # Rust 1.87+
+cargo install --git https://github.com/dotandev/hintents erst-sim      # Rust 1.88+
 ```
 
 </details>

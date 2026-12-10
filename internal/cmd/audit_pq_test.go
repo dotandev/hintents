@@ -12,6 +12,7 @@ import (
 	"encoding/pem"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -164,7 +165,8 @@ func TestAuditKeygenWritesUsableKeys(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if info.Mode().Perm() != 0o600 {
+		// Windows has no Unix permission bits; os.Stat reports 0666 there.
+		if runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
 			t.Errorf("%s: key file mode %v, want 0600", alg, info.Mode().Perm())
 		}
 		if !strings.Contains(buf.String(), "public key:") {

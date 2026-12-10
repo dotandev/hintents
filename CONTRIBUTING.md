@@ -6,7 +6,7 @@ Thank you for your interest in contributing to the **Stellar ERST** (Execution R
 
 To build and run ERST locally, you will need:
 - **Go** (1.25.0 or later)
-- **Rust** (1.87 or later, with Cargo)
+- **Rust** (1.88 or later, with Cargo)
 - **Node.js** (LTS version, required if working on the UI or WebAssembly plugins)
 
 ## 2. Setting Up Your Environment
