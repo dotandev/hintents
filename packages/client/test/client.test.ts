@@ -55,7 +55,9 @@ test('checkTransaction: simulates and explains before signing', async () => {
   const client = new ErstClient({ network: 'testnet', rpcUrl: 'http://localhost:8000', fetch: fetchImpl });
   const a = await client.checkTransaction(fixture.envelopeXdr);
   assert.equal(a.outcome.kind === 'failure' && a.outcome.cause.code, 'insufficient_balance');
-  assert.equal(calls[0], 'simulateTransaction');
+  assert.ok(calls.includes('simulateTransaction'));
+  assert.equal(a.findings?.[0]?.rule, 'outcome.will-fail');
+  assert.equal(a.verdict, 'block');
 });
 
 test('rpc errors surface as RpcError with the method name', async () => {
@@ -127,4 +129,19 @@ test('the default fetch is bound to the global object (browsers reject a detache
   } finally {
     globalThis.fetch = original;
   }
+});
+
+test('checkTransaction does not simulate classic envelopes (RPC cannot) and still runs the rules', async () => {
+  const { Account, Keypair, Networks, Operation, TransactionBuilder } = await import('@stellar/stellar-sdk');
+  const me = Keypair.random().publicKey();
+  const xdr = new TransactionBuilder(new Account(me, '0'), { fee: '100', networkPassphrase: Networks.TESTNET })
+    .addOperation(Operation.accountMerge({ destination: Keypair.random().publicKey() }))
+    .setTimeout(0).build().toXDR();
+  const { fetchImpl, calls } = scripted({ getLatestLedger: () => ({ sequence: 1000 }) });
+  const client = new ErstClient({ network: 'testnet', rpcUrl: 'http://localhost:8000', fetch: fetchImpl });
+  const a = await client.checkTransaction(xdr, { account: me });
+  assert.ok(!calls.includes('simulateTransaction'));
+  assert.equal(a.outcome.kind, 'unknown');
+  assert.equal(a.findings?.[0]?.rule, 'account.merge');
+  assert.equal(a.verdict, 'confirm');
 });

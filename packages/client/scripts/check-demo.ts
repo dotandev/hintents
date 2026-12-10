@@ -28,7 +28,9 @@ const build = (stroops: bigint) =>
 for (const [label, amount] of [['50 XLM (affordable)', 500_000_000n], ['1,000,000 XLM (more than it holds)', 10_000_000_000_000n]] as const) {
   const a = await client.checkTransaction(build(amount));
   console.log(`\n== ${label}`);
-  console.log('outcome:', a.outcome.kind === 'success' ? 'would succeed' : `would FAIL: ${a.outcome.cause.title} - ${a.outcome.cause.message} -> ${a.outcome.cause.action}`);
+  const o = a.outcome;
+  console.log('outcome:', o.kind === 'success' ? 'would succeed' : o.kind === 'failure' ? `would FAIL: ${o.cause.title} - ${o.cause.message} -> ${o.cause.action}` : `not simulated: ${o.reason}`);
+  console.log('verdict:', a.verdict, (a.findings ?? []).map((f) => `[${f.severity}] ${f.title}`).join('; '));
   if (a.outcome.kind === 'failure') console.log('developer:', a.outcome.cause.developer);
   for (const e of a.effects) console.log(`effect: ${e.account.slice(0, 6)}… ${e.display ?? e.amount} ${e.asset.code}`);
   console.log('authorizations:', a.authorizations.map((g) => `${g.signer.slice(0, 6)}… -> ${g.root.function} (${g.callCount} call)`).join(', ') || 'none in the unsigned envelope');

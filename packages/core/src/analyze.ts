@@ -137,6 +137,35 @@ export function analyzeSimulation(
   };
 }
 
+/** Whether an envelope contains Soroban operations, which RPC can simulate. */
+export function isSorobanEnvelope(envelopeXdr: string): boolean {
+  const envelope = parseEnvelope(decode('TransactionEnvelope', envelopeXdr));
+  return envelope.operations.some((op) => ['invoke_host_function', 'extend_footprint_ttl', 'restore_footprint'].includes(arm(op.body)[0]));
+}
+
+/**
+ * Decodes an envelope without simulating it: operations, destinations,
+ * account-control changes and fees, with an unknown outcome. For classic
+ * transactions, which RPC does not simulate; the rules engine still runs on it.
+ */
+export function analyzeEnvelope(input: { network: string; envelopeXdr: string; hash?: string | null }, options: AnalyzeOptions = {}): TransactionAnalysis {
+  const envelope = parseEnvelope(decode('TransactionEnvelope', input.envelopeXdr));
+  return {
+    schema: ANALYSIS_SCHEMA,
+    network: input.network,
+    hash: input.hash ?? null,
+    source: 'envelope',
+    outcome: { kind: 'unknown', reason: 'Classic operations are not simulated, so whether this succeeds depends on the account state when it is submitted.' },
+    operations: summarizeOperations(envelope, options.tokens ?? {}),
+    effects: [],
+    approvals: [],
+    authorizations: authorizations(envelope),
+    returnValue: null,
+    fees: { charged: null, max: envelope.maxFee, resource: envelope.resourceFee, payer: envelope.feePayer },
+    unrecognizedEvents: 0,
+  };
+}
+
 /* ------------------------------------------------------------- helpers */
 
 function context(operations: ReturnType<typeof parseEnvelope>['operations'], events: NormalizedEvent[], options: AnalyzeOptions): ClassifyContext {

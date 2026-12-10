@@ -3,7 +3,7 @@
 
 'use client';
 
-import { formatAmount, shortAddress, type AssetDelta, type AuthGrant, type InvocationNode, type TransactionAnalysis } from '@erst/core';
+import { formatAmount, shortAddress, type AssetDelta, type AuthGrant, type Finding, type InvocationNode, type TransactionAnalysis } from '@erst/core';
 import type { EngineReplay } from '@erst/client';
 import { useState } from 'react';
 import styles from './AnalysisView.module.css';
@@ -11,18 +11,24 @@ import styles from './AnalysisView.module.css';
 const xlm = (stroops: string | null) => (stroops === null ? null : `${formatAmount(stroops, 7)} XLM`);
 
 export default function AnalysisView({ analysis, replay }: { analysis: TransactionAnalysis; replay?: EngineReplay | null }) {
-  const preview = analysis.source === 'simulation';
+  const preview = analysis.source !== 'result';
+  const unknown = analysis.outcome.kind === 'unknown';
   const failed = analysis.outcome.kind === 'failure';
   const cause = analysis.outcome.kind === 'failure' ? analysis.outcome.cause : null;
 
   return (
     <div className={styles.stack}>
-      <section className={styles.outcome} data-state={failed ? 'bad' : 'ok'} aria-live="polite">
+      <section className={styles.outcome} data-state={unknown ? 'neutral' : failed ? 'bad' : 'ok'} aria-live="polite">
         <p className={styles.status}>
           <span className={styles.dot} aria-hidden="true" />
-          {preview ? (failed ? 'Would fail' : 'Would succeed') : failed ? 'Failed' : 'Succeeded'}
+          {unknown ? 'Not simulated' : preview ? (failed ? 'Would fail' : 'Would succeed') : failed ? 'Failed' : 'Succeeded'}
         </p>
-        {cause ? (
+        {analysis.outcome.kind === 'unknown' ? (
+          <>
+            <h2 className={styles.title}>Here is what this transaction does.</h2>
+            <p className={styles.message}>{analysis.outcome.reason}</p>
+          </>
+        ) : cause ? (
           <>
             <h2 className={styles.title}>{cause.title}</h2>
             <p className={styles.message}>{cause.message}</p>
@@ -38,9 +44,13 @@ export default function AnalysisView({ analysis, replay }: { analysis: Transacti
         )}
       </section>
 
-      <Section title={preview ? 'What would move' : 'What moved'}>
-        <Effects effects={analysis.effects} failed={failed} preview={preview} />
-      </Section>
+      {analysis.findings && analysis.findings.length > 0 && <Findings findings={analysis.findings} verdict={analysis.verdict} />}
+
+      {!unknown && (
+        <Section title={preview ? 'What would move' : 'What moved'}>
+          <Effects effects={analysis.effects} failed={failed} preview={preview} />
+        </Section>
+      )}
 
       {analysis.approvals.length > 0 && (
         <Section title="Spending approvals">
@@ -109,6 +119,46 @@ export default function AnalysisView({ analysis, replay }: { analysis: Transacti
   );
 }
 
+const VERDICT_TEXT: Record<string, string> = {
+  block: 'Do not sign this transaction.',
+  confirm: 'Read these before you sign.',
+  proceed: 'Nothing here needs your attention, but it is worth a glance.',
+};
+
+function Findings({ findings, verdict }: { findings: Finding[]; verdict?: string }) {
+  return (
+    <section className={styles.section} data-verdict={verdict}>
+      <h3 className={styles.sectionTitle}>Before you sign</h3>
+      {verdict && <p className={styles.verdict}>{VERDICT_TEXT[verdict]}</p>}
+      <ul className={styles.findings}>
+        {findings.map((f, i) => (
+          <li key={`${f.rule}-${i}`} data-severity={f.severity}>
+            <p className={styles.findingTitle}>
+              <span className={styles.sev}>{f.severity === 'danger' ? 'Danger' : f.severity === 'warn' ? 'Check' : 'Note'}</span>
+              {f.title}
+            </p>
+            <p className={styles.findingDetail}>{f.detail}</p>
+            {f.action && <p className={styles.findingAction}>{f.action}</p>}
+            {f.evidence.length > 0 && (
+              <details className={styles.evidence}>
+                <summary>Evidence</summary>
+                <dl className={styles.kv}>
+                  {f.evidence.map((e, j) => (
+                    <div key={j} style={{ display: 'contents' }}>
+                      <dt>{e.label}</dt>
+                      <dd className={styles.mono}>{e.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className={styles.section}>
@@ -122,7 +172,13 @@ function Effects({ effects, failed, preview }: { effects: AssetDelta[]; failed: 
   if (effects.length === 0) {
     return (
       <p className={styles.empty}>
-        {failed ? 'Nothing moved: a failed transaction is rolled back, apart from its fee.' : preview ? 'No assets would move.' : 'No assets moved.'}
+        {failed && preview
+          ? 'Nothing would move, because the transaction would fail.'
+          : failed
+            ? 'Nothing moved: a failed transaction is rolled back, apart from its fee.'
+            : preview
+              ? 'No assets would move.'
+              : 'No assets moved.'}
       </p>
     );
   }

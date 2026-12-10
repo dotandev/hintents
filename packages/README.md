@@ -31,6 +31,29 @@ const check = await erst.checkTransaction(unsignedEnvelopeXdr);
 // check.authorizations -> who must sign, and for which calls
 ```
 
+`checkTransaction` also runs the rules engine and returns `findings` (most
+severe first, each with evidence and an action) and a `verdict`: `block`,
+`confirm` or `proceed`. Pass what only your app knows to sharpen it:
+
+```ts
+const check = await erst.checkTransaction(envelopeXdr, {
+  account: userAddress,              // whose approval matters
+  knownAddresses: recentRecipients,  // look-alike and first-time recipients
+  denylist: { [address]: 'reason' }, // blocks
+  contracts: { [contractId]: { verifiedBuild: false, upgradeAuthority: { kind: 'single_key' } } },
+});
+if (check.verdict === 'block') { /* do not offer to sign */ }
+```
+
+There are 18 rules: predicted failure, closing an account, changes to who
+controls an account, authorization that covers other contracts or moves your
+tokens, long-lived authorizations, unlimited, long-lived and ordinary token
+approvals, denylisted contracts and recipients, unverified, single-key
+upgradeable and new contracts, look-alike and first-time recipients,
+unrecognized events and high fee limits. A rule that lacks the facts it needs
+stays silent. Only predicted failures and denylist hits block; on the
+corpus, no real successful transaction asks for confirmation.
+
 Every result is an `erst.analysis/1` object, described by
 [`core/schema/analysis.schema.json`](core/schema/analysis.schema.json).
 
