@@ -1,0 +1,48 @@
+.root {
+  position: absolute;
+  inset: 0;
+}
+
+.skeleton {
+  position: absolute;
+  inset: 0;
+  padding: 14px 0;
+  background-color: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 21px;
+}
+
+.skelLine {
+  display: flex;
+  align-items: center;
+  height: 21px;
+}
+
+.skelGutter {
+  width: 3.5rem;
+  padding-right: 1.4rem;
+  text-align: right;
+  color: var(--text-muted);
+  opacity: 0.6;
+  flex-shrink: 0;
+}
+
+.skelBar {
+  height: 8px;
+  border-radius: 2px;
+  background-color: var(--surface);
+  animation: pulse 1.4s var(--ease-in-out) infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skelBar {
+    animation: none;
+  }
+}
