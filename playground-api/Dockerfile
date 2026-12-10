@@ -11,7 +11,7 @@
 
 ARG RUST_VERSION=1.91.1
 ARG NODE_VERSION=24
-ARG ERST_VERSION=v0.1.0
+ARG ERST_VERSION=v0.1.1
 
 # ---------- erst-sim from the release archive ----------
 FROM debian:bookworm-slim AS erst-sim

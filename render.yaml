@@ -1,8 +1,29 @@
+# Render Blueprint for the playground API (Render > New > Blueprint).
+#
+# The API compiles Rust contracts, so it needs real memory: release builds
+# of soroban-sdk do not fit in the free plan's 512 MB. "standard" (2 GB,
+# 1 CPU) runs one build at a time; move to "pro" (4 GB, 2 CPU) and raise
+# BUILD_SLOTS to 2 for concurrent builds.
 services:
   - type: web
     name: erst-playground-api
-    env: docker
+    runtime: docker
     region: ohio
-    plan: free
+    plan: standard
     rootDir: playground-api
+    dockerfilePath: ./Dockerfile
     branch: main
+    healthCheckPath: /api/health
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - playground-api/**
+    envVars:
+      - key: ALLOWED_ORIGINS
+        value: https://playground.erstt.xyz
+      # Render's proxy sits in front, so rate limits must read the client
+      # IP from X-Forwarded-For.
+      - key: TRUST_PROXY
+        value: "1"
+      - key: BUILD_SLOTS
+        value: "1"
