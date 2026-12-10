@@ -81,6 +81,7 @@ var (
 	loadSnapshotsFlag    string
 	saveSnapshotsFlag    string
 	wasmBase64           string
+	wasmFunctionFlag     string
 	assetSafetyFlag      bool
 	stepBackFlag         int
 )
@@ -217,7 +218,7 @@ Local WASM Replay Mode:
   erst debug --network testnet --compare-network mainnet <tx-hash>
 
   # Local WASM replay (no network required)
-  erst debug --wasm ./contract.wasm --args "arg1" --args "arg2"
+  erst debug --wasm ./contract.wasm --function transfer --args GABC... --args GXYZ... --args 100
 
   # Demo mode (test color output, no network required)
   erst debug --demo`,
@@ -940,6 +941,9 @@ func runLocalWasmReplay() error {
 
 	fmt.Printf("%s Local WASM Replay Mode\n", visualizer.Symbol("wrench"))
 	fmt.Printf("WASM File: %s\n", wasmPath)
+	if wasmFunctionFlag != "" {
+		fmt.Printf("Function: %s\n", wasmFunctionFlag)
+	}
 	fmt.Printf("Arguments: %v\n", args)
 	fmt.Println()
 
@@ -960,20 +964,31 @@ func runLocalWasmReplay() error {
 	return runLocalWasmReplayOnce(ctx, runner, false)
 }
 
-func newLocalWasmSimulationRequest(forceNoCache bool) *simulator.SimulationRequest {
+// newLocalWasmSimulationRequest reads the WASM (again, so hot reload picks up
+// a rebuilt contract) and builds a transaction that installs it and calls the
+// chosen function.
+func newLocalWasmSimulationRequest(forceNoCache bool) (*simulator.SimulationRequest, *localInvocation, error) {
+	wasmBytes, err := os.ReadFile(wasmPath)
+	if err != nil {
+		return nil, nil, errors.WrapValidationError(fmt.Sprintf("WASM file not found or unreadable: %s", wasmPath))
+	}
+	inv, err := buildLocalInvocation(wasmBytes, wasmFunctionFlag, args)
+	if err != nil {
+		return nil, nil, errors.WrapValidationError(err.Error())
+	}
+	wasmBase64 = base64.StdEncoding.EncodeToString(wasmBytes)
 	req := &simulator.SimulationRequest{
 		Profile:         ProfileFlag,
-		EnvelopeXdr:     "",  // Empty for local replay
-		ResultMetaXdr:   "",  // Empty for local replay
-		LedgerEntries:   nil, // Mock state will be generated
+		EnvelopeXdr:     inv.EnvelopeXdr,
+		LedgerEntries:   inv.LedgerEntries,
+		LedgerSequence:  inv.LedgerSequence,
 		WasmPath:        &wasmPath,
 		NoCache:         noCacheFlag || forceNoCache,
-		MockArgs:        &args,
 		ContractWasm:    &wasmBase64, // Pass the WASM binary for source mapping
 		EnableSnapshots: snapshotsFlag,
 	}
 	applySimulationFeeMocks(req)
-	return req
+	return req, inv, nil
 }
 
 func loadMockLedgerOverrides() (map[string]string, error) {
@@ -998,7 +1013,10 @@ func loadMockLedgerOverrides() (map[string]string, error) {
 }
 
 func runLocalWasmReplayOnce(ctx context.Context, runner simulator.RunnerInterface, forceNoCache bool) error {
-	req := newLocalWasmSimulationRequest(forceNoCache)
+	req, inv, err := newLocalWasmSimulationRequest(forceNoCache)
+	if err != nil {
+		return err
+	}
 
 	overrideEntries, err := loadMockLedgerOverrides()
 	if err != nil {
@@ -1010,12 +1028,16 @@ func runLocalWasmReplayOnce(ctx context.Context, runner simulator.RunnerInterfac
 	}
 
 	// Run simulation
-	fmt.Printf("%s Executing contract locally...\n", visualizer.Symbol("play"))
+	fmt.Printf("%s Calling %s locally...\n", visualizer.Symbol("play"), inv.summary())
 	resp, err := runner.Run(ctx, req)
 	if err == nil {
 		reportFlamegraph(filepath.Base(strings.TrimSuffix(wasmPath, filepath.Ext(wasmPath))), resp)
 	}
 	if err != nil {
+		if msg := localFailureMessage(err); msg != "" {
+			fmt.Printf("\n%s Execution failed\n%s\n", visualizer.Error(), msg)
+			return fmt.Errorf("contract call failed")
+		}
 		fmt.Printf("%s Technical failure: %v\n", visualizer.Error(), err)
 		return err
 	}
@@ -1748,7 +1770,8 @@ func init() {
 	debugCmd.Flags().StringVar(&compareNetworkFlag, "compare-network", "", "Network to compare against (testnet, mainnet, futurenet)")
 	debugCmd.Flags().BoolVarP(&verbose, "verbose", "v", false, "Enable verbose output")
 	debugCmd.Flags().StringVar(&wasmPath, "wasm", "", "Path to local WASM file for local replay (no network required)")
-	debugCmd.Flags().StringSliceVar(&args, "args", []string{}, "Mock arguments for local replay (JSON array of strings)")
+	debugCmd.Flags().StringVar(&wasmFunctionFlag, "function", "", "Contract function to call with --wasm (optional when the contract has one function)")
+	debugCmd.Flags().StringArrayVar(&args, "args", []string{}, "Argument for the --wasm call, typed from the contract spec; repeat for each argument (vectors as JSON arrays)")
 	debugCmd.Flags().StringSliceVar(&mockLedgerEntryFlags, "mock-ledger-entry", []string{}, "Override ledger entries before simulation using key:value; repeatable")
 	debugCmd.Flags().StringVar(&mockLedgerManifest, "mock-ledger-manifest", "", "Path to a JSON manifest containing ledger_entries for override state")
 	debugCmd.Flags().BoolVar(&noCacheFlag, "no-cache", false, "Disable local ledger state caching")
