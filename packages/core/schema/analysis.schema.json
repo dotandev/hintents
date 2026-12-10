@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://erstt.xyz/schema/analysis-1.json",
+  "title": "Erst transaction analysis (erst.analysis/1)",
+  "description": "What a Stellar transaction did or would do, and why it failed. Produced by @erst/core and the Erst engine API. Integer amounts are decimal strings.",
+  "type": "object",
+  "required": ["schema", "network", "hash", "source", "outcome", "operations", "effects", "approvals", "authorizations", "returnValue", "fees", "unrecognizedEvents"],
+  "properties": {
+    "schema": { "const": "erst.analysis/1" },
+    "network": { "type": "string" },
+    "hash": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" },
+    "source": { "enum": ["result", "simulation"] },
+    "outcome": {
+      "oneOf": [
+        { "type": "object", "required": ["kind"], "properties": { "kind": { "const": "success" } }, "additionalProperties": false },
+        {
+          "type": "object",
+          "required": ["kind", "cause"],
+          "properties": { "kind": { "const": "failure" }, "cause": { "$ref": "#/$defs/cause" } },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "operations": { "type": "array", "items": { "$ref": "#/$defs/operation" } },
+    "effects": { "type": "array", "items": { "$ref": "#/$defs/assetDelta" } },
+    "approvals": { "type": "array", "items": { "$ref": "#/$defs/approval" } },
+    "authorizations": { "type": "array", "items": { "$ref": "#/$defs/authGrant" } },
+    "returnValue": { "type": ["string", "null"] },
+    "fees": {
+      "type": "object",
+      "required": ["charged", "max", "resource", "payer"],
+      "properties": {
+        "charged": { "$ref": "#/$defs/intOrNull" },
+        "max": { "$ref": "#/$defs/intOrNull" },
+        "resource": { "$ref": "#/$defs/intOrNull" },
+        "payer": { "type": ["string", "null"] }
+      }
+    },
+    "unrecognizedEvents": { "type": "integer", "minimum": 0 }
+  },
+  "$defs": {
+    "int": { "type": "string", "pattern": "^-?[0-9]+$" },
+    "intOrNull": { "type": ["string", "null"], "pattern": "^-?[0-9]+$" },
+    "cause": {
+      "type": "object",
+      "required": ["code", "category", "title", "message", "action", "developer", "operationIndex", "resultCodes", "deeperAnalysisAvailable"],
+      "properties": {
+        "code": {
+          "enum": [
+            "insufficient_balance", "below_min_reserve", "account_missing", "account_entry_limit", "starting_balance_too_low", "account_exists",
+            "no_trustline", "trustline_limit", "not_authorized_asset", "slippage_exceeded", "liquidity_insufficient", "offer_not_found",
+            "offer_cross_self", "bad_sequence", "time_bounds", "fee_too_low", "fee_unaffordable", "auth_missing_signature",
+            "auth_already_used", "allowance_too_low", "auth_failed", "resource_limit_exceeded", "resource_fee_too_low",
+            "entry_archived", "footprint_mismatch", "storage_error", "contract_error", "contract_trap", "host_error", "malformed", "unknown"
+          ]
+        },
+        "category": { "enum": ["account", "asset", "market", "fee", "auth", "resource", "state", "contract", "transaction", "unknown"] },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "action": { "type": "string" },
+        "developer": { "type": "string" },
+        "operationIndex": { "type": ["integer", "null"] },
+        "resultCodes": { "type": "array", "items": { "type": "string" } },
+        "deeperAnalysisAvailable": { "type": "boolean" },
+        "contractError": {
+          "type": "object",
+          "required": ["contractId", "code", "name", "description"],
+          "properties": {
+            "contractId": { "type": "string" },
+            "code": { "type": "integer" },
+            "name": { "type": ["string", "null"] },
+            "description": { "type": ["string", "null"] }
+          }
+        },
+        "hostError": {
+          "type": "object",
+          "required": ["type", "code", "message"],
+          "properties": { "type": { "type": "string" }, "code": { "type": "string" }, "message": { "type": ["string", "null"] } }
+        },
+        "callSite": { "$ref": "#/$defs/callSite" }
+      }
+    },
+    "callSite": {
+      "type": "object",
+      "required": ["contractId", "function"],
+      "properties": { "contractId": { "type": "string" }, "function": { "type": ["string", "null"] } }
+    },
+    "operation": {
+      "type": "object",
+      "required": ["index", "type", "source", "summary"],
+      "properties": {
+        "index": { "type": "integer" },
+        "type": { "type": "string" },
+        "source": { "type": "string" },
+        "summary": { "type": "string" },
+        "invocation": {
+          "type": "object",
+          "required": ["contractId", "function", "args"],
+          "properties": { "contractId": { "type": "string" }, "function": { "type": "string" }, "args": { "type": "array", "items": { "type": "string" } } }
+        }
+      }
+    },
+    "asset": {
+      "type": "object",
+      "required": ["id", "code", "issuer", "decimals"],
+      "properties": {
+        "id": { "type": "string" },
+        "code": { "type": "string" },
+        "issuer": { "type": ["string", "null"] },
+        "decimals": { "type": ["integer", "null"] }
+      }
+    },
+    "assetDelta": {
+      "type": "object",
+      "required": ["account", "asset", "amount", "display"],
+      "properties": { "account": { "type": "string" }, "asset": { "$ref": "#/$defs/asset" }, "amount": { "$ref": "#/$defs/int" }, "display": { "type": ["string", "null"] } }
+    },
+    "approval": {
+      "type": "object",
+      "required": ["owner", "spender", "asset", "amount", "display", "liveUntilLedger"],
+      "properties": {
+        "owner": { "type": "string" },
+        "spender": { "type": "string" },
+        "asset": { "$ref": "#/$defs/asset" },
+        "amount": { "$ref": "#/$defs/int" },
+        "display": { "type": ["string", "null"] },
+        "liveUntilLedger": { "type": ["integer", "null"] }
+      }
+    },
+    "invocation": {
+      "type": "object",
+      "required": ["kind", "contractId", "function", "args", "children"],
+      "properties": {
+        "kind": { "enum": ["contract_call", "create_contract", "other"] },
+        "contractId": { "type": ["string", "null"] },
+        "function": { "type": ["string", "null"] },
+        "args": { "type": "array", "items": { "type": "string" } },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/invocation" } }
+      }
+    },
+    "authGrant": {
+      "type": "object",
+      "required": ["signer", "credentials", "expirationLedger", "root", "callCount"],
+      "properties": {
+        "signer": { "type": "string" },
+        "credentials": { "enum": ["source_account", "address"] },
+        "expirationLedger": { "type": ["integer", "null"] },
+        "root": { "$ref": "#/$defs/invocation" },
+        "callCount": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}

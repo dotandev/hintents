@@ -211,7 +211,7 @@ emit REVIEW shell-exec "spawns a shell; confirm no part of the command line come
 # project legitimately reaches: the Stellar networks, the language registries,
 # and the places its own site, docs and source live.
 # ---------------------------------------------------------------------------
-ALLOWED_HOSTS='stellar\.org|stellar\.expert|erstt\.xyz|github\.com|githubusercontent\.com|crates\.io|docs\.rs|golang\.org|pkg\.go\.dev|npmjs\.(org|com)|nodejs\.org|apache\.org|opensource\.org|mintlify\.(app|com)|localhost|127\.0\.0\.1|0\.0\.0\.0|example\.(com|org)|w3\.org|json-schema\.org'
+ALLOWED_HOSTS='stellar\.org|stellar\.expert|erstt\.xyz|github\.com|githubusercontent\.com|crates\.io|docs\.rs|golang\.org|pkg\.go\.dev|npmjs\.(org|com)|nodejs\.org|apache\.org|opensource\.org|mintlify\.(app|com)|localhost|127\.0\.0\.1|0\.0\.0\.0|example\.(com|org)|w3\.org|json-schema\.org|sorobanrpc\.com'
 
 while IFS=$'\t' read -r file lineno host; do
     [ -n "$file" ] || continue

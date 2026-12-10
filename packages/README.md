@@ -1,0 +1,73 @@
+# Erst SDK (JavaScript)
+
+Explain any Stellar transaction, and check one before it is signed.
+
+| Package | What it does |
+| --- | --- |
+| [`@erst/core`](core) | Analysis, local and synchronous: failure causes, asset movements, approvals, authorizations, fees. No network. |
+| [`@erst/client`](client) | The network side: fetches transactions, simulates envelopes and looks up contract error names and token metadata over Soroban RPC. |
+
+The design is in [docs/ERST_SDK_SPEC.md](../docs/ERST_SDK_SPEC.md). This is phase 1 ("Explain").
+
+## Quick start
+
+```ts
+import { ErstClient } from '@erst/client';
+
+const erst = new ErstClient({ network: 'mainnet' });
+
+// After the fact: why did it fail?
+const { analysis } = await erst.explainTransaction('d645…cfac7');
+if (analysis?.outcome.kind === 'failure') {
+  const { title, message, action } = analysis.outcome.cause;
+  // "Contract CDL7…IGWA rejected the request"
+  // "Contract CDL7…IGWA stopped with error PailMissing (#9)."
+}
+
+// Before signing: will it work, and what will it move?
+const check = await erst.checkTransaction(unsignedEnvelopeXdr);
+// check.outcome    -> success, or the cause it would fail with ("Not enough funds")
+// check.effects    -> [-50 XLM from you, +50 XLM to them]
+// check.authorizations -> who must sign, and for which calls
+```
+
+Every result is an `erst.analysis/1` object, described by
+[`core/schema/analysis.schema.json`](core/schema/analysis.schema.json).
+
+## How good is it
+
+`@erst/core` is measured against a corpus of real mainnet and testnet
+transactions in `core/test/corpus` (365 today: 310 failures sampled across
+result codes and contracts, 55 token-moving successes). On every change, CI
+checks that:
+
+- every transaction analyzes, with the outcome the network recorded;
+- each failure keeps its reviewed cause (`expected.json`);
+- for successful transactions, the computed asset movements equal the balance
+  changes the ledger recorded for XLM, trustlines and Stellar Asset Contract
+  balances (a differential check, not a self-consistency check);
+- every analysis validates against the published JSON Schema.
+
+Run `npm run evaluate` for the numbers: share of failures with a specific
+cause, causes by frequency, and analysis time per transaction.
+
+## Develop
+
+```sh
+cd packages
+npm install
+npm test          # builds @erst/core, then tests both packages
+npm run evaluate  # the evaluation report
+
+# Grow the corpus (network access):
+cd client
+npx tsx scripts/collect-corpus.ts mainnet 120 40
+SOROBAN_ONLY=1 npx tsx scripts/collect-corpus.ts testnet 40 0 300
+cd ../core && npx tsx test/evaluate.ts            # review the causes it prints
+npx tsx test/evaluate.ts --update                  # then record them as golden
+
+# Live demos:
+cd ../client
+npx tsx scripts/explain.ts mainnet <tx-hash>
+npx tsx scripts/check-demo.ts                      # pre-sign check on testnet
+```
