@@ -44,7 +44,7 @@ Every tool is read-only. None of them signs or submits a transaction.
 
 `hash` is a 64-character hex transaction hash. `network` is `testnet`, `mainnet` or `futurenet`; when it is omitted, Erst probes for the hash where the underlying command supports it. `estimate_cost` takes a path to a file containing the base64 envelope, not the XDR itself.
 
-Each tool runs the matching CLI command, so it has the same behavior and the same [v0.1.0 limitations](/guides/authorization#erst-auth-debug). In particular, `debug_auth` runs `erst auth-debug`, which does not yet return signer data.
+Each tool runs the matching CLI command, so it has the same behavior and output. `debug_auth`, for example, runs [`erst auth-debug`](/guides/authorization#erst-auth-debug) and returns its signer and threshold analysis.
 
 ## Options
 

@@ -20,19 +20,16 @@ Erst looks for a TOML file in these places and reads **only the first one it fin
 
 | Order | Path | Use it for |
 | --- | --- | --- |
-| 1 | `./.erst.toml` | Per-project settings, in the directory you run `erst` from |
-| 2 | `~/.erst.toml` | Your personal defaults |
-| 3 | `/etc/erst/config.toml` | Machine-wide defaults |
-
-<Warning>
-  `erst init` scaffolds a project file named `erst.toml`, without the leading dot. The config loader does not read that name. Rename it to `.erst.toml` if you want its values applied.
-</Warning>
+| 1 | `./erst.toml` | Per-project settings, in the directory you run `erst` from. `erst init` writes this file. |
+| 2 | `./.erst.toml` | The same, under the older hidden name |
+| 3 | `~/.erst.toml` | Your personal defaults |
+| 4 | `/etc/erst/config.toml` | Machine-wide defaults |
 
 `erst doctor` reports a parse error in any of these files.
 
 ## Example
 
-```toml .erst.toml
+```toml erst.toml
 # Soroban RPC endpoint
 rpc_url = "https://soroban-testnet.stellar.org"
 
@@ -72,7 +69,7 @@ The parser reads one `key = value` per line. Comments start with `#`. Sections s
 | `crash_reporting` | boolean | `false` | Opt-in crash reports. Requires `crash_endpoint` or `crash_sentry_dsn`. |
 | `crash_endpoint` | URL | none | HTTPS endpoint that receives crash reports. |
 | `crash_sentry_dsn` | URL | none | Sentry DSN for crash reports. Must use `https`. |
-| `simulator_path` | absolute path | none | Validated, but not used to locate the simulator in v0.1.0. Use `ERST_SIM_PATH`. |
+| `simulator_path` | absolute path | none | Path to the `erst-sim` binary. See [how Erst finds the simulator](#how-erst-finds-the-simulator). |
 
 <Note>
   The command flags name the main network `mainnet`, while the config file calls it `public`. `erst debug` and `erst explain` take their network from `--network`, or probe for it when the flag is omitted, rather than from the `network` key.
@@ -106,11 +103,12 @@ The full list, including signing, simulator and display variables, is in [Enviro
 `erst` looks for `erst-sim` in this order and uses the first executable it finds:
 
 1. The `--sim-path` flag, on commands that have it (such as `erst compare`)
-2. The `ERST_SIM_PATH` environment variable
-3. The directory that contains the `erst` executable
-4. `./erst-sim` and `./bin/erst-sim` in the current directory
-5. `simulator/target/debug/erst-sim` and `simulator/target/release/erst-sim`, relative to the current directory
-6. Your `PATH`
+2. The `ERST_SIM_PATH` environment variable, then `ERST_SIMULATOR_PATH`
+3. `simulator_path` in the config file
+4. The directory that contains the `erst` executable
+5. `./erst-sim` and `./bin/erst-sim` in the current directory
+6. `simulator/target/debug/erst-sim` and `simulator/target/release/erst-sim`, relative to the current directory
+7. Your `PATH`
 
 ## Custom networks and RPC providers
 

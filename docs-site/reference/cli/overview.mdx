@@ -66,8 +66,8 @@ These flags are accepted by every command.
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
-| `--profile` | bool |  | Enable CPU/Memory profiling and generate a flamegraph |
-| `--profile-format` | string | `"html"` | Flamegraph export format: 'html' (interactive) or 'svg' (raw) |
+| `--profile` | bool |  | Write a flamegraph of CPU instructions per host cost type (debug) |
+| `--profile-format` | string | `"html"` | Flamegraph format: 'html' (page with run totals) or 'svg' (click to zoom) |
 | `--timestamp` | int |  | Override the ledger header timestamp (Unix epoch) |
 | `--window` | int |  | Run range simulation across a time window (seconds) Use "erst [command] --help" for more information about a command. |
 | `-V`, `--version` | bool |  | Print erst version |

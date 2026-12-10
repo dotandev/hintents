@@ -46,7 +46,7 @@ erst debug abc123...def789 && erst session save
 erst debug --network testnet --compare-network mainnet <tx-hash>
 
 # Local WASM replay (no network required)
-erst debug --wasm ./contract.wasm --args "arg1" --args "arg2"
+erst debug --wasm ./contract.wasm --function transfer --args GABC... --args GXYZ... --args 100
 
 # Demo mode (test color output, no network required)
 erst debug --demo
@@ -56,11 +56,12 @@ erst debug --demo
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
-| `--args` | strings |  | Mock arguments for local replay (JSON array of strings) |
+| `--args` | stringArray |  | Argument for the --wasm call, typed from the contract spec; repeat for each argument (vectors as JSON arrays) |
 | `--asset-safety` | bool | `true` | Enable Move-level Asset Safety tracing (on by default for debug) |
 | `--compare-network` | string |  | Network to compare against (testnet, mainnet, futurenet) |
 | `--demo` | bool |  | Print sample output (no network) - for testing color detection |
 | `--export-svg` | string |  | Export call graph as SVG to specified file |
+| `--function` | string |  | Contract function to call with --wasm (optional when the contract has one function) |
 | `--generate-trace` | bool |  | Generate trace file |
 | `--hot-reload` | bool |  | Hot reload local WASM changes during debug session (requires --wasm) |
 | `--hot-reload-interval` | duration | `500ms` | Polling interval fallback for hot reload (e.g. 500ms) |
