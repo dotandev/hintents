@@ -1,0 +1,69 @@
+# Copyright 2026 Erst Users
+# SPDX-License-Identifier: Apache-2.0
+#
+# Builds the playground API image and publishes it to GHCR. Render runs this
+# pre-built image: compiling soroban-sdk while the image builds needs about
+# 1 GB per compiler process, more than Render's free builder has, while the
+# running service only compiles the user's crate (about 120 MB).
+
+name: Playground API image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'playground-api/**'
+      - '.github/workflows/playground-api-image.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: playground-api-image
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image tags
+        id: meta
+        run: |
+          IMAGE="ghcr.io/$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')/erst-playground-api"
+          echo "tags=${IMAGE}:latest,${IMAGE}:sha-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: playground-api
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.description=Erst playground API: compiles and runs Soroban contracts for playground.erstt.xyz
+
+      # Render does not watch registries. When the deploy hook secret is set,
+      # ask Render to pull the image just published.
+      - name: Redeploy on Render
+        env:
+          HOOK: ${{ secrets.RENDER_PLAYGROUND_API_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "RENDER_PLAYGROUND_API_DEPLOY_HOOK is not set; deploy the new image from the Render dashboard."
+            exit 0
+          fi
+          curl -fsS -X POST "$HOOK" > /dev/null
+          echo "Render deploy requested."

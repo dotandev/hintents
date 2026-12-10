@@ -97,7 +97,7 @@ RUN set -eu; \
       cp Cargo.toml Cargo.lock "$work/"; cp src/lib.rs "$work/src/"; \
       if [ "$s" -gt 0 ]; then cp -a /opt/playground/slots/0/target "/opt/playground/slots/$s/target"; fi; \
       (cd "$work" && CARGO_TARGET_DIR="/opt/playground/slots/$s/target" \
-        cargo build --offline --locked --release --quiet --target wasm32v1-none --message-format=json > /dev/null); \
+        cargo build --offline --locked --release --target wasm32v1-none); \
       rm -rf "$work"; \
     done
 

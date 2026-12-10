@@ -1,25 +1,21 @@
 # Render Blueprint for the playground API (Render > New > Blueprint).
 #
-# Runs on the free plan for now: 512 MB, a fraction of a CPU, and the
-# service sleeps after 15 idle minutes (the next request waits for it to
-# start). Compiles are slow there, so the compile timeout is raised and only
-# one build runs at a time. A release build of soroban-sdk with LTO can
-# exceed 512 MB; if compiles fail with the build killed or out of memory,
-# move to "standard" (2 GB) or "pro" (4 GB, 2 CPU, BUILD_SLOTS=2).
+# Render runs a pre-built image. GitHub Actions builds it
+# (.github/workflows/playground-api-image.yml) because compiling soroban-sdk
+# while the image builds needs about 1 GB per compiler process, more than
+# Render's free builder has. The running service only compiles the user's
+# crate, about 120 MB and a few seconds, so the free plan's 512 MB is enough.
+# The free instance sleeps after 15 idle minutes; the next request waits for
+# it to start.
 services:
   - type: web
     name: erst-playground-api
-    runtime: docker
+    runtime: image
+    image:
+      url: ghcr.io/dotandev/erst-playground-api:latest
     region: ohio
     plan: free
-    rootDir: playground-api
-    dockerfilePath: ./Dockerfile
-    branch: main
     healthCheckPath: /api/health
-    autoDeploy: true
-    buildFilter:
-      paths:
-        - playground-api/**
     envVars:
       - key: ALLOWED_ORIGINS
         value: https://playground.erstt.xyz
