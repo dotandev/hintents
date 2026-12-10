@@ -177,6 +177,8 @@ func TestToolCallBuildsArgv(t *testing.T) {
 		{"decode_xdr", map[string]any{"data": "AAAA", "type": "diagnostic-event"}, []string{"xdr", "--format", "json", "--type", "diagnostic-event", "--data", "AAAA"}},
 		{"inspect_contract_abi", map[string]any{"wasm_path": wasm}, []string{"abi", "--format", "json", "--", wasm}},
 		{"estimate_cost", map[string]any{"envelope_path": env, "network": "testnet"}, []string{"dry-run", "--network", "testnet", "--", env}},
+		{"verify_audit_log", map[string]any{"log_path": env}, []string{"audit:verify", "--", env}},
+		{"verify_audit_log", map[string]any{"log_path": env, "require_pq": true}, []string{"audit:verify", "--require-pq", "--", env}},
 		{"doctor", nil, []string{"doctor"}},
 		{"version", nil, []string{"version", "--json"}},
 	}
@@ -198,6 +200,10 @@ func TestToolCallBuildsArgv(t *testing.T) {
 }
 
 func TestToolCallRejectsBadArguments(t *testing.T) {
+	logFile := filepath.Join(t.TempDir(), "signed.json")
+	if err := os.WriteFile(logFile, []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	cases := []struct {
 		name string
 		args map[string]any
@@ -214,6 +220,8 @@ func TestToolCallRejectsBadArguments(t *testing.T) {
 		{"inspect_contract_abi", map[string]any{"wasm_path": "/definitely/not/here.wasm"}},
 		{"inspect_contract_abi", map[string]any{"wasm_path": os.TempDir()}},
 		{"inspect_contract_abi", map[string]any{"wasm_path": 42}},
+		{"verify_audit_log", map[string]any{"log_path": "/definitely/not/here.json"}},
+		{"verify_audit_log", map[string]any{"log_path": logFile, "require_pq": "yes"}},
 	}
 	for _, c := range cases {
 		runner := &fakeRunner{}

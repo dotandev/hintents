@@ -45,7 +45,9 @@ Start with explain_transaction for a plain-English root cause of a failed
 transaction, then use debug_transaction for the full replay, trace and error
 suggestions, or debug_auth when the failure is an authorization or
 signature-threshold problem. decode_xdr turns base64 XDR into JSON, and
-inspect_contract_abi shows a contract's functions from its WASM.
+inspect_contract_abi shows a contract's functions from its WASM, and
+verify_audit_log checks a signed audit log, including its post-quantum
+signature.
 
 Transaction hashes are 64 hex characters. When network is omitted erst
 auto-detects it where it can; pass it explicitly when you know it. RPC
@@ -220,6 +222,37 @@ func DefaultTools() []Tool {
 				argv, err := withNetwork([]string{"dry-run"}, a, false)
 				if err != nil {
 					return nil, err
+				}
+				return append(argv, "--", path), nil
+			},
+		},
+		{
+			Name:        "verify_audit_log",
+			Title:       "Verify a signed audit log",
+			Description: "Check the trace hash and every signature on an audit log signed with 'erst audit:sign': Ed25519 always, and the ML-DSA-65 post-quantum co-signature when present. Set require_pq to reject logs that are not quantum-resistant.",
+			InputSchema: objectSchema(map[string]any{
+				"log_path": map[string]any{
+					"type":        "string",
+					"description": "Path to the signed audit log JSON file.",
+				},
+				"require_pq": map[string]any{
+					"type":        "boolean",
+					"description": "Fail unless the log carries a valid ML-DSA-65 signature.",
+				},
+			}, "log_path"),
+			Annotations: local,
+			Build: func(a map[string]any) ([]string, error) {
+				path, err := existingFile(a, "log_path")
+				if err != nil {
+					return nil, err
+				}
+				requirePQ, err := optionalBool(a, "require_pq")
+				if err != nil {
+					return nil, err
+				}
+				argv := []string{"audit:verify"}
+				if requirePQ {
+					argv = append(argv, "--require-pq")
 				}
 				return append(argv, "--", path), nil
 			},
