@@ -5,6 +5,12 @@ description: "Stay up to date with the latest features, improvements, and bug fi
 
 # Project Changelog
 
+## [v0.1.2] - 2026-12-10
+
+{{CATEGORIES}}
+
+---
+
 ## [v0.1.1] - 2026-12-10
 
 {{CATEGORIES}}
