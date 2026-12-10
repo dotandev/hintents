@@ -97,13 +97,19 @@ expected=$(awk -v f="$asset" '$2 == f || $2 == "*" f { print $1 }' "${tmp}/SHA25
 actual=$(sha256 "${tmp}/${asset}")
 [ "$expected" = "$actual" ] || fail "checksum mismatch for ${asset} (expected ${expected}, got ${actual})"
 
-tar -xzf "${tmp}/${asset}" -C "$tmp" erst erst-sim || fail "archive is missing erst or erst-sim"
+# Extract the whole archive: members are stored as ./erst and ./erst-sim,
+# which GNU tar does not match against the bare names.
+mkdir -p "${tmp}/pkg"
+tar -xzf "${tmp}/${asset}" -C "${tmp}/pkg" || fail "could not extract ${asset}"
+for bin in erst erst-sim; do
+  [ -f "${tmp}/pkg/${bin}" ] || fail "archive is missing ${bin}"
+done
 
 mkdir -p "$dest" || fail "cannot create ${dest}; set ERST_INSTALL_DIR to a writable directory"
 for bin in erst erst-sim; do
   # Write to a temporary name and rename, so a running erst is never
   # replaced with a half-written file.
-  cp "${tmp}/${bin}" "${dest}/.${bin}.new" || fail "cannot write to ${dest}; set ERST_INSTALL_DIR to a writable directory"
+  cp "${tmp}/pkg/${bin}" "${dest}/.${bin}.new" || fail "cannot write to ${dest}; set ERST_INSTALL_DIR to a writable directory"
   chmod 755 "${dest}/.${bin}.new"
   mv -f "${dest}/.${bin}.new" "${dest}/${bin}"
 done
