@@ -1,0 +1,42 @@
+# Copyright 2026 Erst Users
+# SPDX-License-Identifier: Apache-2.0
+#
+# The one and only manifest every playground build uses. User requests can
+# replace src/lib.rs and nothing else: no build script, no extra
+# dependencies, no profile changes. The image resolves this manifest once
+# (Cargo.lock), fetches every crate, and warms a target directory per build
+# slot, so request builds run with --offline --locked.
+
+[package]
+name = "playground-contract"
+version = "0.1.0"
+edition = "2021"
+publish = false
+build = false
+autobins = false
+autoexamples = false
+autotests = false
+autobenches = false
+
+[lib]
+path = "src/lib.rs"
+crate-type = ["cdylib"]
+doctest = false
+test = false
+
+[dependencies]
+# Must match the soroban-env-host line erst-sim is built against (27.x).
+# soroban-sdk 27.0.6 depends on soroban-env-host =27.0.1.
+soroban-sdk = "=27.0.6"
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+# Line tables let erst-sim map a trap back to src/lib.rs.
+debug = "line-tables-only"
+strip = "none"
+# Keeps soroban_sdk::log! output, which is compiled out otherwise.
+debug-assertions = true
+panic = "abort"
+codegen-units = 1
+lto = true
