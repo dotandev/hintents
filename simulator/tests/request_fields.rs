@@ -111,19 +111,17 @@ fn protocol_version_22_reaches_host_even_without_ledger_sequence() {
         "host built for a newer protocol must reject protocol 22 rather than ignore it",
     );
     assert!(
-        matches!(err, SimHostError::Host(_)),
-        "expected HostError from soroban-env-host, got: {err:?}"
+        matches!(
+            err,
+            SimHostError::UnsupportedProtocol { requested: 22, host } if host == host_protocol_version()
+        ),
+        "expected UnsupportedProtocol for 22, got: {err:?}"
     );
     assert!(
-        err.to_string().contains("too old for host"),
-        "unexpected host rejection message: {err}"
+        err.to_string()
+            .contains("contracts built for older protocols still run"),
+        "rejection should explain that older contracts still replay: {err}"
     );
-
-    let info = host
-        .ledger_info()
-        .expect("host writes LedgerInfo prior to protocol floor validation");
-    assert_eq!(info.protocol_version, 22);
-    assert_eq!(info.timestamp, 1_700_003_600);
 }
 
 #[test]
@@ -257,14 +255,14 @@ fn binary_executes_request_with_default_and_explicit_protocol_version() {
     assert_eq!(
         older_proto_resp.get("status").and_then(Value::as_str),
         Some("error"),
-        "expected protocol_version 22 to reach host floor check: {older_proto_resp}"
+        "expected protocol_version 22 to be rejected: {older_proto_resp}"
     );
     let error_msg = older_proto_resp
         .get("error")
         .and_then(Value::as_str)
         .unwrap_or("");
     assert!(
-        error_msg.contains("protocol version"),
-        "expected protocol version error from host, got: {error_msg}"
+        error_msg.contains("ledger protocol 22 is not supported"),
+        "expected an unsupported-protocol explanation, got: {error_msg}"
     );
 }

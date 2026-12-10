@@ -227,6 +227,17 @@ func ExtractPreTxLedgerState(resultMetaXDR string) (*PreTxLedgerState, error) {
 			acc.collectChanges(v3.TxChangesBefore)
 			acc.collectOperations(v3.Operations)
 		}
+	case 4:
+		// Protocol 23+ metadata. Without this case every pre-image was
+		// dropped, so ResolveReplayState fetched read-write entries as they
+		// stand now (post-transaction) and treated entries the transaction
+		// created, nonces included, as already present.
+		if v4 := meta.V4; v4 != nil {
+			acc.collectChanges(v4.TxChangesBefore)
+			for _, op := range v4.Operations {
+				acc.collectChanges(op.Changes)
+			}
+		}
 	}
 
 	return &PreTxLedgerState{Entries: acc.entries, KnownAbsent: acc.created}, nil

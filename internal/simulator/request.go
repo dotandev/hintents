@@ -16,18 +16,23 @@ type SimulationRequest struct {
 	// The simulator also declares a `timestamp` field, but that one is a String
 	// it never consumes, so sending a number there fails the whole request with
 	// "invalid type: integer, expected a string".
-	Timestamp        int64     `json:"ledger_timestamp,omitempty"`
-	LedgerSequence   uint32    `json:"ledger_sequence,omitempty"`
-	WasmPath         *string   `json:"wasm_path,omitempty"`
-	NoCache          bool      `json:"no_cache,omitempty"`
-	MockArgs         *[]string `json:"mock_args,omitempty"`
-	Profile          bool      `json:"profile,omitempty"`
-	ProtocolVersion  *uint32   `json:"protocol_version,omitempty"`
-	MockBaseFee      *uint32   `json:"mock_base_fee,omitempty"`
-	MockGasPrice     *uint64   `json:"mock_gas_price,omitempty"`
-	MemoryLimit      *uint64   `json:"memory_limit,omitempty"`
-	EnableCoverage   bool      `json:"enable_coverage,omitempty"`
-	CoverageLCOVPath *string   `json:"coverage_lcov_path,omitempty"`
+	Timestamp       int64     `json:"ledger_timestamp,omitempty"`
+	LedgerSequence  uint32    `json:"ledger_sequence,omitempty"`
+	WasmPath        *string   `json:"wasm_path,omitempty"`
+	NoCache         bool      `json:"no_cache,omitempty"`
+	MockArgs        *[]string `json:"mock_args,omitempty"`
+	Profile         bool      `json:"profile,omitempty"`
+	ProtocolVersion *uint32   `json:"protocol_version,omitempty"`
+	// NetworkPassphrase identifies the network the transaction ran on. The
+	// simulator hashes it into the network id that authorization signatures
+	// are bound to; with it auth entries are enforced as on chain, without it
+	// they are only recorded.
+	NetworkPassphrase string  `json:"network_passphrase,omitempty"`
+	MockBaseFee       *uint32 `json:"mock_base_fee,omitempty"`
+	MockGasPrice      *uint64 `json:"mock_gas_price,omitempty"`
+	MemoryLimit       *uint64 `json:"memory_limit,omitempty"`
+	EnableCoverage    bool    `json:"enable_coverage,omitempty"`
+	CoverageLCOVPath  *string `json:"coverage_lcov_path,omitempty"`
 	// No omitempty: the Rust simulator's SimulationRequest declares this as a
 	// bare (non-Option, non-#[serde(default)]) field, so it must always be
 	// present in the JSON — omitempty would drop it when false and the

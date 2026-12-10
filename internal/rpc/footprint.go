@@ -221,6 +221,26 @@ func (c *Client) ResolveReplayState(ctx context.Context, envelopeXDR, resultMeta
 		return nil, &IncompleteFootprintError{Keys: stillMissing}
 	}
 
+	// Contract entries taken from metadata arrive without the TTL entry the
+	// host keeps beside them (metadata only carries a TTL when the transaction
+	// changed it), and the host refuses to write such an entry: "unexpected
+	// contract entry without TTL". Their TTLs are fetched from the network;
+	// a TTL only grows, so the current one is at least the pre-transaction one.
+	// Best effort: the simulator treats a contract entry without a TTL as live
+	// at the replay ledger, so a failed lookup degrades rather than aborts.
+	if needTTL := keysMissingTTL(entries); len(needTTL) > 0 {
+		fetched, fetchErr := c.GetLedgerEntries(ctx, needTTL)
+		if fetchErr != nil {
+			logger.Logger.Debug("Could not fetch TTLs for contract entries from metadata",
+				"entries", len(needTTL), "error", fetchErr)
+		}
+		for key, value := range fetched {
+			if _, have := entries[key]; !have && ledgerKeyTypeName(key) == "Ttl" {
+				entries[key] = value
+			}
+		}
+	}
+
 	logger.Logger.Info(
 		"Resolved replay state",
 		"entries", len(entries),
@@ -230,6 +250,35 @@ func (c *Client) ResolveReplayState(ctx context.Context, envelopeXDR, resultMeta
 	)
 
 	return entries, nil
+}
+
+// keysMissingTTL returns the contract data and code keys in entries whose TTL
+// entry is not in entries too.
+func keysMissingTTL(entries map[string]string) []string {
+	var missing []string
+	for encoded := range entries {
+		raw, err := base64.StdEncoding.DecodeString(encoded)
+		if err != nil {
+			continue
+		}
+		var key xdr.LedgerKey
+		if err := key.UnmarshalBinary(raw); err != nil {
+			continue
+		}
+		ttlKey, applicable := ttlKeyForEntryKey(key)
+		if !applicable {
+			continue
+		}
+		ttlEncoded, err := EncodeLedgerKey(ttlKey)
+		if err != nil {
+			continue
+		}
+		if _, have := entries[ttlEncoded]; !have {
+			missing = append(missing, encoded)
+		}
+	}
+	sort.Strings(missing)
+	return missing
 }
 
 // unresolvedKeys returns the footprint keys that are neither loaded nor known

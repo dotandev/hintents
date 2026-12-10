@@ -534,6 +534,7 @@ Local WASM Replay Mode:
 					LedgerEntries:     ledgerEntries,
 					Timestamp:         ts,
 					LedgerSequence:    resp.LedgerSequence,
+					NetworkPassphrase: client.Config.NetworkPassphrase,
 					ProtocolVersion:   nil,
 					EnableSnapshots:   snapshotsFlag,
 					EnableAssetSafety: assetSafetyFlag,
@@ -592,12 +593,13 @@ Local WASM Replay Mode:
 						fmt.Printf("Applied %d mock ledger override entries to primary comparison\n", len(overrideEntries))
 					}
 					primaryReq := &simulator.SimulationRequest{
-						EnvelopeXdr:     resp.EnvelopeXdr,
-						ResultMetaXdr:   resp.ResultMetaXdr,
-						LedgerEntries:   entries,
-						Timestamp:       ts,
-						LedgerSequence:  resp.LedgerSequence,
-						EnableSnapshots: snapshotsFlag,
+						EnvelopeXdr:       resp.EnvelopeXdr,
+						ResultMetaXdr:     resp.ResultMetaXdr,
+						LedgerEntries:     entries,
+						Timestamp:         ts,
+						LedgerSequence:    resp.LedgerSequence,
+						EnableSnapshots:   snapshotsFlag,
+						NetworkPassphrase: client.Config.NetworkPassphrase,
 					}
 					applySimulationFeeMocks(primaryReq)
 					primaryResult, primaryErr = runner.Run(ctx, primaryReq)
@@ -636,12 +638,13 @@ Local WASM Replay Mode:
 					}
 
 					compareReq := &simulator.SimulationRequest{
-						EnvelopeXdr:     compareResp.EnvelopeXdr,
-						ResultMetaXdr:   compareResp.ResultMetaXdr,
-						LedgerEntries:   entries,
-						Timestamp:       ts,
-						LedgerSequence:  compareResp.LedgerSequence,
-						EnableSnapshots: snapshotsFlag,
+						EnvelopeXdr:       compareResp.EnvelopeXdr,
+						ResultMetaXdr:     compareResp.ResultMetaXdr,
+						LedgerEntries:     entries,
+						Timestamp:         ts,
+						LedgerSequence:    compareResp.LedgerSequence,
+						EnableSnapshots:   snapshotsFlag,
+						NetworkPassphrase: compareClient.Config.NetworkPassphrase,
 					}
 					applySimulationFeeMocks(compareReq)
 					compareResult, compareErr = runner.Run(ctx, compareReq)
@@ -1254,6 +1257,14 @@ func extractLedgerKeys(metaXdr string) ([]string, error) {
 			collectChanges(v3.TxChangesBefore)
 			collectChanges(v3.TxChangesAfter)
 			for _, op := range v3.Operations {
+				collectChanges(op.Changes)
+			}
+		}
+	case 4:
+		if v4 := meta.V4; v4 != nil {
+			collectChanges(v4.TxChangesBefore)
+			collectChanges(v4.TxChangesAfter)
+			for _, op := range v4.Operations {
 				collectChanges(op.Changes)
 			}
 		}

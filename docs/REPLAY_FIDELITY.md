@@ -9,26 +9,15 @@ specific, diagnosed divergences between local replay and on-chain reality.
 The golden replay suite (`internal/simulator/golden_replay_test.go`,
 ROADMAP.md §1.2) is what surfaces these in practice: it replays real, pinned
 transactions and asserts the local result matches what the network recorded.
-Two of its three fixtures currently fail that assertion for the reason in
-item 1 below — tracked as `knownLimitations` entries in that file rather than
-hidden or silently passed.
+All three fixtures currently match; divergences the repo knows about are
+tracked as `knownLimitations` entries in that file rather than hidden or
+silently passed.
 
-## 1. `network_id` is zeroed, so auth-signature verification diverges
+## 1. Authorization did not reach the host (fixed)
 
-**Status: confirmed with two independent real transactions, not fixed.**
+**Status: fixed.**
 
-`SimHost::set_ledger_context` (`simulator/src/runner.rs`) leaves
-`network_id: [0u8; 32]` instead of the real network's passphrase hash.
-Anything that verifies a signature against the network passphrase — which is
-exactly what `require_auth` does for a classic (non-contract) address — computes
-a different expected signing payload locally than the real network did, so a
-perfectly valid signature fails verification during replay.
-
-This was found, not theorized: the golden replay suite's first two fixture
-candidates — two different testnet transactions, different contracts
-(`set_prices` and `set_scores`), different signing addresses — both **succeeded
-on-chain** (confirmed directly against Horizon's `successful` field) but **fail
-local replay** with:
+Successful address-authenticated transactions used to replay as:
 
 ```
 Host(HostError: Error(Auth, InvalidAction)
@@ -37,27 +26,21 @@ Host(HostError: Error(Auth, InvalidAction)
 [Diagnostic Event] ..., data:["Unauthorized function call for address", G...]
 ```
 
-Every address-authenticated `invoke_host_function` transaction tried while
-building the golden suite hit this — it is not an occasional edge case, it is
-the default outcome for this class of transaction. A clean, fully-passing
-"success" fixture using real address-based auth could not be found; the one
-clean-passing fixture in the suite (`testnet_f605fb6ad8d2.json`) is a failure
-case for an unrelated reason (an archived/TTL-expired contract-data entry),
-not a success case.
+This was first attributed to `network_id` being zeroed, but the immediate
+cause was that the simulator never gave the host the operation's
+authorization entries or the transaction's source account. The host's default
+authorization manager enforces with an empty entry list, so every
+`require_auth`, including `SourceAccount` credentials that need no signature,
+failed. The zeroed `network_id` would have broken signature checks next.
 
-**Impact:** any `erst debug`/`erst compare` run against a transaction whose
-outcome depends on `require_auth` for a classic address should be read with
-this in mind — a local "failed" result does not necessarily mean the real
-transaction failed, and the specific error (`Auth, InvalidAction`) is itself a
-signal that this gap, not a real contract defect, may be the cause.
-
-**Closes when:** `network_id` is set to the real network's passphrase hash in
-`SimHost::set_ledger_context`, sourced from whichever network the replay
-targets (mainnet, testnet, futurenet each have their own fixed passphrase
-string). At that point the two `knownLimitations` entries in
-`golden_replay_test.go` should stop diverging and can be deleted — the suite
-is designed so that happens visibly (removing a stale entry makes the test
-assert normally, rather than requiring anyone to notice and update it).
+The simulator now sets the source account (the inner transaction's for a fee
+bump, the operation's own when it has one) and the operation's `auth` entries
+before each invocation, and `erst debug` sends `network_passphrase` so the
+host verifies signatures against the real network id. Requests without a
+passphrase switch the host to recording authorization, so `require_auth`
+succeeds and the call can still be stepped through, but signatures are not
+checked. The two golden fixtures that were skipped as known divergences for
+this now replay as on chain.
 
 ## 2. Ledger entries fetched for an uncovered footprint key are current, not historical
 
@@ -69,6 +52,20 @@ When transaction metadata doesn't cover a footprint key, `Client
 contract code (immutable once deployed), an approximation for contract data
 that may have changed since the transaction's ledger closed. There is no
 archival ledger-state source wired up.
+
+Read-only entries are the ones affected: they never appear as ledger entry
+changes in the metadata, so they are always fetched as they are now.
+Read-write entries come from the metadata's pre-images, including protocol
+23+ (`TransactionMeta` V4) metadata, which `ExtractPreTxLedgerState` used to
+ignore: before that fix every V4 replay started from post-transaction state,
+so entries the transaction created (nonces, new balances) already existed and
+updated entries held their new values.
+
+Contract entries taken from metadata usually arrive without their TTL entry.
+`ResolveReplayState` fetches the current TTL for them (a TTL only grows, so it
+is at least the pre-transaction one); if the entry no longer exists on the
+network, the simulator treats it as live at the replay ledger rather than
+leaving it without a TTL, which the host refuses to write.
 
 This is sharper than it first appears: the golden suite's fixture-capture
 attempt discovered that once a network's protocol has moved past a given
@@ -105,32 +102,22 @@ and wired in (possibly requiring an API key rather than the public demo
 endpoint), or mainnet's own archival/history-archive access (item 2) covers
 this too.
 
-## 4. Protocol version defaults to the host's own, not the replayed ledger's real one
+## 4. Every replay runs under ledger protocol 30
 
-**Status: documented, not fixed — and more constrained than a simple default.**
+**Status: documented; by design of the host.**
 
-`erst debug`'s `SimulationRequest.ProtocolVersion` is `nil` unless
-`--protocol-version` is passed explicitly, so replay silently runs under
-whatever protocol the linked `soroban-env-host` build happens to be, not the
-protocol the transaction's ledger was actually on. `rpc.GetLedgerHeader`
-already returns the real value; it isn't wired into the default.
+A soroban-env-host release runs exactly one ledger protocol, its own, and
+refuses any other ("ledger protocol version too old for host"). It does run
+contracts built for that protocol or an older one. erst-sim is built on
+soroban-env-host 30, so every replay runs under ledger protocol 30 whatever
+protocol the transaction's ledger was on; protocol 27-29 transactions still
+replay, with protocol-30 cost models. A `protocol_version` override other than
+30 is rejected with an explanation. A contract built for a protocol newer than
+30 is rejected by the host, and `erst` reports which protocol it needs and
+that erst-sim must be upgraded.
 
-Fixing this isn't just "wire in the real value," though — the host accepts
-only its own linked protocol. Confirmed by hand: passing an explicitly older
-protocol gets `"ledger protocol version too old for host"`; a newer one gets
-the `"contract protocol number is newer than host"` error ROADMAP §1.1 opens
-with. Since both mainnet and testnet have already moved to protocol 29 while
-the pinned host is 27, defaulting to the *real* protocol today would make
-`erst debug` fail outright on every current transaction — worse than the
-current silent approximation, not better. A real fix needs to compare the
-real protocol against the host's own before deciding whether to pass it
-through, and warn rather than fail when they don't match. Out of scope for
-the golden-suite work; noted here rather than attempted as a quick default
-flip.
-
-**Closes when:** `erst debug` passes the real protocol version only when it's
-one the linked host supports, and clearly warns (rather than silently
-defaulting) when it isn't.
+**Closes when:** erst-sim bundles one host per supported protocol and picks
+the one matching the replayed ledger.
 
 ## 5. Budget limits are not the network's
 

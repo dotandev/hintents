@@ -14,6 +14,7 @@ mod indexer;
 mod ipc;
 mod memory;
 mod profiler;
+mod replay;
 mod runner;
 mod snapshot;
 mod source_map_cache;
@@ -261,9 +262,14 @@ fn load_ledger_entries(
 fn execute_operations(
     sim_host: &runner::SimHost,
     operations: &[Operation],
+    tx_source: &soroban_env_host::xdr::AccountId,
     request: &SimulationRequest,
     coverage: &mut CoverageTracker,
 ) -> Result<Vec<String>, crate::runner::SimHostError> {
+    // Signatures can only be checked against the real network id; without
+    // the passphrase, record authorization instead of failing every
+    // address-credential entry on its signature.
+    let enforce_auth = request.network_passphrase.is_some();
     let mut logs = Vec::new();
     sim_host.check_memory_limit();
     for op in operations {
@@ -291,6 +297,11 @@ fn execute_operations(
                     }
                 }
 
+                sim_host.prepare_invocation(
+                    replay::operation_source_account(op.source_account.as_ref(), tx_source),
+                    invoke_op.auth.to_vec(),
+                    enforce_auth,
+                )?;
                 let val = sim_host.invoke_function(invoke_op.host_function.clone())?;
                 logs.push(format!("Result: {val:?}"));
                 sim_host.check_memory_limit();
@@ -668,6 +679,17 @@ fn main() {
             }
         }
     }
+    // Enforce the transaction's declared footprint (read-only vs read-write,
+    // keys it was about to create) the way stellar-core does.
+    let declared_footprint = replay::declared_footprint(&envelope);
+    if !declared_footprint.is_empty() {
+        if let Err(e) = sim_host.set_declared_footprint(declared_footprint) {
+            send_error(format!("Failed to apply the transaction footprint: {e}"));
+            return;
+        }
+    }
+    let tx_source = replay::transaction_source_account(&envelope);
+
     let operations = match &envelope {
         soroban_env_host::xdr::TransactionEnvelope::Tx(tx_v1) => &tx_v1.tx.operations,
         soroban_env_host::xdr::TransactionEnvelope::TxV0(tx_v0) => &tx_v0.tx.operations,
@@ -689,7 +711,7 @@ fn main() {
     // Wrap the operation execution in panic protection.
     let mut coverage = CoverageTracker::default();
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        execute_operations(&sim_host, operations, &request, &mut coverage)
+        execute_operations(&sim_host, operations, &tx_source, &request, &mut coverage)
     }));
 
     let mut lcov_report = None;
@@ -1870,6 +1892,11 @@ mod auth_depth_tests {
         execute_operations(
             &sim_host,
             &[op],
+            &soroban_env_host::xdr::AccountId(
+                soroban_env_host::xdr::PublicKey::PublicKeyTypeEd25519(
+                    soroban_env_host::xdr::Uint256([0u8; 32]),
+                ),
+            ),
             &request(),
             &mut CoverageTracker::default(),
         )

@@ -59,21 +59,24 @@ var protocols = map[uint32]*Protocol{
 		},
 	},
 	22: protocol22,
-	// 23-27: the simulator's Rust host now runs protocol 27
-	// (simulator/Cargo.toml pins soroban-env-host to the 27.x line), and
-	// Validate() rejected any --protocol-version above 22 even though the
-	// host itself accepts these. Feature metadata here is carried forward
+	// 23-30: protocols past 22 that the network has run. The Rust host
+	// (simulator/Cargo.toml pins soroban-env-host to the 30.x line) executes
+	// every replay under ledger protocol 30 (HostProtocolVersion) and runs
+	// contracts built for any of these. Feature metadata is carried forward
 	// unchanged from protocol 22 rather than guessed: this project has no
-	// verified per-protocol calibration/limit data for 23-27, and the three
+	// verified per-protocol calibration/limit data for 23-30, and the three
 	// pre-existing entries (20-22) already share identical
 	// resource_calibration numbers, so this doesn't introduce a new kind of
-	// inaccuracy — it keeps requests at these protocols from being rejected
+	// inaccuracy; it keeps requests at these protocols from being rejected
 	// outright while leaving the real numbers as a known gap to fill in.
 	23: protocolWithVersion(protocol22, 23, "Soroban Protocol 23"),
 	24: protocolWithVersion(protocol22, 24, "Soroban Protocol 24"),
 	25: protocolWithVersion(protocol22, 25, "Soroban Protocol 25"),
 	26: protocolWithVersion(protocol22, 26, "Soroban Protocol 26"),
 	27: protocolWithVersion(protocol22, 27, "Soroban Protocol 27"),
+	28: protocolWithVersion(protocol22, 28, "Soroban Protocol 28"),
+	29: protocolWithVersion(protocol22, 29, "Soroban Protocol 29"),
+	30: protocolWithVersion(protocol22, 30, "Soroban Protocol 30"),
 }
 
 var protocol22 = &Protocol{
@@ -99,7 +102,7 @@ var protocol22 = &Protocol{
 // protocolWithVersion clones the Features of an existing, verified protocol
 // entry under a new version number and name. Used to extend protocol
 // coverage to versions this project has not yet sourced real per-protocol
-// feature/calibration data for (see the comment above the 23-27 entries).
+// feature/calibration data for (see the comment above the 23-30 entries).
 func protocolWithVersion(base *Protocol, version uint32, name string) *Protocol {
 	features := make(map[string]interface{}, len(base.Features))
 	maps.Copy(features, base.Features)
@@ -110,7 +113,7 @@ func protocolWithVersion(base *Protocol, version uint32, name string) *Protocol 
 	}
 }
 
-var defaultVersion uint32 = 27
+var defaultVersion = HostProtocolVersion
 
 func LatestVersion() uint32 {
 	return defaultVersion
