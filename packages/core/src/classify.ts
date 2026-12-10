@@ -4,9 +4,9 @@
 // Maps result codes and host error events to a cause from the taxonomy.
 // Ordered, deterministic rules: the same inputs always give the same cause.
 
-import { Asset, Networks, StrKey } from '@stellar/stellar-sdk';
+import { StrKey } from '@stellar/stellar-sdk';
 import type { CallSite, ContractErrorInfo, FailureCause, HostErrorInfo } from './analysis.js';
-import { classicAsset } from './assets.js';
+import { NATIVE_SAC, classicAsset } from './assets.js';
 import type { NormalizedEvent } from './events.js';
 import { causeDefinition, fill, type CauseCode } from './taxonomy.js';
 import { arm, arr, obj, scSymbol, shortAddress, str, type Json, type JsonObject } from './xdr.js';
@@ -23,11 +23,6 @@ export interface ClassifyContext {
   /** Asset codes for token contracts, e.g. "USDC". */
   assetCodes: Record<string, string>;
 }
-
-/** The native asset's contract on the public networks, so XLM is named without a lookup. */
-const NATIVE_SAC: Record<string, string> = Object.fromEntries(
-  [Networks.PUBLIC, Networks.TESTNET, Networks.FUTURENET].map((p) => [Asset.native().contractId(p), 'XLM']),
-);
 
 /**
  * Stellar Asset Contract errors have fixed meanings. The host's diagnostic
@@ -338,7 +333,7 @@ function hexToContract(hex: string): string | null {
   if (!/^[0-9a-f]{64}$/i.test(hex)) return null;
   const bytes = new Uint8Array(32);
   for (let i = 0; i < 32; i++) bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-  return StrKey.encodeContract(bytes as unknown as Buffer);
+  return StrKey.encodeContract(bytes as never);
 }
 
 const toSnake = (s: string) => s.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();

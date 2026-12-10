@@ -94,3 +94,9 @@ test('effects: CAP-67 transfers with a muxed amount map, mints and burns', () =>
   assert.equal(byAccount[B.address], '50');
   assert.equal(fx.unrecognized, 1);
 });
+
+test('token calls on a known token read as plain words', () => {
+  const f = fixture('simulation-transfer-ok');
+  const a = analyzeSimulation({ network: f.network, envelopeXdr: f.envelopeXdr, simulation: f.simulation });
+  assert.equal(a.operations[0]?.summary, `Send 50 XLM to ${f.to.slice(0, 4)}…${f.to.slice(-4)}`);
+});

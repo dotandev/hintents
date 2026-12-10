@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
+import { analyzeTransaction } from '@erst/core';
 import { ErstClient, RpcError } from '../src/index.js';
 
 const coreTest = join(import.meta.dirname, '..', '..', 'core', 'test');
@@ -65,4 +66,65 @@ test('rpc errors surface as RpcError with the method name', async () => {
 
 test('a network without a default RPC needs rpcUrl', () => {
   assert.throws(() => new ErstClient({ network: 'localnet' }), /pass rpcUrl/);
+});
+
+test('explainTransaction(deep) attaches the engine replay for failures that need one', async () => {
+  // A failure the fast path marks as needing a replay (an unnamed contract error).
+  const tx = corpus.find((t: any) => {
+    const a = analyzeTransaction(t);
+    return a.outcome.kind === 'failure' && a.outcome.cause.deeperAnalysisAvailable;
+  });
+  assert.ok(tx, 'the corpus has a failure that needs a replay');
+  const engineCalls: string[] = [];
+  const fetchImpl = (async (url: string, init?: { body?: string }) => {
+    if (String(url).startsWith('http://localhost:9000/v1/replay/')) {
+      engineCalls.push(String(url));
+      return new Response(JSON.stringify({ network: 'mainnet', hash: tx.hash, ledger: 1, on_chain_success: false, replay_status: 'error', faithful: true, error: 'Host(...)', duration_ms: 5, cached: false }));
+    }
+    const { method } = JSON.parse(init?.body ?? '{}');
+    const result = method === 'getTransaction' ? { status: 'FAILED', ...tx } : { entries: [] };
+    return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result }));
+  }) as unknown as typeof fetch;
+  const client = new ErstClient({ network: 'mainnet', rpcUrl: 'http://localhost:8000', engineUrl: 'http://localhost:9000/', fetch: fetchImpl });
+  const res = await client.explainTransaction(tx.hash, { deep: true });
+  assert.equal(engineCalls.length, 1);
+  assert.match(engineCalls[0] ?? '', /\/v1\/replay\/mainnet\/[0-9a-f]{64}$/);
+  assert.equal(res.replay?.faithful, true);
+});
+
+test('explainTransaction(deep) skips the engine when the fast path explains it', async () => {
+  const tx = corpus.find((t: any) => {
+    const a = analyzeTransaction(t);
+    return a.outcome.kind === 'failure' && !a.outcome.cause.deeperAnalysisAvailable;
+  });
+  let engineCalled = false;
+  const fetchImpl = (async (url: string, init?: { body?: string }) => {
+    if (String(url).includes(':9000')) engineCalled = true;
+    const { method } = JSON.parse(init?.body ?? '{}');
+    return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: method === 'getTransaction' ? { status: 'FAILED', ...tx } : { entries: [] } }));
+  }) as unknown as typeof fetch;
+  const client = new ErstClient({ network: 'mainnet', rpcUrl: 'http://localhost:8000', engineUrl: 'http://localhost:9000', fetch: fetchImpl });
+  await client.explainTransaction(tx.hash, { deep: true });
+  assert.equal(engineCalled, false);
+});
+
+test('replayTransaction needs an engine URL', async () => {
+  const client = new ErstClient({ network: 'mainnet', rpcUrl: 'http://localhost:8000' });
+  await assert.rejects(client.replayTransaction('ab'.repeat(32)), /engineUrl/);
+});
+
+test('the default fetch is bound to the global object (browsers reject a detached fetch)', async () => {
+  const original = globalThis.fetch;
+  let receiver: unknown = null;
+  globalThis.fetch = function (this: unknown) {
+    receiver = this;
+    return Promise.resolve(new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: { status: 'healthy' } })));
+  } as typeof fetch;
+  try {
+    const client = new ErstClient({ network: 'testnet', rpcUrl: 'http://localhost:8000' });
+    await client.rpc('getHealth');
+    assert.equal(receiver, globalThis);
+  } finally {
+    globalThis.fetch = original;
+  }
 });

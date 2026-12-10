@@ -1,0 +1,11 @@
+/* Copyright 2026 Erst Users */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+.home { display: grid; gap: 3rem; padding-top: 2.5rem; }
+.hero { display: grid; gap: 1rem; max-width: 46rem; }
+.h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1.08; letter-spacing: -0.035em; }
+.lede { margin: 0 0 0.75rem; color: var(--text-2); font-size: 1.1rem; max-width: 40rem; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+.card { border: 1px solid var(--border); border-radius: var(--radius); padding: 1.1rem 1.25rem; background: var(--surface); }
+.card h2 { margin: 0 0 0.35rem; font-size: 1rem; }
+.card p { margin: 0; color: var(--text-2); font-size: 0.94rem; }

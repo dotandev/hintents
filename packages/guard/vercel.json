@@ -1,0 +1,12 @@
+{
+  "installCommand": "cd .. && npm ci --ignore-scripts --no-audit --no-fund",
+  "buildCommand": "cd .. && npm run build -w @erst/core && npm run build -w @erst/client && npm run build -w @erst/guard",
+  "outputDirectory": "out",
+  "ignoreCommand": "[ \"$VERCEL_GIT_COMMIT_REF\" != \"main\" ] || git diff --quiet HEAD^ HEAD -- . ../core ../client",
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "main": true
+    }
+  }
+}

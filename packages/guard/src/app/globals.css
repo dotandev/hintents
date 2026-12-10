@@ -1,0 +1,71 @@
+/* Copyright 2026 Erst Users */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+:root {
+  --bg: #fbfbf9;
+  --surface: #ffffff;
+  --surface-2: #f3f3ef;
+  --text: #16181d;
+  --text-2: #464b55;
+  --muted: #5f6571;
+  --border: #e3e3dd;
+  --border-strong: #cfcfc7;
+  --accent: #16181d;
+  --accent-fg: #ffffff;
+  --focus: #2563eb;
+  --ok: #15803d;
+  --ok-bg: #ecf7ef;
+  --bad: #b42318;
+  --bad-bg: #fdf0ef;
+  --warn: #9a5b00;
+  --warn-bg: #fdf6e7;
+  --in: #15803d;
+  --out: #b42318;
+  --radius: 14px;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: var(--font-mono-face), ui-monospace, 'SF Mono', Menlo, monospace;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1013;
+    --surface: #17181c;
+    --surface-2: #1e2025;
+    --text: #eceef2;
+    --text-2: #c3c7cf;
+    --muted: #9aa0ab;
+    --border: #2a2d33;
+    --border-strong: #3a3e46;
+    --accent: #eceef2;
+    --accent-fg: #0f1013;
+    --focus: #7aa7ff;
+    --ok: #4ade80;
+    --ok-bg: #12261a;
+    --bad: #ff7b72;
+    --bad-bg: #2a1514;
+    --warn: #f5b74a;
+    --warn-bg: #2a2110;
+    --in: #4ade80;
+    --out: #ff7b72;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+code, .mono { font-family: var(--font-mono); font-size: 0.92em; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+button { font: inherit; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

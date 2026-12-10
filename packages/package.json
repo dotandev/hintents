@@ -4,11 +4,12 @@
   "description": "Erst SDK packages: @erst/core (analysis, local) and @erst/client (network).",
   "workspaces": [
     "core",
-    "client"
+    "client",
+    "guard"
   ],
   "scripts": {
-    "build": "npm run build -w @erst/core && npm run build -w @erst/client",
-    "typecheck": "npm run build -w @erst/core && npm run typecheck -w @erst/core && npm run typecheck -w @erst/client",
+    "build": "npm run build -w @erst/core && npm run build -w @erst/client && npm run build -w @erst/guard",
+    "typecheck": "npm run build -w @erst/core && npm run build -w @erst/client && npm run typecheck -w @erst/core && npm run typecheck -w @erst/client && npm run typecheck -w @erst/guard",
     "test": "npm run build -w @erst/core && npm test -w @erst/core && npm test -w @erst/client",
     "evaluate": "npm run evaluate -w @erst/core"
   },

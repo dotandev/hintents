@@ -1,0 +1,36 @@
+/* Copyright 2026 Erst Users */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 1.1rem 1rem;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+.nav { display: flex; gap: 1.1rem; font-size: 0.92rem; color: var(--text-2); }
+.nav a { text-decoration: none; }
+.nav a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.main { max-width: 64rem; margin: 0 auto; padding: 0 1rem 4rem; min-width: 0; }
+.footer {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 2rem 1rem 3rem;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.footer p { margin: 0.25rem 0; }
+@media (max-width: 560px) {
+  .nav a:not(:first-child) { display: none; }
+}

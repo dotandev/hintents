@@ -1,11 +1,17 @@
 // Copyright 2026 Erst Users
 // SPDX-License-Identifier: Apache-2.0
 
+import { Asset, Networks } from '@stellar/stellar-sdk';
 import type { AssetRef } from './analysis.js';
 import { arm, formatAmount, obj, shortAddress, str, type Json } from './xdr.js';
 
 /** Classic amounts are int64 stroops: seven decimal places. */
 export const CLASSIC_DECIMALS = 7;
+
+/** The native asset's contract on the public networks, so XLM is named without a lookup. */
+export const NATIVE_SAC: Record<string, string> = Object.fromEntries(
+  [Networks.PUBLIC, Networks.TESTNET, Networks.FUTURENET].map((p) => [Asset.native().contractId(p), 'XLM']),
+);
 
 /** Metadata the caller knows about token contracts (symbol, decimals). */
 export interface TokenInfo {

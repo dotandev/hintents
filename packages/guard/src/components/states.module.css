@@ -1,0 +1,32 @@
+/* Copyright 2026 Erst Users */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+.page { display: grid; gap: 1.25rem; padding-top: 1.5rem; min-width: 0; }
+.crumbs { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline; color: var(--muted); font-size: 0.88rem; }
+.crumbs a { color: var(--text-2); }
+.hash { font-family: var(--font-mono); overflow-wrap: anywhere; color: var(--text); }
+.panel { border: 1px solid var(--border); border-radius: var(--radius); padding: 1.4rem 1.5rem; background: var(--surface); }
+.panel h2 { margin: 0 0 0.4rem; font-size: 1.3rem; letter-spacing: -0.01em; }
+.panel p { margin: 0.3rem 0; color: var(--text-2); }
+.skeleton { display: grid; gap: 1rem; }
+.bar {
+  height: 5.5rem;
+  border-radius: var(--radius);
+  background: linear-gradient(90deg, var(--surface-2), var(--surface), var(--surface-2));
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+.bar:nth-child(2) { height: 8rem; }
+.bar:nth-child(3) { height: 4rem; }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.again { margin-top: 1rem; }
+.link {
+  display: inline-block;
+  margin-top: 0.6rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  text-decoration: none;
+  font-weight: 600;
+}
