@@ -1,0 +1,44 @@
+# Copyright 2026 Erst Users
+# SPDX-License-Identifier: Apache-2.0
+#
+# Type-checks and tests the JavaScript SDK packages (@erst/core, @erst/client)
+# against the evaluation corpus of real transactions.
+
+name: SDK (JavaScript)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/**'
+      - '.github/workflows/sdk-js.yml'
+  pull_request:
+    paths:
+      - 'packages/**'
+      - '.github/workflows/sdk-js.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Typecheck, test and evaluate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: packages/package-lock.json
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - name: Evaluation report
+        run: |
+          npm run --silent evaluate > evaluation.txt
+          cat evaluation.txt
+          { echo '### Erst SDK evaluation'; echo '```'; cat evaluation.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

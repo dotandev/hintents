@@ -70,6 +70,9 @@ commit_309*.next
 !vercel.json
 !docs-site/docs.json
 !erst-docs/src/app/search-index.json/
+!packages/core/schema/*.json
+!packages/core/test/corpus/expected.json
+!packages/core/test/fixtures/*.json
 !perf_baseline.json
 
 .gocache
