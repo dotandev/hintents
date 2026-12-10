@@ -6,7 +6,10 @@ use soroban_env_host::{
     budget::Budget,
     events::{Events, HostEvent},
     storage::{AccessType, Storage},
-    xdr::{Hash, HostFunction, Limits, ScErrorCode, ScErrorType, ScVal, WriteXdr},
+    xdr::{
+        AccountId, Hash, HostFunction, LedgerKey, Limits, ScErrorCode, ScErrorType, ScVal,
+        SorobanAuthorizationEntry, WriteXdr,
+    },
     DiagnosticLevel, Error as EnvError, Host, HostError, TryIntoVal, Val,
 };
 use std::io::{Read, Write};
@@ -29,6 +32,24 @@ pub fn host_protocol_version() -> u32 {
     soroban_env_host::meta::INTERFACE_VERSION.protocol
 }
 
+/// Rejects a ledger protocol override this host cannot run, with a reason a
+/// user can act on.
+///
+/// A soroban-env-host release runs exactly one ledger protocol (its own) and
+/// refuses older ones outright ("ledger protocol version too old for host").
+/// Contracts built for older protocols still run: the ledger protocol is what
+/// is fixed, not the contract's.
+pub fn check_replay_protocol(version: u32) -> Result<(), SimHostError> {
+    let host = host_protocol_version();
+    if version == host {
+        return Ok(());
+    }
+    Err(SimHostError::UnsupportedProtocol {
+        requested: version,
+        host,
+    })
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum SimHostError {
     #[error(transparent)]
@@ -43,6 +64,12 @@ pub enum SimHostError {
     Timeout { elapsed_ms: u64, limit_ms: u64 },
     #[error("simulation worker failed: {0}")]
     Worker(String),
+    #[error(
+        "ledger protocol {requested} is not supported by this erst-sim: it is built on \
+         soroban-env-host {host} and replays every transaction under ledger protocol {host} \
+         (contracts built for older protocols still run); drop the protocol override"
+    )]
+    UnsupportedProtocol { requested: u32, host: u32 },
 }
 
 /// Configuration for a complete simulator run.
@@ -271,7 +298,16 @@ pub struct SimHost {
     config: HostConfig,
     pending_events: Vec<String>,
     clock: ClockDrift,
+    /// The footprint the replayed transaction declared, with its access types.
+    /// Kept outside the Soroban `Host` because every ledger-entry injection
+    /// rebuilds that host from the snapshot.
+    declared_footprint: Rc<Vec<(Rc<LedgerKey>, AccessType)>>,
 }
+
+/// Seed for the host's base PRNG. stellar-core derives it from the
+/// transaction set, which a replay does not have; a fixed seed at least keeps
+/// `prng_*` host functions working and replays deterministic.
+const REPLAY_PRNG_SEED: [u8; 32] = [0u8; 32];
 
 impl SimHost {
     fn panic_payload_to_string(panic_info: &(dyn std::any::Any + Send)) -> String {
@@ -304,6 +340,52 @@ impl SimHost {
             .and_then(|result| result.map_err(SimHostError::Host))
     }
 
+    /// Declares the replayed transaction's footprint and rebuilds host storage
+    /// so it is enforced (see [`Self::load_snapshot_into_host`]).
+    pub fn set_declared_footprint(
+        &mut self,
+        footprint: Vec<(LedgerKey, AccessType)>,
+    ) -> Result<(), SimHostError> {
+        self.declared_footprint = Rc::new(
+            footprint
+                .into_iter()
+                .map(|(key, access)| (Rc::new(key), access))
+                .collect(),
+        );
+        let snapshot = self.ledger_snapshot.fork();
+        self.restore_from_snapshot(&snapshot)
+    }
+
+    /// Gives the host what stellar-core gives it before invoking an operation:
+    /// the source account (for `SourceAccount` credentials) and the
+    /// operation's authorization entries.
+    ///
+    /// With `enforce` the entries are checked like on chain, signatures
+    /// included, which needs the real network id in the ledger info. Without
+    /// it authorization is recorded instead, so `require_auth` succeeds and
+    /// the call can still be stepped through.
+    pub fn prepare_invocation(
+        &self,
+        source_account: AccountId,
+        auth_entries: Vec<SorobanAuthorizationEntry>,
+        enforce: bool,
+    ) -> Result<(), SimHostError> {
+        self.inner.set_source_account(source_account)?;
+        if enforce {
+            self.inner.set_authorization_entries(auth_entries)?;
+        } else {
+            self.inner.switch_to_recording_auth(false)?;
+        }
+        Ok(())
+    }
+
+    /// Sets the network id signatures are verified against.
+    pub fn set_network_id(&self, network_id: [u8; 32]) -> Result<(), SimHostError> {
+        self.inner
+            .with_mut_ledger_info(|li| li.network_id = network_id)
+            .map_err(SimHostError::Host)
+    }
+
     /// Initialize a new Host with optional budget settings and resource calibration.
     #[instrument(
         level = "debug",
@@ -332,6 +414,8 @@ impl SimHost {
 
         host.set_diagnostic_level(DiagnosticLevel::Debug)
             .expect("failed to set diagnostic level");
+        host.set_base_prng_seed(REPLAY_PRNG_SEED)
+            .expect("failed to seed host PRNG");
 
         debug!("simulator host initialized");
 
@@ -341,6 +425,7 @@ impl SimHost {
             config,
             pending_events: Vec::new(),
             clock: ClockDrift::new(),
+            declared_footprint: Rc::default(),
         }
     }
 
@@ -349,9 +434,19 @@ impl SimHost {
         level = "debug",
         fields(config = ?config, snapshot_len = snapshot.len())
     )]
+    #[allow(dead_code)]
     pub fn from_snapshot(
         config: HostConfig,
         snapshot: &LedgerSnapshot,
+    ) -> Result<Self, SimHostError> {
+        Self::from_snapshot_with_footprint(config, snapshot, Rc::default(), None)
+    }
+
+    fn from_snapshot_with_footprint(
+        config: HostConfig,
+        snapshot: &LedgerSnapshot,
+        declared_footprint: Rc<Vec<(Rc<LedgerKey>, AccessType)>>,
+        replay_sequence: Option<u32>,
     ) -> Result<Self, SimHostError> {
         debug!("restoring simulator host from snapshot");
         let budget = Budget::default();
@@ -370,8 +465,9 @@ impl SimHost {
         }
 
         let host = Host::with_storage_and_budget(Storage::default(), budget);
-        Self::load_snapshot_into_host(&host, snapshot)?;
+        Self::load_snapshot_into_host(&host, snapshot, &declared_footprint, replay_sequence)?;
         host.set_diagnostic_level(DiagnosticLevel::Debug)?;
+        host.set_base_prng_seed(REPLAY_PRNG_SEED)?;
 
         debug!("simulator host restored from snapshot");
 
@@ -381,6 +477,7 @@ impl SimHost {
             config,
             pending_events: Vec::new(),
             clock: ClockDrift::new(),
+            declared_footprint,
         })
     }
 
@@ -417,7 +514,16 @@ impl SimHost {
     #[instrument(level = "debug", fields(snapshot_len = snapshot.len()), skip(self))]
     pub fn restore_from_snapshot(&mut self, snapshot: &LedgerSnapshot) -> Result<(), SimHostError> {
         debug!("restoring current host from snapshot");
-        let restored = Self::from_snapshot(self.config.clone(), snapshot)?;
+        let preserved_ledger_info = self.inner.with_ledger_info(|li| Ok(li.clone())).ok();
+        let restored = Self::from_snapshot_with_footprint(
+            self.config.clone(),
+            snapshot,
+            Rc::clone(&self.declared_footprint),
+            preserved_ledger_info
+                .as_ref()
+                .map(|li| li.sequence_number)
+                .filter(|seq| *seq > 0),
+        )?;
         // `*self = restored` drops the old SimHost (including the old Soroban Host
         // and its Budget) and moves the freshly-constructed SimHost into place.
         // The old Host's Drop impl frees all its allocations — this is the key
@@ -430,7 +536,6 @@ impl SimHost {
         // through here, so without this a ledger context established before
         // loading state would be discarded by the very first entry and the host
         // would fail execution with "missing ledger info".
-        let preserved_ledger_info = self.inner.with_ledger_info(|li| Ok(li.clone())).ok();
         *self = restored;
         self.clock = preserved_clock;
         if let Some(info) = preserved_ledger_info {
@@ -489,14 +594,41 @@ impl SimHost {
     /// entry point is `Host::setup_storage_entry` (testutils), which records
     /// the key in the enforcing footprint with the given access type and puts
     /// the entry (plus its live-until ledger) into the storage map. The result
-    /// is the same storage the previous hand-built footprint produced: every
-    /// snapshot key is accessible read-write, keys outside the snapshot fail
-    /// with `Storage/ExceededLimit`, and TTL entries are folded into the
-    /// live-until ledger of the contract entry they belong to, so archived
-    /// (expired) persistent entries are still reported as archived by the host.
-    #[instrument(level = "debug", fields(snapshot_len = snapshot.len()), skip(host))]
-    fn load_snapshot_into_host(host: &Host, snapshot: &LedgerSnapshot) -> Result<(), SimHostError> {
+    /// is:
+    ///
+    /// - keys the transaction declared in its footprint get the declared
+    ///   access type, so a write to a read-only key fails with
+    ///   `Storage/ExceededLimit` exactly as it does on chain;
+    /// - declared keys the snapshot has no entry for are registered as absent,
+    ///   so the transaction can create them (nonces, new balances) instead of
+    ///   failing as "outside of the footprint";
+    /// - snapshot entries the transaction did not declare (mock overrides,
+    ///   hand-built requests without a Soroban footprint) stay read-write;
+    /// - keys in neither fail with `Storage/ExceededLimit`;
+    /// - TTL entries are folded into the live-until ledger of the contract
+    ///   entry they belong to, so archived (expired) persistent entries are
+    ///   still reported as archived by the host;
+    /// - a contract entry supplied without its TTL entry is taken to be live
+    ///   at the replay ledger (`replay_sequence`): it is in the replay's
+    ///   pre-state, so the transaction could access it, and without any TTL
+    ///   the host refuses to write it ("unexpected contract entry without
+    ///   TTL"). This happens when the entry's TTL was not in the metadata and
+    ///   the entry no longer exists on the network to fetch one for.
+    #[instrument(
+        level = "debug",
+        fields(snapshot_len = snapshot.len(), footprint_len = declared_footprint.len()),
+        skip(host, declared_footprint)
+    )]
+    fn load_snapshot_into_host(
+        host: &Host,
+        snapshot: &LedgerSnapshot,
+        declared_footprint: &[(Rc<LedgerKey>, AccessType)],
+        replay_sequence: Option<u32>,
+    ) -> Result<(), SimHostError> {
         debug!("loading snapshot into host storage");
+
+        let mut undeclared_or_absent: std::collections::BTreeMap<Rc<LedgerKey>, AccessType> =
+            declared_footprint.iter().cloned().collect();
 
         let mut ttl_by_hash = std::collections::HashMap::new();
         for (_, entry) in snapshot.iter() {
@@ -522,14 +654,22 @@ impl SimHost {
                     crate::state::compute_key_hash(&key)
                         .ok()
                         .and_then(|h| ttl_by_hash.get(&h).copied())
+                        .or(replay_sequence)
                 }
                 _ => None,
             };
-            host.setup_storage_entry(
-                key,
-                Some((Rc::new(entry.clone()), live_until)),
-                AccessType::ReadWrite,
-            )?;
+            let access = undeclared_or_absent
+                .remove(&key)
+                .unwrap_or(AccessType::ReadWrite);
+            host.setup_storage_entry(key, Some((Rc::new(entry.clone()), live_until)), access)?;
+        }
+
+        // Declared keys with no entry: the transaction found them absent.
+        for (key, access) in undeclared_or_absent {
+            if matches!(*key, LedgerKey::Ttl(_)) {
+                continue;
+            }
+            host.setup_storage_entry(key, None, access)?;
         }
 
         debug!("snapshot loaded into host storage");
@@ -735,6 +875,7 @@ impl SimHost {
             || request.ledger_timestamp.is_some()
             || request.clock_advance_seconds.is_some()
             || request.protocol_version.is_some()
+            || request.network_passphrase.is_some()
         {
             let seq = request
                 .ledger_sequence
@@ -746,7 +887,13 @@ impl SimHost {
                 } else {
                     None
                 };
+            if let Some(version) = request.protocol_version {
+                check_replay_protocol(version)?;
+            }
             self.set_ledger_context(seq, effective_timestamp, request.protocol_version)?;
+            if let Some(passphrase) = &request.network_passphrase {
+                self.set_network_id(crate::replay::network_id(passphrase))?;
+            }
         }
 
         Ok(())

@@ -17,13 +17,14 @@ nursery = "warn"
 
 [dependencies]
 # soroban-env-host major version == Soroban protocol version.
-# Pinned to the 27.x line (protocol 27): testnet contracts already target
-# protocol 26/27 and a host below that rejects them with "contract protocol
-# number is newer than host". 27.0.1 is also the last version before 28.0.0
-# made Storage/Footprint/FootprintMap/StorageMap and
-# Storage::with_enforcing_footprint_and_map crate-private, which this
-# simulator's footprint-enforcement code still relies on directly — moving
-# past 27.x needs that code rewritten against SnapshotSource first.
+# Pinned to the 30.x line (protocol 30, what mainnet and testnet run). A host
+# runs exactly one ledger protocol (its own) but executes contracts built for
+# that protocol or any older one, so protocol 27-29 transactions still replay;
+# a contract built for a newer protocol is rejected with "contract protocol
+# number is newer than host" and needs this pin moved forward.
+# Since 28.0.0 the host's Storage/Footprint internals are crate-private, so
+# replay state is loaded through Host::setup_storage_entry (testutils) rather
+# than a hand-built footprint; see SimHost::load_snapshot_into_host.
 soroban-env-host = { version = ">=30.0.1, <31", features = ["testutils"] }
 base64 = "0.21"
 clap = { version = "4.4", features = ["derive"] }

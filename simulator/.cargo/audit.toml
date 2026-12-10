@@ -5,8 +5,8 @@
 [advisories]
 ignore = [
     # crypto-bigint 0.5.5 is pulled in through elliptic-curve 0.13 by k256/p256 and
-    # soroban-env-host 27. The fix (>=0.7.6) exists only in the 0.7 line, which the
-    # elliptic-curve 0.13 stack used by the pinned protocol-27 host cannot use.
+    # soroban-env-host 30. The fix (>=0.7.6) exists only in the 0.7 line, which the
+    # elliptic-curve 0.13 stack used by the pinned protocol-30 host cannot use.
     # Remove once the host and k256 move to a crypto-bigint 0.7 based stack.
     "RUSTSEC-2026-0387",
     # paste is unmaintained with no successor release; only a compile-time proc-macro

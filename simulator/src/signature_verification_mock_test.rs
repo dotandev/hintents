@@ -36,6 +36,7 @@ fn test_signature_verification_mock_true() {
         clock_advance_seconds: None,
         ledger_sequence: None,
         protocol_version: None,
+        network_passphrase: None,
     };
 
     assert!(request.mock_signature_verification.is_some());
@@ -73,6 +74,7 @@ fn test_signature_verification_mock_false() {
         clock_advance_seconds: None,
         ledger_sequence: None,
         protocol_version: None,
+        network_passphrase: None,
     };
 
     assert!(request.mock_signature_verification.is_some());
@@ -110,6 +112,7 @@ fn test_signature_verification_mock_disabled() {
         clock_advance_seconds: None,
         ledger_sequence: None,
         protocol_version: None,
+        network_passphrase: None,
     };
 
     assert!(request.mock_signature_verification.is_none());

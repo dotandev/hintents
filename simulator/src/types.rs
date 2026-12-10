@@ -79,6 +79,12 @@ pub struct SimulationRequest {
     /// protocol this host build supports.
     #[serde(default)]
     pub protocol_version: Option<u32>,
+    /// Passphrase of the network the transaction ran on. Its SHA-256 is the
+    /// network id every address-credential signature is bound to, so with it
+    /// the transaction's authorization entries are enforced exactly as on
+    /// chain; without it authorization is recorded instead of enforced.
+    #[serde(default)]
+    pub network_passphrase: Option<String>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone)]
