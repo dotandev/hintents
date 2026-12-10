@@ -21,7 +21,9 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /dl
-# The archive is checked against the release's SHA256SUMS before use.
+# The archive is checked against the release's SHA256SUMS before use. It is
+# extracted whole: release archives store members as ./erst-sim, which GNU tar
+# does not match against the bare name erst-sim.
 RUN set -eu; \
     asset="erst_linux_${TARGETARCH:-amd64}.tar.gz"; \
     base="https://github.com/dotandev/hintents/releases/download/${ERST_VERSION}"; \
@@ -30,7 +32,8 @@ RUN set -eu; \
     grep " ${asset}\$" SHA256SUMS > expected; \
     test -s expected; \
     sha256sum -c expected; \
-    tar -xzf "${asset}" erst-sim; \
+    tar -xzf "${asset}"; \
+    test -f erst-sim; \
     chmod 0755 erst-sim
 
 # ---------- API (TypeScript -> JavaScript) ----------
