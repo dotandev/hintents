@@ -11,7 +11,7 @@ tells you what to fix.
 erst explain 5c0a…90ab --network testnet
 ```
 
-**Website:** [erstt.xyz](https://erstt.xyz) · **Playground:** [playground.erstt.xyz](https://playground.erstt.xyz) · **Docs:** [dotandev-hintents-75.mintlify.app](https://dotandev-hintents-75.mintlify.app/)
+**Website:** [erstt.xyz](https://erstt.xyz) · **Playground:** [playground.erstt.xyz](https://playground.erstt.xyz) · **Docs:** [docs.erstt.xyz](https://docs.erstt.xyz)
 
 ---
 

@@ -11,7 +11,7 @@ import Logo from './icons/Logo';
 import ThemeToggle from './ThemeToggle';
 import StarButton from './StarButton';
 
-const DOCS_URL = 'https://dotandev-hintents-75.mintlify.app/';
+const DOCS_URL = 'https://docs.erstt.xyz';
 
 const LINKS = [
   { href: '/', label: 'Look up' },
