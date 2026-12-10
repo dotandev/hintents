@@ -469,6 +469,56 @@ fn categorize_events(
 ///
 /// May panic if JSON serialization of the response fails (should not happen
 /// with valid `SimulationResponse` structures).
+/// Folded stacks for the `--profile` flamegraph: CPU instructions charged to
+/// each host cost type (Wasm execution, memory, crypto, serialization, host
+/// objects), grouped into broad areas, so the graph shows where the budget
+/// went. Cost types that charged nothing are left out. Falls back to a single
+/// total when the host's per-type trackers are unavailable.
+fn budget_folded_stacks(budget: &soroban_env_host::budget::Budget, cpu_insns: u64) -> String {
+    use soroban_env_host::xdr::ContractCostType;
+
+    let mut folded = String::new();
+    for ty in ContractCostType::VARIANTS {
+        let Ok(tracker) = budget.get_tracker(ty) else {
+            continue;
+        };
+        if tracker.cpu == 0 {
+            continue;
+        }
+        let name = ty.name();
+        let area = cost_type_area(name);
+        let cpu = tracker.cpu;
+        folded.push_str(&format!("budget;{area};{name} {cpu}\n"));
+    }
+    if folded.is_empty() {
+        folded = format!("budget;total {cpu_insns}\n");
+    }
+    folded
+}
+
+/// Broad area a host cost type belongs to, from its XDR name.
+fn cost_type_area(name: &str) -> &'static str {
+    const CRYPTO: [&str; 12] = [
+        "Sha256", "Keccak", "Ed25519", "Ecdsa", "Secp256", "Bls12", "Bn254", "Poseidon", "Recover",
+        "Verify", "Sec1", "MlDsa",
+    ];
+    if name.starts_with("Wasm")
+        || name.starts_with("Vm")
+        || name.starts_with("Parse")
+        || name.starts_with("Instantiate")
+    {
+        "wasm"
+    } else if name.starts_with("Mem") {
+        "memory"
+    } else if CRYPTO.iter().any(|k| name.contains(k)) {
+        "crypto"
+    } else if name.starts_with("Val") {
+        "serialization"
+    } else {
+        "host"
+    }
+}
+
 fn main() {
     init_logger();
 
@@ -788,10 +838,11 @@ fn main() {
 
     let mut flamegraph_svg = None;
     if request.profile.unwrap_or(false) {
-        let folded_data = format!("Total;CPU {}\nTotal;Memory {}\n", cpu_insns, mem_bytes);
+        let folded_data = budget_folded_stacks(&budget, cpu_insns);
         let mut result_vec = Vec::new();
         let mut options = inferno::flamegraph::Options::default();
-        options.title = "Soroban Resource Consumption".to_string();
+        options.title = "CPU instructions by host cost type".to_string();
+        options.count_name = "instructions".to_string();
 
         if let Err(e) =
             inferno::flamegraph::from_reader(&mut options, folded_data.as_bytes(), &mut result_vec)
@@ -1925,5 +1976,75 @@ mod auth_depth_tests {
             !matches!(err, SimHostError::AuthDepthExceeded(_)),
             "valid-depth tree was rejected: {err:?}"
         );
+    }
+}
+
+#[cfg(test)]
+mod budget_flamegraph_tests {
+    use super::{budget_folded_stacks, cost_type_area};
+    use soroban_env_host::budget::Budget;
+    use soroban_env_host::xdr::ContractCostType;
+
+    #[test]
+    fn folded_stacks_attribute_cpu_to_cost_types() {
+        let budget = Budget::default();
+        budget.charge(ContractCostType::WasmInsnExec, None).unwrap();
+        budget
+            .charge(ContractCostType::VerifyEd25519Sig, Some(64))
+            .unwrap();
+        budget
+            .charge(ContractCostType::MemAlloc, Some(256))
+            .unwrap();
+
+        let folded = budget_folded_stacks(&budget, 0);
+        let wasm = budget
+            .get_tracker(ContractCostType::WasmInsnExec)
+            .unwrap()
+            .cpu;
+        assert!(wasm > 0);
+        assert!(folded.contains(&format!("budget;wasm;WasmInsnExec {wasm}\n")));
+        assert!(folded
+            .lines()
+            .any(|l| l.starts_with("budget;crypto;VerifyEd25519Sig ")));
+        assert!(folded
+            .lines()
+            .any(|l| l.starts_with("budget;memory;MemAlloc ")));
+        assert!(
+            !folded.contains("Bls12381Pairing"),
+            "uncharged types are left out"
+        );
+    }
+
+    #[test]
+    fn empty_budget_falls_back_to_total() {
+        assert_eq!(
+            budget_folded_stacks(&Budget::default(), 42),
+            "budget;total 42\n"
+        );
+    }
+
+    #[test]
+    fn folded_stacks_render_as_svg() {
+        let budget = Budget::default();
+        budget.charge(ContractCostType::WasmInsnExec, None).unwrap();
+        let folded = budget_folded_stacks(&budget, 0);
+        let mut svg = Vec::new();
+        let mut options = inferno::flamegraph::Options::default();
+        inferno::flamegraph::from_reader(&mut options, folded.as_bytes(), &mut svg).unwrap();
+        let svg = String::from_utf8(svg).unwrap();
+        assert!(svg.contains("<svg") && svg.contains("WasmInsnExec"));
+    }
+
+    #[test]
+    fn cost_types_map_to_areas() {
+        assert_eq!(cost_type_area("WasmInsnExec"), "wasm");
+        assert_eq!(cost_type_area("ParseWasmFunctions"), "wasm");
+        assert_eq!(cost_type_area("VmInstantiation"), "wasm");
+        assert_eq!(cost_type_area("MemCpy"), "memory");
+        assert_eq!(cost_type_area("ComputeSha256Hash"), "crypto");
+        assert_eq!(cost_type_area("RecoverEcdsaSecp256k1Key"), "crypto");
+        assert_eq!(cost_type_area("Bn254Pairing"), "crypto");
+        assert_eq!(cost_type_area("ValSer"), "serialization");
+        assert_eq!(cost_type_area("Int256Mul"), "host");
     }
 }
