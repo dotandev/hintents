@@ -230,3 +230,39 @@ func TestIncompleteFootprintError_NamesEntryTypes(t *testing.T) {
 	assert.Contains(t, msg, "1 ContractData")
 	assert.True(t, strings.Contains(msg, "outside of the footprint"))
 }
+
+// Protocol 23+ transactions carry TransactionMeta V4. Its pre-images must be
+// used, or the replay starts from post-transaction state: updated entries hold
+// their new values and created entries (nonces) already exist.
+func TestExtractPreTxLedgerState_MetaV4(t *testing.T) {
+	updatedKey, before := contractDataEntry(t, 7, 70)
+	_, after := contractDataEntry(t, 7, 71)
+	createdKey, created := contractDataEntry(t, 8, 80)
+
+	meta := xdr.TransactionMeta{
+		V: 4,
+		V4: &xdr.TransactionMetaV4{
+			Operations: []xdr.OperationMetaV2{{Changes: xdr.LedgerEntryChanges{
+				{Type: xdr.LedgerEntryChangeTypeLedgerEntryState, State: &before},
+				{Type: xdr.LedgerEntryChangeTypeLedgerEntryUpdated, Updated: &after},
+				{Type: xdr.LedgerEntryChangeTypeLedgerEntryCreated, Created: &created},
+			}}},
+		},
+	}
+	raw, err := meta.MarshalBinary()
+	require.NoError(t, err)
+
+	state, err := ExtractPreTxLedgerState(base64.StdEncoding.EncodeToString(raw))
+	require.NoError(t, err)
+
+	encodedUpdated, err := EncodeLedgerKey(updatedKey)
+	require.NoError(t, err)
+	encodedBefore, err := EncodeLedgerEntry(before)
+	require.NoError(t, err)
+	assert.Equal(t, encodedBefore, state.Entries[encodedUpdated])
+
+	encodedCreated, err := EncodeLedgerKey(createdKey)
+	require.NoError(t, err)
+	assert.Contains(t, state.KnownAbsent, encodedCreated)
+	assert.NotContains(t, state.Entries, encodedCreated)
+}

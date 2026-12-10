@@ -13,7 +13,22 @@ import (
 	"time"
 
 	ierrors "github.com/dotandev/hintents/internal/errors"
+	"github.com/dotandev/hintents/internal/rpc"
 )
+
+// goldenNetworkPassphrase returns the passphrase of the network a fixture was
+// captured on, so the replay verifies authorization signatures against the
+// same network id the real network did.
+func goldenNetworkPassphrase(network string) string {
+	switch rpc.Network(network) {
+	case rpc.Mainnet:
+		return rpc.MainnetConfig.NetworkPassphrase
+	case rpc.Futurenet:
+		return rpc.FuturenetConfig.NetworkPassphrase
+	default:
+		return rpc.TestnetConfig.NetworkPassphrase
+	}
+}
 
 // knownLimitations maps a golden fixture's tx hash to why its replay is
 // expected to diverge from the recorded on-chain outcome, for a reason this
@@ -24,25 +39,12 @@ import (
 // fixed, this fixture will no longer diverge, and the entry should be
 // deleted — at which point TestGoldenReplay starts asserting on it like any
 // other fixture.
-var knownLimitations = map[string]string{
-	"4802624d9c980ab188a0a837419a22c2900febe094556e8cedf5e77363c97606": "ROADMAP.md §1.3 item 2: network_id is zeroed in SimHost::set_ledger_context, " +
-		"so auth-signature verification diverges from the real network. This transaction " +
-		"succeeded on-chain (confirmed directly against Horizon) but fails replay here with " +
-		"Auth/InvalidAction on a require_auth check — exactly network_id's documented effect.",
-	// Second, independent confirmation of the same gap: a different
-	// contract, different invoked function (set_scores vs set_prices),
-	// different signer — same divergence (on-chain succeeded, replay fails
-	// on require_auth with Auth/InvalidAction). Found while looking for a
-	// second "clean success" fixture; every address-authenticated
-	// invoke_host_function transaction tried so far hits this, consistent
-	// with network_id being zeroed for every signature check, not an
-	// occasional edge case.
-	"255181d413307b6e466f5b146f8d37d503f3b08207ccf2b0afe86f6a335d16c9": "ROADMAP.md §1.3 item 2: network_id is zeroed in SimHost::set_ledger_context, " +
-		"so auth-signature verification diverges from the real network. This transaction " +
-		"succeeded on-chain (confirmed directly against Horizon) but fails replay here with " +
-		"Auth/InvalidAction on a require_auth check — a second, independent confirmation of " +
-		"network_id's documented effect.",
-}
+//
+// Empty since the simulator started handing each operation's authorization
+// entries and source account to the host and binding signatures to the real
+// network id: the two testnet fixtures that used to diverge with
+// Auth/InvalidAction on require_auth now replay successfully, as on chain.
+var knownLimitations = map[string]string{}
 
 // TestGoldenReplay asserts that replaying each fixture in testdata/golden/
 // through the real erst-sim binary produces the same success/failure outcome
@@ -97,15 +99,16 @@ func TestGoldenReplay(t *testing.T) {
 			}
 
 			req := &SimulationRequest{
-				EnvelopeXdr:    fixture.EnvelopeXdr,
-				ResultMetaXdr:  fixture.ResultMetaXdr,
-				LedgerEntries:  fixture.LedgerEntries,
-				Timestamp:      fixture.LedgerCloseTime,
-				LedgerSequence: fixture.LedgerSequence,
+				EnvelopeXdr:       fixture.EnvelopeXdr,
+				ResultMetaXdr:     fixture.ResultMetaXdr,
+				LedgerEntries:     fixture.LedgerEntries,
+				Timestamp:         fixture.LedgerCloseTime,
+				LedgerSequence:    fixture.LedgerSequence,
+				NetworkPassphrase: goldenNetworkPassphrase(fixture.Network),
 				// ProtocolVersion deliberately left nil — see the comment on
 				// goldenFixtureTargets in golden_capture_test.go for why the
-				// fixture's captured (real, current) protocol isn't fed to a
-				// host pinned several protocols behind.
+				// fixture's captured protocol isn't fed through: the host runs
+				// only its own ledger protocol (HostProtocolVersion).
 			}
 
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
