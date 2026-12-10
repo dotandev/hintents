@@ -148,17 +148,25 @@ docker run --rm --entrypoint cat erst-playground-api /opt/playground/template/Ca
 
 ### Render
 
-`render.yaml` at the repository root is a Blueprint for this service. In
-Render, choose **New > Blueprint**, select the repository, and apply it. It
-builds this folder's Dockerfile on the free plan, checks `/api/health`, sets
-`ALLOWED_ORIGINS` and `TRUST_PROXY`, runs one build at a time with a longer
-compile timeout, and redeploys when `playground-api/` changes on `main`. The
-first image build takes about ten minutes.
+GitHub Actions builds the image (`.github/workflows/playground-api-image.yml`)
+and publishes it as `ghcr.io/dotandev/erst-playground-api`, on every push to
+`main` that changes `playground-api/`. Render runs that image; it does not
+build it. Compiling soroban-sdk while the image builds needs about 1 GB per
+compiler process, more than Render's free builder has. The running service
+only compiles the user's crate, about 120 MB and a few seconds, so the free
+plan's 512 MB is enough.
 
-The free plan has 512 MB and sleeps when idle, so the first request after a
-pause is slow, and a release build with LTO may run out of memory. If compiles
-come back killed or out of memory, change `plan` to `standard` (2 GB) or `pro`
-(4 GB, 2 CPU, with `BUILD_SLOTS=2`). Then add a custom domain such as
+1. Run the workflow once (Actions > Playground API image > Run workflow) and
+   make the `erst-playground-api` package public in GitHub's package settings.
+2. In Render, choose **New > Blueprint** and apply `render.yaml`. It runs the
+   image on the free plan, checks `/api/health`, and sets `ALLOWED_ORIGINS`,
+   `TRUST_PROXY`, one build slot and a longer compile timeout.
+3. Copy the service's deploy hook URL (Settings > Deploy Hook) into the
+   repository secret `RENDER_PLAYGROUND_API_DEPLOY_HOOK`, so each new image is
+   deployed automatically.
+
+The free instance sleeps after 15 idle minutes, so the first request after a
+pause waits for it to start. Then add a custom domain such as
 `api.playground.erstt.xyz` and set the playground's
 `NEXT_PUBLIC_PLAYGROUND_API_URL` to it.
 
