@@ -1,0 +1,105 @@
+---
+title: "Time travel and snapshots"
+description: "Replay a transaction at a different ledger time, save replays for offline use, and step through a trace."
+---
+
+Contracts that read `env.ledger().timestamp()` behave differently depending on when they run: lock expiries, vesting schedules, rate limits. Erst lets you replay a transaction at any time you choose, keep the exact state it ran against, and compare memory between runs.
+
+## Replay at a different time
+
+```bash
+erst debug <tx-hash> --network testnet --timestamp 1767225600
+```
+
+`--timestamp` replaces the ledger timestamp the host sees with a Unix time in seconds. Ledger state, the envelope and the resource budget are unchanged, so only time-dependent paths are affected. Without it, Erst replays at the close time of the ledger the transaction was in.
+
+`--mock-time` on `erst debug` does the same for a single run.
+
+To convert a date to a Unix timestamp:
+
+<CodeGroup>
+```bash macOS
+date -j -u -f "%Y-%m-%d %H:%M:%S" "2026-01-01 00:00:00" +%s
+```
+
+```bash Linux
+date -u -d "2026-01-01 00:00:00" +%s
+```
+</CodeGroup>
+
+## Sweep a time window
+
+Add `--window` with a length in seconds to replay the transaction five times, at evenly spaced points from `--timestamp` to `--timestamp + window`:
+
+```bash
+# Replays at T, T+15m, T+30m, T+45m and T+60m
+erst debug <tx-hash> --network testnet --timestamp 1767225600 --window 3600
+```
+
+`--window` has no effect unless `--timestamp` is also set. Both are global flags, but in v0.1.0 only `erst debug` reads them.
+
+## Save and reload a replay
+
+`--save-snapshots` writes the envelope, result meta and the ledger entries used by each replayed timestamp to a gzip-compressed JSON file. `--load-snapshots` replays it with no hash and no network:
+
+```bash
+erst debug <tx-hash> --network testnet --timestamp 1767225600 --window 3600 \
+  --save-snapshots ./session.erstsnap
+
+erst debug --load-snapshots ./session.erstsnap
+```
+
+The file contains only the entries this transaction touched, so it is a self-contained way to share a failure. Inspect it with:
+
+```bash
+gzip -dc session.erstsnap | python3 -m json.tool | head -40
+```
+
+`--snapshot <file>` is different: it loads a single soroban-cli-compatible snapshot as the ledger state for a replay, and keeps the envelope from the network. `erst import` creates such files; see [Local WASM and mocked ledger state](/guides/local-wasm-replay#import-network-state-into-a-snapshot).
+
+## Inspect and diff linear memory
+
+When a snapshot includes the contract's linear memory, you can read it or compare two snapshots byte by byte:
+
+```bash
+erst snapshot-memory --snapshot before.json --offset 0x100 --length 256
+erst snapshot-diff --snapshot-a before.json --snapshot-b after.json --context 16
+```
+
+`erst export decode-memory --snapshot out.json` prints a memory range from a snapshot file. (`erst export --snapshot` writes the active session to a snapshot, but in v0.1.0 the active session does not survive between separate `erst` invocations, so run as its own command it reports that there is no session.)
+
+## Step through a trace
+
+`erst trace` opens an execution-trace file in an interactive viewer. Type a command and press Enter.
+
+```bash
+erst trace ./execution.json
+erst trace --print ./execution.json            # non-interactive tree, for CI logs
+erst trace --print --no-color ./execution.json | less
+```
+
+| Command | Action |
+| --- | --- |
+| `n`, `next` | Step forward |
+| `b`, `p`, `prev` | Step back |
+| `j <step>`, `jump <step>` | Jump to a step |
+| `0`, `start` | First step |
+| `$`, `end` | Last step |
+| `u`, `undo` | Undo the last navigation |
+| `s`, `state` | Show the current state |
+| `rc [step]`, `reconstruct` | Reconstruct state at a step |
+| `r [k=v ...]`, `replay` | Fork from the current step and replay forward |
+| `t`, `trap` | Show trap details with local variables |
+| `l [count]`, `list` | List nearby steps |
+| `f`, `filter` | Cycle the event filter (trap, contract call, host function, auth) |
+| `S` | Show or hide Rust `core::*` frames |
+| `sp`, `split` | Split view of trace and source |
+| `/` | Search |
+| `?`, `help` | Show all commands |
+| `quit`, `exit` | Leave the viewer |
+
+`--theme` sets a color-blind-friendly palette: `deuteranopia`, `protanopia`, `tritanopia` or `high-contrast`.
+
+<Note>
+  `erst debug` does not write trace files in v0.1.0; its `--generate-trace` and `--trace-output` flags are accepted but have no effect yet.
+</Note>

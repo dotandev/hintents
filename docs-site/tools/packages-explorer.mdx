@@ -1,0 +1,30 @@
+---
+title: "Packages explorer"
+description: "A registry browser for Soroban contracts: interfaces, error codes and WASM hashes. In development."
+---
+
+<Warning>
+  The packages explorer is in development. Features and URLs on this page may change before its first release.
+</Warning>
+
+The packages explorer is a web app for finding Soroban contracts and reading what they expose. Its source is in [`packages-explorer/`](https://github.com/dotandev/hintents/tree/main/packages-explorer).
+
+## What it does today
+
+- Look up a deployed contract and read its interface, its error codes and its WASM hash.
+- Open a contract in the [Playground](/tools/playground) with **Use in Playground**. Source is not stored in the registry yet, so you paste the code yourself.
+
+Verified source publishing is planned, not available.
+
+## Packages from the CLI
+
+The CLI has an early package workflow built around an `erst.json` manifest:
+
+```bash
+erst registry init                                   # create erst.json in this directory
+erst registry install @openzeppelin/token@v1.0.0     # fetch a package's contract.wasm
+```
+
+By default `registry install` fetches from GitHub. Set `ERST_REGISTRY_URL` to use another registry; Erst then downloads `<url>/<org>/<repo>/<version>/contract.wasm`. See the [`erst registry` reference](/reference/cli/registry) for flags.
+
+`erst search` finds contracts by symbol, creator or contract ID; see its [reference](/reference/cli/search).

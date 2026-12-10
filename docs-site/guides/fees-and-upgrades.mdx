@@ -1,0 +1,81 @@
+---
+title: "Fee estimation and upgrade simulation"
+description: "Estimate what an unsubmitted transaction will cost, and check that a contract upgrade will not break existing calls."
+---
+
+## Estimate a fee before submitting
+
+`erst dry-run` takes a transaction envelope that is not on chain yet and estimates its Soroban resource cost.
+
+```bash
+erst dry-run ./tx.xdr --network testnet
+```
+
+The file holds the base64-encoded `TransactionEnvelope` XDR, for example the output of `stellar tx build` or your SDK's `toXDR("base64")`.
+
+Erst tries two paths, in order:
+
+<Steps>
+  <Step title="RPC preflight">
+    Erst sends the envelope to the RPC endpoint's `simulateTransaction` and prints the minimum resource fee and the CPU and memory cost it reports.
+
+    ```text
+    Min resource fee (stroops): <fee>
+    Preflight cost: CPU=<instructions>, MEM=<bytes>
+    ```
+  </Step>
+  <Step title="Local simulator fallback">
+    If preflight fails, Erst fetches the ledger entries in the envelope's footprint, replays the envelope in `erst-sim`, and prints a lower-bound fee estimate from the observed budget usage.
+
+    ```text
+    Estimated required fee (stroops): <fee>
+    Budget usage: CPU=<instructions>, MEM=<bytes>
+    ```
+
+    Erst warns on stderr when the fetched entries exceed the network's 1 MiB footprint limit, since such a transaction cannot land.
+  </Step>
+</Steps>
+
+The fallback estimate is a lower bound: the final fee also depends on the network's fee configuration at submission time.
+
+| Flag | Meaning |
+| --- | --- |
+| `-n`, `--network` | `testnet`, `mainnet` (default) or `futurenet` |
+| `--rpc-url` | Custom endpoint |
+| `--rpc-token` | Token for the endpoint, or set `ERST_RPC_TOKEN` |
+
+AI agents get the same command as the MCP `estimate_cost` tool.
+
+## Find where the budget goes
+
+To see which parts of a transaction cost the most, see [Profiling](/guides/profiling).
+
+## Simulate a contract upgrade
+
+`erst simulate-upgrade` replays an existing transaction with the target contract's code replaced by a new WASM file. If the old transaction still succeeds and produces the events you expect, existing callers will not break.
+
+```bash
+erst simulate-upgrade <tx-hash> --new-wasm ./target/wasm32-unknown-unknown/release/token_v2.wasm --network testnet
+```
+
+Erst fetches the transaction and its ledger state, finds the contract the transaction invokes, swaps in the new code, and replays.
+
+| Flag | Meaning |
+| --- | --- |
+| `--new-wasm` | Path to the new WASM file (required) |
+| `--optimize` | Run dead-code elimination on the new WASM before the replay |
+| `-n`, `--network` | `mainnet` by default |
+| `--rpc-url` | Custom endpoint |
+
+Run it against several representative transactions: the ones your users send most and the edge cases you care about.
+
+For a side-by-side diff of old and new behavior on one transaction, use `erst compare <tx-hash> --wasm ./new.wasm`, described in [Local WASM and mocked ledger state](/guides/local-wasm-replay#replay-a-real-transaction-with-your-local-build).
+
+## Shrink a WASM binary
+
+```bash
+erst dce ./contract.wasm                       # dry run: report what would be removed
+erst dce ./contract.wasm -o ./contract.min.wasm
+```
+
+`erst dce` removes dead code from a WASM binary. Smaller code means a cheaper upload.

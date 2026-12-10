@@ -1,0 +1,63 @@
+---
+title: "Error codes and suggestions"
+description: "The error codes Erst reports and the rules its suggestion engine uses to propose fixes."
+---
+
+## Erst error codes
+
+When an `erst` command fails, the error carries a code that says where the failure came from. Codes appear at the start of the message, as in `VALIDATION_FAILED: WASM file not found or unreadable`.
+
+### RPC
+
+| Code | Meaning | What to try |
+| --- | --- | --- |
+| `RPC_CONNECTION_FAILED` | Could not reach the RPC endpoint | Check `--rpc-url` or `rpc_url`, and your network |
+| `RPC_TIMEOUT` | The request took longer than `request_timeout` | Raise `ERST_REQUEST_TIMEOUT`, or use a closer endpoint |
+| `RPC_ALL_ENDPOINTS_FAILED` | Every endpoint in `rpc_urls` failed | Check each with `erst rpc health --rpc <urls>` |
+| `RPC_SERVER_ERROR` | The endpoint returned an error | Read the message; try another provider |
+| `RPC_RESPONSE_TOO_LARGE`, `RPC_REQUEST_TOO_LARGE` | Payload beyond the allowed size | Use a provider with higher limits |
+| `RPC_RATE_LIMIT_EXCEEDED` | The provider is throttling you | Wait, or set an `ERST_RPC_TOKEN` with a higher quota |
+| `RPC_MARSHAL_FAILED`, `RPC_UNMARSHAL_FAILED` | Could not encode a request or decode a response | Usually a provider incompatibility; report it |
+| `RPC_TRANSACTION_NOT_FOUND` | The hash is not known to this network | Check the hash and `--network`; RPC keeps transactions for a limited window |
+| `RPC_LEDGER_NOT_FOUND`, `RPC_LEDGER_ARCHIVED` | The ledger or its data is no longer served | The transaction is too old for this endpoint to replay |
+
+### Simulator
+
+| Code | Meaning | What to try |
+| --- | --- | --- |
+| `SIM_BINARY_NOT_FOUND` | `erst-sim` could not be found | Set `ERST_SIM_PATH`, or keep `erst-sim` next to `erst`. See [Configuration](/configuration#how-erst-finds-the-simulator). |
+| `SIM_PROCESS_CRASHED` | The simulator exited abnormally | Rerun with `ERST_LOG_LEVEL=debug` and report it |
+| `SIM_EXECUTION_FAILED` | The replay ran and failed | This is usually the contract failure you are looking for |
+| `ERR_MEMORY_LIMIT_EXCEEDED` | The replay hit the simulator's memory ceiling | See `ERST_SIM_MEMORY_MAX_BYTES` |
+| `SIM_LOGIC_ERROR` | Erst could not prepare or interpret the replay | Read the message |
+| `SIM_PROTOCOL_UNSUPPORTED` | The protocol version is not supported by the linked host | Leave out `--protocol-version`, or use a matching Erst release |
+
+### General
+
+| Code | Meaning |
+| --- | --- |
+| `VALIDATION_FAILED` | An argument, flag or config value is invalid |
+| `CONFIG_ERROR` | A config file could not be read or parsed. `erst doctor` points to it. |
+| `UNKNOWN` | Anything not classified above |
+
+## Suggestion engine
+
+After a replay, `erst debug` matches the failure against a set of rules and prints potential fixes, each with a confidence level. A rule matches on the structured Soroban error type and code when they are available, and otherwise on keywords in the decoded events and on event-specific checks.
+
+| Rule | Matches | Suggested fix | Confidence |
+| --- | --- | --- | --- |
+| Uninitialized contract | `Error(Storage, MissingValue)`, "empty" or "missing" storage | Call `initialize()` before other functions | High |
+| Missing authorization | Auth errors, "unauthorized", "signature" | Check that every required signature is present and the invoker is authorized | High |
+| Insufficient balance | "insufficient", "underfunded", "balance" | Make sure the account covers the transaction and its minimum reserve | High |
+| Invalid parameters | "invalid", "malformed", "parameter" | Check that arguments match the expected types and constraints | Medium |
+| Contract not found | "missing contract", "no contract" | Check the contract ID and that it is deployed on this network | High |
+| Resource limit exceeded | Budget errors, "limit", "exceeded", "quota" | Reduce CPU or memory use, or raise the transaction's resource limits | Medium |
+| Reentrancy | "reentrant", "recursive" | Add a reentrancy guard or follow checks-effects-interactions | Medium |
+
+Suggestions are heuristics. Treat them as a starting point, especially at medium confidence. The rules live in `internal/decoder/suggestions.go`; contributions that add rules for other common failures are welcome.
+
+For a single-sentence diagnosis rather than a list, use [`erst explain`](/guides/explain-errors).
+
+## Soroban host errors
+
+Contract failures surface as `Error(<type>, <code>)` from the Soroban host, for example `Error(Contract, #6)` for a contract-defined error 6, or `Error(Auth, InvalidAction)`. For `Contract` errors, the number is the contract's own error enum value; the [packages explorer](/tools/packages-explorer) shows the error codes a contract defines, and `erst abi` lists its types.

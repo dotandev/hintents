@@ -1,0 +1,93 @@
+---
+title: "Environment variables"
+description: "Every environment variable the erst CLI and the erst-sim simulator read, verified against the source."
+---
+
+Environment variables override the [config file](/configuration) and are overridden by command-line flags.
+
+## Network and RPC
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `ERST_RPC_URL` | `https://soroban-testnet.stellar.org` | Soroban RPC endpoint (`rpc_url`) |
+| `ERST_RPC_URLS` | none | Comma-separated endpoints for failover (`rpc_urls`) |
+| `ERST_RPC_TOKEN` | none | Token sent to the RPC provider. Read by `debug`, `explain`, `compare` and the RPC client. Prefer this to `--rpc-token`. |
+| `ERST_NETWORK` | `testnet` | Config `network` value: `public`, `testnet`, `futurenet` or `standalone` |
+| `ERST_REQUEST_TIMEOUT` | `15` | RPC request timeout in seconds, 1 to 300 |
+| `ERST_FAILURE_THRESHOLD` | `5` | Failures before an endpoint is taken out of rotation |
+| `ERST_RETRY_TIMEOUT` | `60` | Seconds before a failed endpoint is retried |
+| `ERST_CONTRACT_SEARCH_MAX_PAGES` | built-in | Horizon pages `erst search` scans when `--max-pages` is not set |
+| `ERST_REGISTRY_URL` | GitHub | Base URL `erst registry install` downloads packages from |
+
+## Simulator
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `ERST_SIM_PATH` | auto-detected | Path to the `erst-sim` binary. See [how Erst finds the simulator](/configuration#how-erst-finds-the-simulator). |
+| `ERST_SIM_MEMORY_LIMIT_BYTES` | none | Hard memory limit passed to the simulator for each run |
+| `ERST_SIM_MEMORY_INITIAL_BYTES` | built-in | Initial size of the paged memory allocator |
+| `ERST_SIM_MEMORY_MAX_BYTES` | 64 MiB | Maximum size of the paged memory allocator |
+| `ERST_SIM_COVERAGE_LCOV_PATH` | none | Write an LCOV coverage report to this path |
+| `ERST_SIM_TIMEOUT_MS` | built-in | Simulator run timeout in milliseconds (read by `erst-sim`) |
+| `ERST_SANDBOX_NATIVE_TOKEN_CAP_STROOPS` | none | Fail any simulation whose envelope pays more than this many stroops of native XLM in total. The request field `sandbox_native_token_cap_stroops` takes priority. |
+| `ERST_SIMULATOR_PATH` | none | Sets the config's `simulator_path`, which must be absolute. Not used to locate the simulator in v0.1.0; use `ERST_SIM_PATH`. |
+
+## Logging and display
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `ERST_LOG_LEVEL` | `info` | `trace`, `debug`, `info`, `warn` or `error`. Applies to `erst` and is translated into a `RUST_LOG` filter for `erst-sim`. |
+| `ERST_LOG_FORMAT` | text | Set to `json` for JSON logs from both `erst` and `erst-sim` |
+| `ERST_THEME` | detected | Color theme: `light`, `dark` or a registered theme name |
+| `ERST_THEME_FILE` | none | Path to a JSON or YAML theme file. Takes priority over `ERST_THEME`. |
+| `ERST_LANG` | `en` | Message language: `en`, `es` or `zh` |
+| `NO_COLOR` | unset | When set to any value, disables colored output |
+| `FORCE_COLOR` | unset | When non-empty, forces colored output |
+| `ERST_NO_UPDATE_CHECK` | unset | When non-empty, disables the background update check |
+
+## Cache and crash reporting
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `ERST_CACHE_PATH` | `~/.erst/cache` | Cache directory |
+| `ERST_MAX_CACHE_SIZE` | no limit | Source map cache limit in bytes |
+| `ERST_MAX_TRACE_DEPTH` | `50` | Call-tree depth before truncation, 1 to 1000 |
+| `ERST_CRASH_REPORTING` | `false` | Opt in to crash reports |
+| `ERST_CRASH_ENDPOINT` | none | HTTPS endpoint for crash reports |
+| `ERST_SENTRY_DSN` | none | Sentry DSN for crash reports |
+
+## Signing
+
+| Variable | Used by | Effect |
+| --- | --- | --- |
+| `ERST_AUDIT_PRIVATE_KEY_PEM` | `erst audit:sign` | Ed25519 PKCS#8 PEM key, or a path to one, when `--software-private-key` is not given |
+| `ERST_AUDIT_PQ_KEY` | `erst audit:sign` | ML-DSA-65 seed (hex) or a path to a seed file, when `--pq-key` is not given |
+| `ERST_SIGNER_TYPE` | `erst audit:sign`, `erst-sim` | `software` or `pkcs11`. With no software key, `pkcs11` selects the PKCS#11 signer. The simulator also accepts `mock`. |
+| `ERST_SOFTWARE_PRIVATE_KEY_HEX` | Go signer factory | Hex Ed25519 key for `ERST_SIGNER_TYPE=software` |
+| `ERST_SIGN_KEY` | `erst offline sign` | Hex seed or full private key, when `--key` is not given |
+| `ERST_PKCS11_MODULE`, `ERST_PKCS11_PIN` | PKCS#11 signers | Module path and PIN (both required) |
+| `ERST_PKCS11_TOKEN_LABEL`, `ERST_PKCS11_KEY_LABEL`, `ERST_PKCS11_KEY_ID` | PKCS#11 signers | Token and key selection |
+| `ERST_PKCS11_SLOT`, `ERST_PKCS11_PIV_SLOT`, `ERST_PKCS11_PUBLIC_KEY_PEM` | TypeScript SDK, `erst-sim` | Slot index, YubiKey PIV slot and SPKI public key |
+| `ERST_PKCS11_ALGORITHM` | TypeScript SDK | PKCS#11 key algorithm, `ed25519` by default |
+| `ERST_KMS_KEY_ID`, `ERST_KMS_SIGNING_ALGORITHM`, `AWS_REGION` | TypeScript SDK | AWS KMS signing |
+| `ERST_SIGNER_ALGORITHM`, `ERST_SOFTWARE_PRIVATE_KEY_PATH`, `ERST_SOFTWARE_PRIVATE_KEY_PEM` | `erst-sim` | Simulator-side signer configuration |
+| `ERST_MOCK_HSM_LATENCY_MS`, `ERST_MOCK_HSM_FAILURE_RATE`, `ERST_MOCK_HSM_SEED` | `erst-sim` | Mock HSM behavior for testing, with `ERST_SIGNER_TYPE=mock` |
+
+See [HSM and KMS signing](/security/hsm-signing) for how these fit together.
+
+## Install script
+
+These are read by `install.sh`, not by `erst`:
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `ERST_VERSION` | `latest` | Release tag to install |
+| `ERST_INSTALL_DIR` | `/usr/local/bin` or `~/.local/bin` | Install directory |
+| `ERST_DOWNLOAD_BASE` | GitHub release | Mirror base URL |
+
+## Development
+
+| Variable | Effect |
+| --- | --- |
+| `ERST_RUN_INTEGRATION_TESTS` | Enables integration tests that hit real networks |
+| `ERST_SYMBOL_DIRS` | Extra directories for detached debug symbols, read by the source map package. Not yet used by CLI commands. |

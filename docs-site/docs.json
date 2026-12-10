@@ -1,0 +1,170 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "Erst",
+  "description": "Your Stellar companion from build to deployment. Debug, test and audit Soroban smart contracts.",
+  "colors": {
+    "primary": "#65a30d",
+    "light": "#a3e635",
+    "dark": "#65a30d"
+  },
+  "logo": {
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg",
+    "href": "https://erstt.xyz"
+  },
+  "favicon": "/favicon.svg",
+  "navbar": {
+    "links": [
+      {
+        "label": "Playground",
+        "href": "https://playground.erstt.xyz"
+      },
+      {
+        "label": "erstt.xyz",
+        "href": "https://erstt.xyz"
+      }
+    ],
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/dotandev/hintents"
+    }
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get started",
+            "pages": [
+              "index",
+              "quickstart",
+              "installation",
+              "configuration"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/debug-a-transaction",
+              "guides/explain-errors",
+              "guides/authorization",
+              "guides/local-wasm-replay",
+              "guides/regression-tests",
+              "guides/fees-and-upgrades",
+              "guides/profiling",
+              "guides/source-mapping",
+              "guides/time-travel",
+              "guides/interactive-shell"
+            ]
+          },
+          {
+            "group": "AI agents",
+            "pages": [
+              "ai-agents/mcp-server",
+              "ai-agents/client-setup"
+            ]
+          },
+          {
+            "group": "Security",
+            "pages": [
+              "security/quantum-audit-logs",
+              "security/hsm-signing",
+              "security/security-model"
+            ]
+          },
+          {
+            "group": "Tools",
+            "pages": [
+              "tools/vscode-extension",
+              "tools/playground",
+              "tools/packages-explorer"
+            ]
+          },
+          {
+            "group": "Project",
+            "pages": [
+              "contributing"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Reference",
+        "groups": [
+          {
+            "group": "CLI reference",
+            "pages": [
+              "reference/cli/overview",
+              "reference/cli/abi",
+              "reference/cli/audit-keygen",
+              "reference/cli/audit-sign",
+              "reference/cli/audit-verify",
+              "reference/cli/auth-debug",
+              "reference/cli/batch-simulate",
+              "reference/cli/cache",
+              "reference/cli/compare",
+              "reference/cli/completion",
+              "reference/cli/daemon",
+              "reference/cli/dce",
+              "reference/cli/debug",
+              "reference/cli/doctor",
+              "reference/cli/dry-run",
+              "reference/cli/explain",
+              "reference/cli/export",
+              "reference/cli/fuzz",
+              "reference/cli/generate-test",
+              "reference/cli/import",
+              "reference/cli/init",
+              "reference/cli/mcp",
+              "reference/cli/offline",
+              "reference/cli/pipeline",
+              "reference/cli/profile",
+              "reference/cli/protocol-handle",
+              "reference/cli/protocol-register",
+              "reference/cli/protocol-status",
+              "reference/cli/protocol-unregister",
+              "reference/cli/protocol-verify",
+              "reference/cli/registry",
+              "reference/cli/regression-test",
+              "reference/cli/report",
+              "reference/cli/rpc",
+              "reference/cli/run",
+              "reference/cli/sandbox",
+              "reference/cli/search",
+              "reference/cli/session",
+              "reference/cli/shell",
+              "reference/cli/simulate-upgrade",
+              "reference/cli/snapshot-diff",
+              "reference/cli/snapshot-memory",
+              "reference/cli/stats",
+              "reference/cli/status",
+              "reference/cli/trace",
+              "reference/cli/update",
+              "reference/cli/version",
+              "reference/cli/wizard",
+              "reference/cli/xdr"
+            ]
+          },
+          {
+            "group": "Reference",
+            "pages": [
+              "reference/environment-variables",
+              "reference/error-suggestions",
+              "reference/simulator-ipc",
+              "reference/troubleshooting",
+              "reference/changelog"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/dotandev/hintents",
+      "website": "https://erstt.xyz"
+    }
+  }
+}

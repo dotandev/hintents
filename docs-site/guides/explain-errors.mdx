@@ -1,0 +1,40 @@
+---
+title: "Explain errors"
+description: "Get a one-paragraph, plain-English root cause for a failed transaction."
+---
+
+`erst explain` replays a transaction and prints a single paragraph that says why it failed. It is the fastest first step, and the same check the MCP `explain_transaction` tool runs.
+
+```bash
+erst explain <tx-hash> --network testnet
+```
+
+Like `erst debug`, it probes for the network when you leave out `--network` and falls back to `mainnet`. It accepts `--rpc-url` and `--rpc-token` (or `ERST_RPC_TOKEN`).
+
+## What it checks
+
+Erst combines the simulator's error, events and logs and checks them in this order. The first match wins.
+
+| Order | Failure | What it looks for |
+| --- | --- | --- |
+| 1 | Authorization | `Error(Auth, ...)`, `require_auth`, `InvalidAction`, "not authorized". When the failing call came from another contract, the summary names the caller and the callee. |
+| 2 | Budget exceeded | CPU or memory limit exceeded, `Error(Budget, Cpu)` or `Error(Budget, Mem)` |
+| 3 | Insufficient balance | "insufficient balance" and similar messages |
+| 4 | Missing ledger entry | `MissingValue`, `Error(Storage, ...)`, "not found" |
+| 5 | WASM trap | "wasm trap", `unreachable`, a failed contract invocation |
+
+If nothing matches, Erst repeats the simulator's error message. If the transaction succeeded, it says so.
+
+<Tip>
+  An authorization failure on a transaction that succeeded on chain can come from a known replay gap rather than your contract. See [Replay limitations](/guides/debug-a-transaction#replay-limitations).
+</Tip>
+
+## When you need more
+
+`erst explain` is deliberately short. For the decoded events, budget figures and the list of suggested fixes, run the full replay:
+
+```bash
+erst debug <tx-hash> --network testnet
+```
+
+`erst debug` prints the suggestion engine's matches with a confidence level for each. The rules it uses are listed in [Error codes and suggestions](/reference/error-suggestions).

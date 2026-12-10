@@ -1,0 +1,128 @@
+---
+title: "Configuration"
+description: "Where Erst reads its settings from, which keys it understands, and how flags, environment variables and files combine."
+---
+
+Erst works without any configuration. Use a config file or environment variables when you want a different RPC endpoint, an RPC token, or different limits.
+
+## Precedence
+
+From highest to lowest:
+
+1. Command-line flags, such as `--rpc-url` or `--rpc-token`
+2. Environment variables, such as `ERST_RPC_URL`
+3. The config file
+4. Built-in defaults
+
+## Config file locations
+
+Erst looks for a TOML file in these places and reads **only the first one it finds**. Files are not merged.
+
+| Order | Path | Use it for |
+| --- | --- | --- |
+| 1 | `./.erst.toml` | Per-project settings, in the directory you run `erst` from |
+| 2 | `~/.erst.toml` | Your personal defaults |
+| 3 | `/etc/erst/config.toml` | Machine-wide defaults |
+
+<Warning>
+  `erst init` scaffolds a project file named `erst.toml`, without the leading dot. The config loader does not read that name. Rename it to `.erst.toml` if you want its values applied.
+</Warning>
+
+`erst doctor` reports a parse error in any of these files.
+
+## Example
+
+```toml .erst.toml
+# Soroban RPC endpoint
+rpc_url = "https://soroban-testnet.stellar.org"
+
+# Several endpoints, tried in order with automatic failover
+# rpc_urls = ["https://rpc-a.example.com", "https://rpc-b.example.com"]
+
+# RPC authentication token. Prefer the ERST_RPC_TOKEN environment variable.
+# rpc_token = "..."
+
+log_level = "info"
+request_timeout = 15
+max_trace_depth = 50
+
+# Circuit breaker for RPC failover
+failure_threshold = 5
+retry_timeout = 60
+```
+
+The parser reads one `key = value` per line. Comments start with `#`. Sections such as `[mock_hsm]` are not supported.
+
+## Keys
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `rpc_url` | URL | `https://soroban-testnet.stellar.org` | Soroban RPC endpoint. Must start with `http://` or `https://`. |
+| `rpc_urls` | list of URLs | none | Endpoints for failover. Accepts a TOML array or a comma-separated string. Takes priority over `rpc_url`. |
+| `rpc_token` | string | none | Token sent to the RPC provider. |
+| `network` | string | `testnet` | One of `public`, `testnet`, `futurenet`, `standalone`. |
+| `network_passphrase` | string | none | Passphrase for a custom network. |
+| `log_level` | string | `info` | `trace`, `debug`, `info`, `warn` or `error`. |
+| `cache_path` | path | `~/.erst/cache` | Where cached ledger state and traces are stored. |
+| `max_cache_size` | size | no limit | Source map cache limit, such as `500MB` or `1GB`. Oldest entries are evicted first. |
+| `request_timeout` | seconds | `15` | HTTP timeout for RPC calls. Between 1 and 300. |
+| `max_trace_depth` | integer | `50` | Call-tree depth before it is truncated. Between 1 and 1000. |
+| `failure_threshold` | integer | `5` | Failures before an RPC endpoint is taken out of rotation. |
+| `retry_timeout` | seconds | `60` | How long to wait before retrying a failed endpoint. |
+| `crash_reporting` | boolean | `false` | Opt-in crash reports. Requires `crash_endpoint` or `crash_sentry_dsn`. |
+| `crash_endpoint` | URL | none | HTTPS endpoint that receives crash reports. |
+| `crash_sentry_dsn` | URL | none | Sentry DSN for crash reports. Must use `https`. |
+| `simulator_path` | absolute path | none | Validated, but not used to locate the simulator in v0.1.0. Use `ERST_SIM_PATH`. |
+
+<Note>
+  The command flags name the main network `mainnet`, while the config file calls it `public`. `erst debug` and `erst explain` take their network from `--network`, or probe for it when the flag is omitted, rather than from the `network` key.
+</Note>
+
+## Environment variables
+
+These override the matching config keys:
+
+| Variable | Overrides |
+| --- | --- |
+| `ERST_RPC_URL` | `rpc_url` |
+| `ERST_RPC_URLS` | `rpc_urls` (comma-separated) |
+| `ERST_RPC_TOKEN` | `rpc_token` |
+| `ERST_NETWORK` | `network` |
+| `ERST_LOG_LEVEL` | `log_level`, for both `erst` and `erst-sim` |
+| `ERST_CACHE_PATH` | `cache_path` |
+| `ERST_MAX_CACHE_SIZE` | `max_cache_size`, in bytes |
+| `ERST_REQUEST_TIMEOUT` | `request_timeout` |
+| `ERST_MAX_TRACE_DEPTH` | `max_trace_depth` |
+| `ERST_FAILURE_THRESHOLD` | `failure_threshold` |
+| `ERST_RETRY_TIMEOUT` | `retry_timeout` |
+| `ERST_CRASH_REPORTING` | `crash_reporting` |
+| `ERST_CRASH_ENDPOINT` | `crash_endpoint` |
+| `ERST_SENTRY_DSN` | `crash_sentry_dsn` |
+
+The full list, including signing, simulator and display variables, is in [Environment variables](/reference/environment-variables).
+
+## How Erst finds the simulator
+
+`erst` looks for `erst-sim` in this order and uses the first executable it finds:
+
+1. The `--sim-path` flag, on commands that have it (such as `erst compare`)
+2. The `ERST_SIM_PATH` environment variable
+3. The directory that contains the `erst` executable
+4. `./erst-sim` and `./bin/erst-sim` in the current directory
+5. `simulator/target/debug/erst-sim` and `simulator/target/release/erst-sim`, relative to the current directory
+6. Your `PATH`
+
+## Custom networks and RPC providers
+
+Point Erst at any Soroban RPC endpoint with `--rpc-url` on a single command, or with `rpc_url` and `rpc_urls` for every command. Keep tokens out of shell history and files by exporting `ERST_RPC_TOKEN`.
+
+```bash
+export ERST_RPC_TOKEN=...
+erst debug <tx-hash> --network testnet --rpc-url https://my-rpc.example.com
+```
+
+`erst rpc health --rpc https://rpc-a.example.com,https://rpc-b.example.com` checks a list of endpoints.
+
+## Crash reporting
+
+Crash reporting is off unless you turn it on. When enabled, a fatal error sends the error message, stack trace, OS, architecture and Erst version to the endpoint you configured. Transaction data is not included.

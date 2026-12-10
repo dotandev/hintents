@@ -1,0 +1,50 @@
+---
+title: "Troubleshooting"
+description: "Fixes for the problems people hit most often with Erst v0.1.0."
+---
+
+Start with `erst doctor`. It checks the simulator, your config files and RPC reachability, and `erst doctor --fix` repairs what it can. Add `ERST_LOG_LEVEL=debug` (or `-v` on `erst debug`) to any command for more detail.
+
+<AccordionGroup>
+  <Accordion title="SIM_BINARY_NOT_FOUND or doctor reports erst-sim missing">
+    `erst` could not find the simulator. Keep `erst-sim` in the same directory as `erst`, put it on your `PATH`, or set `ERST_SIM_PATH=/path/to/erst-sim`. `ERST_SIMULATOR_PATH` and the `simulator_path` config key do not affect this in v0.1.0. The full search order is in [Configuration](/configuration#how-erst-finds-the-simulator).
+  </Accordion>
+  <Accordion title="doctor fails the Go or Rust checks">
+    Those checks matter only when you build from source. A prebuilt install does not need Go or Rust.
+  </Accordion>
+  <Accordion title="doctor suggests 'erst install-scheme'">
+    That command does not exist. To register the `erst://` link handler, run `erst protocol:register`, and check it with `erst protocol:status`.
+  </Accordion>
+  <Accordion title="RPC_TRANSACTION_NOT_FOUND">
+    Check the hash and the network. `erst debug` and `erst explain` probe for the network when `--network` is omitted, but other commands default to `mainnet`. Soroban RPC keeps transaction meta for a limited window, so old transactions may no longer be available from any public endpoint.
+  </Accordion>
+  <Accordion title="RPC_RATE_LIMIT_EXCEEDED or timeouts">
+    Public endpoints throttle. Use your own provider with `--rpc-url` and `ERST_RPC_TOKEN`, list several in `rpc_urls` for failover, or raise `request_timeout`.
+  </Accordion>
+  <Accordion title="Error(Auth, InvalidAction) on a transaction that succeeded on chain">
+    A known replay gap: the simulator does not yet use the real network ID when checking classic-account signatures. See [Replay limitations](/guides/debug-a-transaction#replay-limitations).
+  </Accordion>
+  <Accordion title="'contract protocol number is newer than host' or 'ledger protocol version too old for host'">
+    The simulator is linked against protocol 30 and replays under that protocol only. Leave out `--protocol-version`. Contracts built for an older protocol still replay; a newer network protocol needs a newer Erst release.
+  </Accordion>
+  <Accordion title="erst debug --wasm fails with 'envelope_xdr: cannot be empty'">
+    Standalone local WASM replay does not work in v0.1.0. Use `erst compare <tx-hash> --wasm` or `erst simulate-upgrade`. See [Local WASM and mocked ledger state](/guides/local-wasm-replay#standalone-wasm-replay).
+  </Accordion>
+  <Accordion title="'no active session' from erst session save, explain, stats or export">
+    The active session is held only by the `erst debug` process that created it. Pass the hash to `erst explain` directly, and keep replays with `erst debug --save-snapshots`.
+  </Accordion>
+  <Accordion title="--profile does not write a flamegraph">
+    The flag is accepted but not wired up in v0.1.0. See [Profiling](/guides/profiling#flamegraphs).
+  </Accordion>
+  <Accordion title="My erst.toml settings are ignored">
+    Erst reads `./.erst.toml`, `~/.erst.toml` or `/etc/erst/config.toml`, only the first one found. The `erst.toml` that `erst init` writes has no leading dot; rename it to `.erst.toml`.
+  </Accordion>
+  <Accordion title="Garbled colors in logs or CI">
+    Set `NO_COLOR=1`, or `--theme none` on `erst debug`. Use `erst trace --print --no-color` for plain trace output.
+  </Accordion>
+  <Accordion title="A decoded XDR value looks wrong">
+    Decode it directly with `erst xdr --type ledger-entry --data <base64>` or `--type diagnostic-event`, and compare with the raw value from your RPC provider.
+  </Accordion>
+</AccordionGroup>
+
+If none of this helps, open an issue at [github.com/dotandev/hintents/issues](https://github.com/dotandev/hintents/issues) with the command, the output of `erst version` and `erst doctor`, and the transaction hash and network if you can share them.

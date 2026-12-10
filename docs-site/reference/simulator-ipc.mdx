@@ -1,0 +1,145 @@
+---
+title: "Simulator IPC protocol"
+description: "How the erst CLI talks to the erst-sim simulator, for tool authors who want to drive the simulator directly."
+---
+
+`erst` spawns `erst-sim` as a child process and talks to it over stdin and stdout with UTF-8 JSON. There are two modes:
+
+1. **One-shot**: one JSON request on stdin, one JSON response on stdout.
+2. **Streaming**: newline-delimited JSON frames on stdout while the simulation runs, plus control commands on stdin.
+
+The authoritative definitions are `internal/simulator/request.go` and `response.go` on the Go side, `internal/bridge/` for streaming, and `simulator/src/types.rs` and `simulator/src/ipc/` on the Rust side.
+
+## One-shot request
+
+```json
+{
+  "envelope_xdr": "<base64 TransactionEnvelope>",
+  "result_meta_xdr": "<base64 TransactionResultMeta>",
+  "ledger_entries": {
+    "<base64 LedgerKey>": "<base64 LedgerEntry>"
+  }
+}
+```
+
+| Field | Type | Purpose |
+| --- | --- | --- |
+| `envelope_xdr` | string, base64 | The transaction envelope to execute. Required; the CLI rejects an empty value. |
+| `result_meta_xdr` | string, base64 | Result meta from the network. Optional; only checked for well-formed base64. |
+| `ledger_entries` | map, base64 to base64 | The ledger state the transaction runs against |
+
+### Optional fields
+
+| Field | Type | Purpose |
+| --- | --- | --- |
+| `ledger_timestamp` | int64 | Ledger timestamp to simulate (Unix seconds) |
+| `ledger_sequence` | uint32 | Ledger sequence to simulate |
+| `protocol_version` | uint32 | Protocol version; must match the linked host |
+| `wasm_path` | string | Local WASM path. Read and validated only; see [standalone WASM replay](/guides/local-wasm-replay#standalone-wasm-replay). |
+| `contract_wasm` | string, base64 | Contract WASM, used to build the DWARF source map |
+| `mock_args` | array of strings | Arguments for local replay |
+| `no_cache` | bool | Bypass the local cache |
+| `enable_snapshots` | bool | Capture ledger snapshots during execution |
+| `profile` | bool | Enable profiler output |
+| `mock_base_fee`, `mock_gas_price` | uint32, uint64 | Fee parameters for local fee checks |
+| `memory_limit` | uint64 | Per-run memory limit in bytes |
+| `enable_coverage`, `coverage_lcov_path` | bool, string | Emit an LCOV coverage report |
+| `enable_optimization_advisor` | bool | Emit an optimization report |
+| `enable_asset_safety` | bool | Enable asset-safety checks |
+| `restore_preamble` | object | State to restore before execution |
+| `auth_trace_opts` | object | `enabled`, `trace_custom_contracts`, `capture_sig_details`, `max_event_depth` |
+| `custom_auth_config` | object | Custom authorization configuration |
+| `resource_calibration` | object | Host-function cost calibration (`sha256_fixed`, `sha256_per_byte`, `keccak256_fixed`, `keccak256_per_byte`, `ed25519_fixed`) |
+| `sandbox_native_token_cap_stroops` | uint64 | Cap on native XLM paid by the envelope |
+| `control_command`, `rewind_step`, `fork_params`, `harness_reset` | | Rollback-and-resume control, see below |
+
+## One-shot response
+
+```json
+{
+  "status": "success",
+  "error": null,
+  "events": ["..."],
+  "logs": ["..."]
+}
+```
+
+| Field | Type | Purpose |
+| --- | --- | --- |
+| `status` | string | `success` or `error` |
+| `error` | string or null | Error message when `status` is `error` |
+| `error_code` | string | Structured error code, when the simulator provides one |
+| `events`, `diagnostic_events` | arrays | Diagnostic events |
+| `logs` | array | Execution logs |
+| `budget_usage` | object | `cpu_instructions`, `memory_bytes`, `operations_count`, their limits and usage percentages |
+| `categorized_events` | array | Events grouped by category |
+| `auth_trace` | object | Signers, thresholds and authorization events, when requested |
+| `optimization_report` | object | `overall_efficiency`, `budget_breakdown`, `tips`, `comparison_to_baseline` |
+| `stack_trace` | object | WASM stack trace at the trap |
+| `source_location` | object | `file`, `line`, `column` from DWARF, when available |
+| `wasm_offset` | uint64 | Offset of the trapping instruction |
+| `linear_memory_dump` | string, base64 | Linear memory at the failure point |
+| `asset_anomalies` | array | Asset-safety findings |
+| `lcov_report`, `lcov_report_path` | string | Coverage report, inline or as a path |
+| `flamegraph` | string | Flamegraph payload |
+| `protocol_version` | uint32 | Protocol version used |
+
+Diagnostic events (`DiagnosticEvent` in `internal/simulator/events.go`) carry `event_type`, `contract_id`, base64 XDR `topics` and `data`, `in_successful_contract_call`, and the budget counters at emission time.
+
+## Compressed ledger entries
+
+The Go bridge can replace `ledger_entries` with a zstd-compressed, base64-encoded JSON map in `ledger_entries_zstd`. The simulator decompresses it automatically and prefers it over `ledger_entries` when both are present.
+
+## Streaming frames
+
+In streaming mode, each line on stdout is a frame:
+
+```json
+{"type":"snapshot","seq":0,"data":{}}
+{"type":"chunk","seq":1,"total":3,"data":"..."}
+{"type":"final","seq":2,"data":{}}
+```
+
+| `type` | Meaning |
+| --- | --- |
+| `snapshot` | An intermediate ledger snapshot, sent while the simulation runs |
+| `chunk` | Part of a large response. `data` is a JSON string fragment; sort chunks by `seq`, decode each string and concatenate. `total` is the expected count. |
+| `final` | The last frame; `data` is the complete response object |
+| `fetch_response` | The answer to a `FETCH_SNAPSHOT` command |
+
+`seq` increases monotonically within a run. A line with no recognized `type` but a top-level `status` is treated as a legacy one-shot response. Unknown frame types are skipped. Allow lines up to 16 MiB; the Go reader does.
+
+## Control commands
+
+`FETCH_SNAPSHOT` is written to the simulator's stdin as one line:
+
+```json
+{"op":"FETCH_SNAPSHOT","id":3,"batch_size":5}
+```
+
+It returns up to `batch_size` (default 1, capped at 5) snapshots starting at sequence `id`, in a `fetch_response` frame.
+
+`ROLLBACK_AND_RESUME` is not a separate frame. It is set on a request:
+
+```json
+{
+  "control_command": "ROLLBACK_AND_RESUME",
+  "rewind_step": 2,
+  "fork_params": { "key": "value" },
+  "harness_reset": false
+}
+```
+
+## Error classification
+
+When the simulator returns a structured code, the Go side maps it:
+
+| Code | Classified as |
+| --- | --- |
+| `SIMULATION_FAILED`, `EXECUTION_FAILED` | Execution failure |
+| `WASM_TRAP`, `CONTRACT_TRAP` | Simulator crash |
+| `INVALID_INPUT`, `VALIDATION_ERROR` | Validation failure |
+| `PROTOCOL_UNSUPPORTED` | Protocol unsupported |
+| `ERR_MEMORY_LIMIT_EXCEEDED`, `MEMORY_LIMIT_EXCEEDED` | Memory limit exceeded |
+
+Without a code, it falls back to the message: `decode Envelope` and similar mean an unmarshal failure; `Wasm Trap`, `unreachable`, `stack overflow` or `out of bounds` mean a crash; `memory limit exceeded` and `InvalidInput` map to their categories; anything else is an execution failure.

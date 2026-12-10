@@ -1,0 +1,47 @@
+---
+title: "Security model"
+description: "What Erst touches, what it sends over the network, how it handles credentials, and how to report a vulnerability."
+---
+
+Erst is a debugger: it reads from the network and runs code locally. This page describes what it trusts, what it sends, and the parts you need to configure carefully.
+
+## What Erst does and does not do
+
+- **It replays, it does not submit.** `erst debug`, `explain`, `compare`, `simulate-upgrade`, `dry-run` and the MCP tools fetch data and run it in the local simulator. None of them signs or submits a transaction. The exception is the `erst offline` family, an air-gapped signing pipeline whose `submit` step does send a transaction you have signed.
+- **It runs contract code locally.** Replays execute contract WASM inside `soroban-env-host` in the `erst-sim` process, the same sandbox the network uses. Envelope XDR is decoded with depth limits so a crafted, deeply nested authorization tree fails to parse instead of exhausting the stack.
+- **It does not need an account.** There is no Erst service to sign up for.
+
+## Network traffic
+
+| Destination | When | How to change it |
+| --- | --- | --- |
+| Your RPC endpoint (Soroban RPC and Horizon) | Any command that fetches a transaction or ledger state | `--rpc-url`, `rpc_url`, `ERST_RPC_URL` |
+| `api.github.com` | Background update check | Set `ERST_NO_UPDATE_CHECK=1` |
+| Your crash endpoint or Sentry | Only if you set `crash_reporting = true` and an endpoint | Off by default |
+
+Crash reports, when you turn them on, contain the error message, stack trace, OS, architecture and Erst version, not transaction data.
+
+## Credentials
+
+- Put RPC tokens in `ERST_RPC_TOKEN` rather than on the command line, where they end up in shell history and process listings.
+- The MCP server never accepts credentials as tool arguments and rejects RPC URLs with embedded `user:password`, so tokens do not enter a model's context. See [MCP server](/ai-agents/mcp-server#security-model).
+- Signing keys written by `erst audit:keygen` are created with `0600` permissions. Keep them out of the repository; `erst init` adds Erst's working directories to `.gitignore`.
+
+## Services you start
+
+- **`erst daemon`** serves JSON-RPC over HTTP on `/rpc`, plus `/health` and `/metrics`, and listens on all network interfaces on the chosen port (8080 by default). Always pass `--auth-token`, which requires an `Authorization: Bearer <token>` header, and do not expose the port beyond hosts you trust.
+- **`erst mcp`** speaks only over stdio to the client that started it. It does not open a port.
+- **`erst://` links.** `erst protocol:register` registers a URL handler so links such as `erst://debug/<hash>?network=testnet` open the debugger. Only register it if you want links from browsers and other apps to start Erst. `erst protocol:unregister` removes it.
+
+## Supply chain
+
+- The install script downloads release archives over HTTPS, checks every archive against the release's `SHA256SUMS` before installing, and never uses `sudo`. See [Installation](/installation#verify-a-manual-download) to verify a download yourself.
+- Release archives and the Homebrew formula are built by the release workflow in the repository.
+
+## Audit evidence
+
+Use signed audit logs when you need to show later what a replay found. Co-sign with ML-DSA-65 and verify with `--require-pq` for logs that must stay trustworthy for years. See [Quantum-ready audit logs](/security/quantum-audit-logs).
+
+## Report a vulnerability
+
+Do not open a public issue for a security problem. Follow the process in [SECURITY.md](https://github.com/dotandev/hintents/blob/main/SECURITY.md), which asks for a private report to the maintainers with the affected version, reproduction steps and impact.

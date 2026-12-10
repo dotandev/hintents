@@ -1,0 +1,66 @@
+---
+title: "Profiling and flamegraphs"
+description: "See where a transaction spends its CPU and memory budget, and get optimization tips."
+---
+
+Soroban charges for CPU instructions and memory. Erst can show you where that budget goes.
+
+## Budget usage in every replay
+
+`erst debug` prints the CPU and memory budget consumed by the replayed transaction, and the share of the limit each represents. Start there.
+
+```bash
+erst debug <tx-hash> --network testnet
+```
+
+## Gas optimization report
+
+`erst profile --xdr` replays an envelope with the simulator's optimization advisor turned on and prints a report: an overall efficiency figure, CPU and memory usage against their limits, a cost breakdown by category, and tips ordered by severity.
+
+```bash
+erst profile --xdr ./tx.xdr --network testnet
+erst profile --xdr ./tx.xdr --out-json report.json
+```
+
+`--xdr` accepts a file containing base64 envelope XDR, or the base64 string itself.
+
+<Note>
+  In v0.1.0 this path does not fetch ledger state: `--network`, `--rpc-url` and `--rpc-token` are accepted but unused, and the envelope runs against empty storage. An envelope that invokes a deployed contract will fail because the contract's code is not loaded. For real cost figures on a contract call, use `erst dry-run` or the budget section of `erst debug`.
+</Note>
+
+## pprof profiles from a trace file
+
+Given an execution trace file, `erst profile` writes a pprof profile you can open with Go's tooling:
+
+```bash
+erst profile ./execution.json -o gas.pb.gz
+go tool pprof -http=:8081 gas.pb.gz
+```
+
+<Note>
+  Trace files use Erst's execution-trace JSON format. In v0.1.0 `erst debug` accepts `--generate-trace` and `--trace-output`, but does not write a trace file yet, so this path needs a trace produced by other tooling.
+</Note>
+
+## Top contract calls
+
+`erst stats` prints a table of the five most expensive contract calls in a saved session, weighted by storage writes, authorization checks and other events, with the call depth for each.
+
+```bash
+erst stats --session <session-id>
+```
+
+## Reports
+
+`erst report` turns a trace file into an HTML, PDF or JSON report:
+
+```bash
+erst report --file ./execution.json --format html,pdf --output ./reports
+```
+
+## Flamegraphs
+
+The global flags `--profile` and `--profile-format html|svg` are meant to write an interactive CPU and memory flamegraph of a replay.
+
+<Warning>
+  In v0.1.0 these flags are accepted by every command but are not wired to anything, so no flamegraph file is written. The flamegraph renderer exists in the codebase and the simulator response has a field for it; connecting the two is still open. Use `erst profile --xdr` for budget analysis in the meantime.
+</Warning>
