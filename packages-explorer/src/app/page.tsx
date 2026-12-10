@@ -1,153 +1,167 @@
 // Copyright 2026 Erst Users
 // SPDX-License-Identifier: Apache-2.0
 
-"use client";
+import React from 'react';
+import Link from 'next/link';
+import HomeHero from '@/components/home/HomeHero';
+import RecentLookups from '@/components/home/RecentLookups';
+import RpcSettings from '@/components/RpcSettings';
+import { WatchlistSummary } from '@/components/watchlist/Watchlist';
 
-import React, { useState } from 'react';
-import { Search, Code2, Box, ArrowRight, ShieldCheck, Globe } from 'lucide-react';
-import { motion } from 'motion/react';
-import { duration, ease, fadeUp } from '@/lib/motion';
-
-const MOCK_PACKAGES = [
-  { id: 'C_ASSET_TOKEN_192837', name: 'Soroban Token Standard', author: 'SDF', txs: '1.2M', version: 'v1.0.2', verified: true },
-  { id: 'C_AMM_LIQUIDITY_POOL', name: 'Phoenix AMM Core', author: 'PhoenixDex', txs: '840K', version: 'v2.1.0', verified: true },
-  { id: 'C_SMART_WALLET_FACTORY', name: 'Multi-sig Wallet Factory', author: 'WalletConnect', txs: '12K', version: 'v0.9.5', verified: false },
-  { id: 'C_ORACLE_PRICE_FEED', name: 'Band Protocol Oracle', author: 'Band', txs: '3.4M', version: 'v3.0.0', verified: true },
+const TOOLS = [
+  {
+    href: '/tx',
+    name: 'Decode a failure',
+    body: 'Error(Contract, #3) becomes the error’s name and doc comment; host errors get a plain explanation and a likely cause.',
+  },
+  {
+    href: '/',
+    name: 'Contract health',
+    body: 'Archive countdowns, protocol compatibility, who can upgrade it and how old its toolchain is, on every contract page.',
+  },
+  {
+    href: '/diff',
+    name: 'Compare versions',
+    body: 'Diff two versions before an upgrade. Removed functions, changed signatures and renumbered error codes are flagged as breaking.',
+  },
+  {
+    href: '/publish',
+    name: 'Verified builds',
+    body: 'Link the deployed WASM to the GitHub Actions run that built it (SEP-55), and check any contract’s attestation.',
+  },
+  {
+    href: '/watchlist',
+    name: 'Watchlist',
+    body: 'Pin the contracts you depend on and see which ones are close to archiving or have changed.',
+  },
 ];
 
-const VALUE_PROPS = [
+// What the explorer reads, in the order it reads it. Every row is a real
+// request or a real WASM section, not a feature claim.
+const SIGNAL_PATH = [
   {
-    icon: Box,
-    title: 'Open registry',
-    body: 'Every deployed contract is discoverable by ID, name, or organization — no gatekeeping, no approval queue.',
+    source: 'getTransaction',
+    gives: 'Result codes, the contract call, diagnostic events (host errors and call tree), fees and resources',
   },
   {
-    icon: ShieldCheck,
-    title: 'Verified source',
-    body: 'A package is only marked verified once its on-chain WASM hash matches a reproducible build of its linked source.',
+    source: 'getLedgerEntries · contract instance',
+    gives: 'Executable (WASM hash or built-in asset contract), instance storage, TTL',
   },
   {
-    icon: Globe,
-    title: 'Any network',
-    body: 'Browse and publish packages across testnet, futurenet, and mainnet from the same registry.',
+    source: 'getLedgerEntries · contract code',
+    gives: 'The deployed WASM bytes, their size and TTL',
+  },
+  {
+    source: 'wasm · contractspecv0',
+    gives: 'Functions with typed inputs and outputs, structs, enums, unions, error codes, events',
+  },
+  {
+    source: 'wasm · contractmetav0',
+    gives: 'soroban-sdk and Rust versions, plus any metadata the author embedded',
+  },
+  {
+    source: 'wasm · contractenvmetav0',
+    gives: 'The protocol version the contract was built for',
+  },
+  {
+    source: 'api.github.com · attestations',
+    gives: 'SEP-55 build provenance for the WASM hash: repository, commit, workflow and run',
   },
 ];
 
-export default function RegistryHome() {
-  const [search, setSearch] = useState('');
-
+export default function ExplorerHome() {
   return (
-    <div className="max-w-7xl mx-auto px-6 py-12">
-      {/* Search Hero */}
-      <motion.div
-        className="flex flex-col items-center justify-center py-20 text-center"
-        initial="hidden"
-        animate="show"
-        variants={{ show: { transition: { staggerChildren: 0.08 } } }}
-      >
-        <motion.h1
-          className="text-4xl md:text-5xl font-bold tracking-tight mb-6"
-          variants={fadeUp}
-          transition={{ duration: duration.base, ease: ease.out }}
-        >
-          Explore Stellar Smart Contracts
-        </motion.h1>
-        <motion.p
-          className="text-lg text-[var(--text-secondary)] mb-10 max-w-2xl"
-          variants={fadeUp}
-          transition={{ duration: duration.base, ease: ease.out }}
-        >
-          The registry for Soroban packages, ABIs, and verified WASM binaries. Search by Contract ID, name, or developer.
-        </motion.p>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6">
+      <section className="pt-14 sm:pt-20 pb-12">
+        <HomeHero />
+      </section>
 
-        <motion.div
-          className="w-full max-w-3xl relative"
-          variants={fadeUp}
-          transition={{ duration: duration.base, ease: ease.out }}
-        >
-          <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-            <Search className="h-5 w-5 text-[var(--text-muted)]" />
-          </div>
-          <input
-            type="text"
-            className="block w-full pl-12 pr-4 py-4 bg-[var(--surface)] border border-[var(--border-strong)] rounded-xl text-[var(--text)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent/50 transition-all shadow-lg"
-            placeholder="Search contracts e.g., C... or 'Token'"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <div className="absolute inset-y-0 right-0 pr-2 flex items-center">
-            <button className="bg-accent text-[var(--accent-foreground)] hover:bg-accent-strong px-4 py-2 rounded-lg text-sm font-semibold transition-colors">
-              Search
-            </button>
-          </div>
-        </motion.div>
-      </motion.div>
+      <div className="max-w-3xl mx-auto flex flex-col gap-12 pb-20">
+        <WatchlistSummary />
+        <RecentLookups />
 
-      {/* Value props */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
-        {VALUE_PROPS.map((item, i) => (
-          <motion.div
-            key={item.title}
-            className="bg-[var(--surface)]/50 border border-[var(--border)] rounded-xl p-6"
-            initial={{ opacity: 0, transform: 'translateY(16px)' }}
-            whileInView={{ opacity: 1, transform: 'translateY(0px)' }}
-            viewport={{ once: true, margin: '-10% 0px' }}
-            transition={{ duration: duration.base, ease: ease.out, delay: i * 0.06 }}
-          >
-            <div className="p-3 bg-accent-dim text-accent-strong rounded-lg w-fit mb-4">
-              <item.icon className="w-5 h-5" />
+        <section aria-labelledby="tools-heading">
+          <h2 id="tools-heading" className="sr-only">
+            Tools
+          </h2>
+          <ul className="rounded-xl border border-line bg-bg-elevated divide-y divide-line overflow-hidden">
+            {TOOLS.map((t) => (
+              <li key={t.name}>
+                <Link href={t.href} className="grid sm:grid-cols-[11rem_minmax(0,1fr)] gap-1 sm:gap-4 px-4 py-3 hover:bg-surface transition-colors">
+                  <span className="text-sm font-medium text-fg">{t.name}</span>
+                  <span className="text-sm text-fg-secondary">{t.body}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section aria-labelledby="reads-heading">
+          <h2 id="reads-heading" className="text-xl font-semibold tracking-tight mb-2">
+            What the explorer reads
+          </h2>
+          <p className="text-fg-secondary mb-5 leading-relaxed">
+            Everything here comes from public data fetched by your browser: ledger state from Soroban RPC, and build
+            attestations from GitHub&apos;s public API. There is no indexer and no database behind it, so nothing is ranked,
+            cached or curated.
+          </p>
+          <div className="rounded-xl border border-line bg-bg-elevated overflow-hidden">
+            <div className="hidden sm:grid grid-cols-[17rem_minmax(0,1fr)] gap-4 h-9 items-center px-4 border-b border-line bg-surface font-mono text-[11px] text-fg-muted">
+              <span>source</span>
+              <span>what you get</span>
             </div>
-            <div className="font-semibold mb-1.5">{item.title}</div>
-            <div className="text-sm text-[var(--text-secondary)] leading-relaxed">{item.body}</div>
-          </motion.div>
-        ))}
-      </div>
-
-      {/* Trending / Recent Packages */}
-      <div>
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl font-bold">Trending Packages</h2>
-          <button className="text-sm text-[var(--text-secondary)] hover:text-[var(--text)] transition-colors flex items-center gap-1">
-            View all <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="bg-[var(--surface)]/30 border border-[var(--border)] rounded-xl overflow-hidden">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-[var(--border)] bg-[var(--surface)]/50 text-sm text-[var(--text-secondary)]">
-                <th className="px-6 py-4 font-medium">Package Name</th>
-                <th className="px-6 py-4 font-medium">Contract ID</th>
-                <th className="px-6 py-4 font-medium">Version</th>
-                <th className="px-6 py-4 font-medium text-right">Invocations</th>
-              </tr>
-            </thead>
-            <tbody className="text-sm divide-y divide-[var(--border)]/50">
-              {MOCK_PACKAGES.map((pkg, i) => (
-                <tr key={i} onClick={() => window.location.href = `/package/${pkg.id}`} className="hover:bg-[var(--surface-hover)]/40 transition-colors cursor-pointer">
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium text-[var(--text)]">{pkg.name}</span>
-                      {pkg.verified && <ShieldCheck className="w-4 h-4 text-accent-strong" />}
-                    </div>
-                    <div className="text-xs text-[var(--text-muted)] mt-1">by {pkg.author}</div>
-                  </td>
-                  <td className="px-6 py-4 font-mono text-[var(--text-secondary)] text-xs">
-                    {pkg.id}
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-[var(--surface)] text-[var(--text-secondary)] border border-[var(--border)]">
-                      {pkg.version}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-right text-[var(--text-secondary)]">
-                    {pkg.txs}
-                  </td>
-                </tr>
+            <ol className="divide-y divide-line">
+              {SIGNAL_PATH.map((row, i) => (
+                <li key={row.source} className="grid sm:grid-cols-[17rem_minmax(0,1fr)] gap-1 sm:gap-4 px-4 py-3">
+                  <span className="font-mono text-[12px] text-fg">
+                    <span className="text-fg-muted mr-2">{String(i + 1).padStart(2, '0')}</span>
+                    {row.source}
+                  </span>
+                  <span className="text-sm text-fg-secondary">{row.gives}</span>
+                </li>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </ol>
+          </div>
+        </section>
+
+        <section aria-labelledby="debug-heading" className="grid gap-6 sm:grid-cols-2">
+          <div>
+            <h2 id="debug-heading" className="text-xl font-semibold tracking-tight mb-2">
+              Hit an error code?
+            </h2>
+            <p className="text-fg-secondary leading-relaxed">
+              A failed call often ends in <span className="font-mono text-fg">Error(Contract, #3)</span>. Open the
+              contract&apos;s errors tab and paste it to get the error name. Each contract page also gives you the exact{' '}
+              <span className="font-mono text-fg">erst debug</span> command to replay the transaction locally.
+            </p>
+          </div>
+          <div className="rounded-xl border border-line bg-bg-elevated p-5">
+            <p className="font-mono text-xs text-fg-muted mb-2">SEP-55</p>
+            <h2 className="text-lg font-semibold tracking-tight mb-2">Verified builds</h2>
+            <p className="text-sm text-fg-secondary leading-relaxed mb-4">
+              Contract pages check GitHub for a signed attestation that a CI run built the deployed WASM from a given commit.
+              It proves where the build came from, not that the code is safe.
+            </p>
+            <Link href="/publish" className="text-sm text-fg underline underline-offset-4 decoration-line-strong hover:decoration-fg">
+              Get your contract verified
+            </Link>
+          </div>
+        </section>
+
+        <details className="group rounded-xl border border-line bg-bg-elevated">
+          <summary className="flex items-center justify-between gap-3 cursor-pointer list-none px-4 h-11 text-sm text-fg-secondary hover:text-fg [&::-webkit-details-marker]:hidden">
+            <span>RPC endpoints</span>
+            <span className="font-mono text-xs text-fg-muted group-open:hidden">change</span>
+            <span className="font-mono text-xs text-fg-muted hidden group-open:inline">close</span>
+          </summary>
+          <div className="px-4 pb-4 pt-1 border-t border-line">
+            <p className="text-sm text-fg-secondary my-3">
+              Testnet uses the Stellar Development Foundation endpoint and mainnet uses a public community endpoint by
+              default. Use your own if one is slow or rate limited.
+            </p>
+            <RpcSettings />
+          </div>
+        </details>
       </div>
     </div>
   );

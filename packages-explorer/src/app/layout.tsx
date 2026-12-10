@@ -4,10 +4,8 @@
 import './globals.css';
 import React from 'react';
 import { Inter_Tight, JetBrains_Mono } from 'next/font/google';
-import WalletConnect from '@/components/WalletConnect';
-import StarButton from '@/components/StarButton';
-import ThemeToggle from '@/components/ThemeToggle';
-import Logo from '@/components/icons/Logo';
+import SiteNav from '@/components/SiteNav';
+import MotionProvider from '@/components/MotionProvider';
 
 const interTight = Inter_Tight({
   subsets: ['latin'],
@@ -22,52 +20,35 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata = {
-  title: 'Erst Registry — Stellar Packages Explorer',
-  description: 'Explore Soroban smart contracts, ABIs, and verified source code.',
+  title: 'Erst explorer: decode Soroban failures',
+  description:
+    'Decode failed Soroban transactions, check contract health and archive dates, and diff contract versions for breaking changes, straight from Soroban RPC.',
 };
 
 const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('erst-theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${interTight.variable} ${jetbrainsMono.variable}`}>
+    <html lang="en" className={`${interTight.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="antialiased min-h-screen flex flex-col font-sans bg-[var(--bg)] text-[var(--text)]">
-        <nav className="sticky top-0 z-50 w-full border-b border-[var(--border)] bg-[var(--bg)]/80 backdrop-blur-md">
-          <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <a href="/" className="flex items-center gap-2 font-bold text-xl tracking-tight">
-                <span className="flex text-accent-strong"><Logo size={20} /></span>
-                Erst Registry
-              </a>
-              <span className="text-xs font-mono font-medium px-2 py-0.5 rounded-full bg-[var(--surface)] text-[var(--text-secondary)] ml-1 border border-[var(--border)]">
-                TESTNET
-              </span>
+      <body className="antialiased min-h-screen flex flex-col font-sans bg-bg text-fg">
+        <MotionProvider>
+          <SiteNav />
+          <main className="flex-grow">{children}</main>
+          <footer className="border-t border-line">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row gap-2 sm:items-center justify-between text-xs text-fg-muted">
+              <p>Reads public data from Soroban RPC and, for build verification, the GitHub API. Nothing else leaves your browser.</p>
+              <p className="font-mono">
+                Part of{' '}
+                <a href="https://erstt.xyz" className="text-fg-secondary hover:text-fg underline-offset-2 hover:underline">
+                  erst
+                </a>
+              </p>
             </div>
-            <div className="hidden md:flex items-center gap-6 text-sm font-medium text-[var(--text-secondary)]">
-              <a href="/" className="hover:text-[var(--text)] transition-colors">Contracts</a>
-              <a href="/publish" className="hover:text-[var(--text)] transition-colors">Publish</a>
-              <a
-                href="https://dotandev-hintents-75.mintlify.app/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-[var(--text)] transition-colors"
-              >
-                Docs
-              </a>
-            </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <ThemeToggle />
-              <StarButton repo="dotandev/hintents" />
-              <WalletConnect />
-            </div>
-          </div>
-        </nav>
-        <main className="flex-grow">
-          {children}
-        </main>
+          </footer>
+        </MotionProvider>
       </body>
     </html>
   );
