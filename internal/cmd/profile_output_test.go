@@ -77,3 +77,19 @@ func TestWriteFlamegraphRejectsUnknownFormat(t *testing.T) {
 		t.Fatal("expected an error for --profile-format png")
 	}
 }
+
+func TestFlamegraphPathIsAValidFileName(t *testing.T) {
+	cases := map[string]string{
+		"7b3c9e1f00aa77bb": "7b3c9e1f00aa.flamegraph.html",
+		"<tx>":             "_tx_.flamegraph.html",
+		"a/b\\c:d":         "a_b_c_d.flamegraph.html",
+		"":                 "erst.flamegraph.html",
+		"..":               "erst.flamegraph.html",
+		"my_contract":      "my_contract.flamegraph.html",
+	}
+	for label, want := range cases {
+		if got := flamegraphPath(label, "html"); got != want {
+			t.Errorf("flamegraphPath(%q) = %q, want %q", label, got, want)
+		}
+	}
+}
