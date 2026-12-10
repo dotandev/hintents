@@ -1,0 +1,10 @@
+.mask {
+  overflow: hidden;
+  /* Room for descenders so the mask does not clip g, y, p. */
+  padding-bottom: 0.08em;
+  margin: 0;
+}
+
+.line {
+  display: inline-block;
+}

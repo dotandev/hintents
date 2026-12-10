@@ -18,9 +18,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata = {
-  title: 'Erst — High-Fidelity Glass-Box Debugging for Stellar',
+  title: 'Erst — your Stellar companion from build to deployment',
   description:
-    'Erst replays failed Soroban smart contract transactions locally and tells you why they failed: trace decoding, source mapping, an MCP server for AI agents, and quantum-ready signed audit logs for the Stellar network.',
+    'Erst is your Stellar companion from build to deployment: write contracts in the playground, test against real ledger state, price a deployment, replay failed Soroban transactions down to the Rust line, and keep quantum-ready signed audit logs. Works from the CLI, VS Code and AI agents over MCP.',
 };
 
 // Runs before hydration so a stored light/dark choice applies before first
