@@ -60,9 +60,13 @@ export async function decodeShare(payload: string): Promise<SharedState | null> 
     } else if (kind !== 'b') return null;
     const data = JSON.parse(new TextDecoder().decode(bytes));
     if (typeof data?.c !== 'string' || typeof data?.f !== 'string') return null;
-    const args: Record<string, string> = {};
+    // A null-prototype object and Rust-identifier keys only: a crafted link
+    // cannot set __proto__ or constructor.
+    const args: Record<string, string> = Object.create(null);
     if (data.a && typeof data.a === 'object') {
-      for (const [k, v] of Object.entries(data.a)) if (typeof v === 'string') args[k] = v;
+      for (const [k, v] of Object.entries(data.a)) {
+        if (typeof v === 'string' && /^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(k)) args[k] = v.slice(0, 4096);
+      }
     }
     return { code: data.c.slice(0, 64 * 1024), fn: data.f.slice(0, 32), args };
   } catch {

@@ -106,11 +106,19 @@ export const scInt = (v: Json | undefined): string | null => {
 /** Formats an integer amount with `decimals` places, trimming trailing zeros. */
 export function formatAmount(amount: string, decimals: number): string {
   const neg = amount.startsWith('-');
-  const digits = (neg ? amount.slice(1) : amount).replace(/^0+(?=\d)/, '');
+  let digits = neg ? amount.slice(1) : amount;
+  let z = 0;
+  while (z < digits.length - 1 && digits[z] === '0') z++;
+  digits = digits.slice(z);
   const padded = digits.padStart(decimals + 1, '0');
   const whole = padded.slice(0, padded.length - decimals);
   const frac = decimals > 0 ? padded.slice(-decimals).replace(/0+$/, '') : '';
-  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  // Group thousands with a loop: a lookahead regex here backtracks on long inputs.
+  let grouped = '';
+  for (let i = 0; i < whole.length; i++) {
+    if (i > 0 && (whole.length - i) % 3 === 0) grouped += ',';
+    grouped += whole[i];
+  }
   return `${neg ? '-' : ''}${grouped}${frac ? `.${frac}` : ''}`;
 }
 

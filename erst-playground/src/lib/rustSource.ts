@@ -27,10 +27,12 @@ export interface ContractErrorVariant {
 
 /** Blank comments and string contents, keeping offsets and newlines. */
 export function maskComments(src: string): string {
-  const out = src.split('');
+  // Char codes in a typed array: same length and newlines, numeric writes only.
+  const out = new Uint16Array(src.length);
+  for (let k = 0; k < src.length; k++) out[k] = src.charCodeAt(k);
   const n = src.length;
   const blank = (a: number, b: number) => {
-    for (let k = a; k < b && k < n; k++) if (out[k] !== '\n') out[k] = ' ';
+    for (let k = a; k < b && k < n; k++) if (out[k] !== 10) out[k] = 32;
   };
   let i = 0;
   while (i < n) {
@@ -58,7 +60,7 @@ export function maskComments(src: string): string {
       i = j + 1;
     } else i++;
   }
-  return out.join('');
+  return fromCodes(out);
 }
 
 function lineAt(src: string, index: number): number {
@@ -149,4 +151,11 @@ export function parseContractErrors(src: string): ContractErrorVariant[] {
     }
   }
   return out;
+}
+
+/** Builds a string from char codes in chunks (spreading a large array overflows the stack). */
+function fromCodes(codes: Uint16Array): string {
+  let s = '';
+  for (let i = 0; i < codes.length; i += 8192) s += String.fromCharCode(...codes.subarray(i, i + 8192));
+  return s;
 }

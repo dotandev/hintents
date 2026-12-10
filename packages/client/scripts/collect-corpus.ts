@@ -8,7 +8,7 @@
 // Usage: [SOROBAN_ONLY=1] tsx scripts/collect-corpus.ts <network> <maxFailures> <maxSuccesses> [pages]
 // Writes ../core/test/corpus/<network>.jsonl.gz (merged with what is already there).
 
-import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -93,7 +93,12 @@ const keep = (tx: RawTx) =>
   });
 
 mkdirSync(dirname(out), { recursive: true });
-const previous = existsSync(out) ? gunzipSync(readFileSync(out)).toString('utf8').trim().split('\n').filter(Boolean) : [];
+let previous: string[] = [];
+try {
+  previous = gunzipSync(readFileSync(out)).toString('utf8').trim().split('\n').filter(Boolean);
+} catch (e) {
+  if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
+}
 const seen = new Set(previous.map((l) => (JSON.parse(l) as { hash: string }).hash));
 const lines = [...previous, ...[...failures, ...successes].filter((t) => !seen.has(t.txHash)).map(keep)];
 writeFileSync(out, gzipSync(lines.join('\n') + '\n', { level: 9 }));

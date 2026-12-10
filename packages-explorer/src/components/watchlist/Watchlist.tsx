@@ -84,7 +84,7 @@ export function WatchRow({ item, editable }: { item: WatchItem; editable: boolea
           ) : (
             <p className="text-sm text-fg truncate">{item.label || fallbackName || 'Unlabelled contract'}</p>
           )}
-          <Link href={`/contract/${item.network}/${item.id}`} className="block font-mono text-[12px] text-fg-secondary hover:text-fg truncate">
+          <Link href={`/contract/${encodeURIComponent(item.network)}/${encodeURIComponent(item.id)}`} className="block font-mono text-[12px] text-fg-secondary hover:text-fg truncate">
             <span className="text-fg-muted">{item.network} · </span>
             <span className="sm:hidden">{shorten(item.id, 8)}</span>
             <span className="hidden sm:inline">{item.id}</span>

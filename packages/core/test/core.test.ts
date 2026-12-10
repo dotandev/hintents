@@ -100,3 +100,11 @@ test('token calls on a known token read as plain words', () => {
   const a = analyzeSimulation({ network: f.network, envelopeXdr: f.envelopeXdr, simulation: f.simulation });
   assert.equal(a.operations[0]?.summary, `Send 50 XLM to ${f.to.slice(0, 4)}…${f.to.slice(-4)}`);
 });
+
+test('formatAmount stays linear on very long inputs', () => {
+  const started = Date.now();
+  const out = formatAmount('1'.repeat(50_000), 7);
+  assert.ok(Date.now() - started < 200);
+  assert.ok(out.includes(','));
+  assert.equal(formatAmount('0000123', 2), '1.23');
+});

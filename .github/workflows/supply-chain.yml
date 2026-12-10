@@ -72,6 +72,13 @@ jobs:
           # licence, and a sudden licence change is also a signal that a
           # package changed hands.
           deny-licenses: GPL-2.0, GPL-3.0, AGPL-3.0, LGPL-3.0
+          # Next.js lists sharp as an optional dependency for server-side image
+          # optimization; sharp's prebuilt libvips binaries are LGPL-3.0. No app
+          # here uses next/image (Guard and the docs are static exports with it
+          # disabled, the others run on Vercel's own image service), so libvips
+          # never runs or ships. Exempt exactly these binaries; any other LGPL
+          # package still fails the review.
+          allow-dependencies-licenses: pkg:npm/%40img/sharp-libvips-darwin-arm64, pkg:npm/%40img/sharp-libvips-darwin-x64, pkg:npm/%40img/sharp-libvips-linux-arm, pkg:npm/%40img/sharp-libvips-linux-arm64, pkg:npm/%40img/sharp-libvips-linux-ppc64, pkg:npm/%40img/sharp-libvips-linux-riscv64, pkg:npm/%40img/sharp-libvips-linux-s390x, pkg:npm/%40img/sharp-libvips-linux-x64, pkg:npm/%40img/sharp-libvips-linuxmusl-arm64, pkg:npm/%40img/sharp-libvips-linuxmusl-x64
 
   installed-packages:
     name: Scan installed npm packages
