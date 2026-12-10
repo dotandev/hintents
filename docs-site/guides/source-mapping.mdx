@@ -5,9 +5,9 @@ description: "Build contracts with DWARF debug symbols so Erst can map a WASM tr
 
 When a contract traps, the host reports a WASM instruction offset. If the WASM carries DWARF debug symbols, Erst's simulator maps that offset back to the Rust file, line and column that produced it.
 
-<Warning>
-  Status in v0.1.0: the simulator builds its source map from contract WASM that the CLI passes in directly. The CLI only does that in standalone `erst debug --wasm` mode, which [does not run yet](/guides/local-wasm-replay#standalone-wasm-replay). Replays of on-chain transactions load contract code from the ledger, where it is normally stripped, and do not produce source locations. The build steps below are still the right preparation, and this page will describe the full flow once it is connected.
-</Warning>
+<Note>
+  The simulator builds its source map from contract WASM that the CLI passes in directly, which happens with [`erst debug --wasm`](/guides/local-wasm-replay#standalone-wasm-replay). Replays of on-chain transactions load contract code from the ledger, where it is normally stripped, so they report offsets rather than source lines.
+</Note>
 
 ## Build with debug symbols
 

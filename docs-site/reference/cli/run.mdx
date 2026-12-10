@@ -22,5 +22,6 @@ erst run <contract-path-or-url> [flags]
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
-| `--args` | strings |  | Arguments to pass to the contract |
+| `--args` | stringArray |  | Argument for the call, typed from the contract spec; repeat for each argument |
+| `--function` | string |  | Contract function to call (optional when the contract has one function) |
 | `--no-cache` | bool |  | Disable execution cache |

@@ -7,7 +7,7 @@ Erst is two binaries: the Go CLI `erst` and the Rust simulator `erst-sim`. Every
 
 ## Prebuilt binaries
 
-v0.1.0 is the first release. Each [GitHub release](https://github.com/dotandev/hintents/releases) carries these archives and a `SHA256SUMS` file:
+Each [GitHub release](https://github.com/dotandev/hintents/releases) carries these archives and a `SHA256SUMS` file:
 
 | Platform | Archive |
 | --- | --- |
@@ -49,11 +49,7 @@ v0.1.0 is the first release. Each [GitHub release](https://github.com/dotandev/h
     Upgrade with `brew upgrade erst`.
   </Tab>
   <Tab title="Docker">
-    <Warning>
-      The image `ghcr.io/dotandev/hintents` is published from the next release onward. It is not available for v0.1.0. Until then, build it locally from the repository's `Dockerfile`.
-    </Warning>
-
-    Once published, the image targets `linux/amd64` and `linux/arm64`, and its entrypoint is `erst`:
+    The image targets `linux/amd64` and `linux/arm64`, and its entrypoint is `erst`:
 
     ```bash
     docker run --rm ghcr.io/dotandev/hintents debug <tx-hash> --network testnet

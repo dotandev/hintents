@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/dotandev/hintents/internal/bridge"
+	"github.com/dotandev/hintents/internal/config"
 	"github.com/dotandev/hintents/internal/errors"
 	"github.com/dotandev/hintents/internal/logger"
 	"github.com/dotandev/hintents/internal/metrics"
@@ -89,11 +90,17 @@ func findSimBinary(simPathOverride string) (string, string, error) {
 		return "", "", errors.WrapSimulatorNotFound(simPathOverride)
 	}
 
-	// 2. Environment variable
-	if env := os.Getenv("ERST_SIM_PATH"); env != "" {
-		if isExecutable(env) {
-			return abs(env), "env ERST_SIM_PATH", nil
+	// 2. Environment variables. ERST_SIMULATOR_PATH is the name the config
+	// loader and older docs use, so accept it as well.
+	for _, name := range []string{"ERST_SIM_PATH", "ERST_SIMULATOR_PATH"} {
+		if env := os.Getenv(name); env != "" && isExecutable(env) {
+			return abs(env), "env " + name, nil
 		}
+	}
+
+	// 2b. simulator_path from erst.toml (or another config file).
+	if cfg, err := config.Load(); err == nil && cfg.SimulatorPath != "" && isExecutable(cfg.SimulatorPath) {
+		return abs(cfg.SimulatorPath), "config simulator_path", nil
 	}
 
 	// 3. Next to the erst executable. Release archives and package managers

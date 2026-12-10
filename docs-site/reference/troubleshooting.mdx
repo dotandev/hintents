@@ -7,7 +7,7 @@ Start with `erst doctor`. It checks the simulator, your config files and RPC rea
 
 <AccordionGroup>
   <Accordion title="SIM_BINARY_NOT_FOUND or doctor reports erst-sim missing">
-    `erst` could not find the simulator. Keep `erst-sim` in the same directory as `erst`, put it on your `PATH`, or set `ERST_SIM_PATH=/path/to/erst-sim`. `ERST_SIMULATOR_PATH` and the `simulator_path` config key do not affect this in v0.1.0. The full search order is in [Configuration](/configuration#how-erst-finds-the-simulator).
+    `erst` could not find the simulator. Keep `erst-sim` in the same directory as `erst`, put it on your `PATH`, or set `ERST_SIM_PATH=/path/to/erst-sim`. `ERST_SIMULATOR_PATH` and the `simulator_path` config key work too. The full search order is in [Configuration](/configuration#how-erst-finds-the-simulator).
   </Accordion>
   <Accordion title="doctor fails the Go or Rust checks">
     Those checks matter only when you build from source. A prebuilt install does not need Go or Rust.
@@ -27,17 +27,14 @@ Start with `erst doctor`. It checks the simulator, your config files and RPC rea
   <Accordion title="'contract protocol number is newer than host' or 'ledger protocol version too old for host'">
     The simulator is linked against protocol 30 and replays under that protocol only. Leave out `--protocol-version`. Contracts built for an older protocol still replay; a newer network protocol needs a newer Erst release.
   </Accordion>
-  <Accordion title="erst debug --wasm fails with 'envelope_xdr: cannot be empty'">
-    Standalone local WASM replay does not work in v0.1.0. Use `erst compare <tx-hash> --wasm` or `erst simulate-upgrade`. See [Local WASM and mocked ledger state](/guides/local-wasm-replay#standalone-wasm-replay).
+  <Accordion title="erst debug --wasm asks for --function">
+    When a contract has more than one function, name the one to call: `erst debug --wasm ./contract.wasm --function transfer --args ...`. The error lists the functions the contract has. Pass one `--args` per argument, in order.
   </Accordion>
   <Accordion title="'no active session' from erst session save, explain, stats or export">
     The active session is held only by the `erst debug` process that created it. Pass the hash to `erst explain` directly, and keep replays with `erst debug --save-snapshots`.
   </Accordion>
-  <Accordion title="--profile does not write a flamegraph">
-    The flag is accepted but not wired up in v0.1.0. See [Profiling](/guides/profiling#flamegraphs).
-  </Accordion>
   <Accordion title="My erst.toml settings are ignored">
-    Erst reads `./.erst.toml`, `~/.erst.toml` or `/etc/erst/config.toml`, only the first one found. The `erst.toml` that `erst init` writes has no leading dot; rename it to `.erst.toml`.
+    Erst reads the first of `./erst.toml`, `./.erst.toml`, `~/.erst.toml` and `/etc/erst/config.toml` that exists, and ignores the rest. Run `erst` from the directory that holds the file, and check that a `simulator_path` in it is absolute: an invalid value makes the whole file fail validation.
   </Accordion>
   <Accordion title="Garbled colors in logs or CI">
     Set `NO_COLOR=1`, or `--theme none` on `erst debug`. Use `erst trace --print --no-color` for plain trace output.

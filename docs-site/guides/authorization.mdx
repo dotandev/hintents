@@ -44,7 +44,7 @@ erst auth-debug <tx-hash> --network testnet --json       # machine-readable
 ```
 
 <Note>
-  In v0.1.0, `auth-debug` fetches the transaction but does not yet feed it into the authorization tracker, so its report comes back without signer or threshold data. Use `erst debug` and `erst explain` as described above until this is fixed. `auth-debug` also has no `--rpc-token` flag and does not send `ERST_RPC_TOKEN` to the endpoint it fetches from.
+  `auth-debug` reads the signers and thresholds of every account that had to sign, from the ledger, and checks each signature in the envelope against them, including fee-bump envelopes, pre-authorized transactions and hash-x signers. It has no `--rpc-token` flag.
 </Note>
 
 ## Common causes

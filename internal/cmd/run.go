@@ -23,6 +23,7 @@ import (
 
 var (
 	runArgsFlag        []string
+	runFunctionFlag    string
 	runNoCacheFlag     bool
 	contractHTTPClient = &http.Client{Timeout: 30 * time.Second}
 )
@@ -253,32 +254,51 @@ e.g. C:\contracts\token.wasm), relative paths, and remote URLs (http:// or https
 }
 
 func executeLoadedContract(ctx context.Context, path string, wasmBytes []byte, extraArgs []string, noCache bool) error {
+	inv, err := buildLocalInvocation(wasmBytes, runFunctionFlag, extraArgs)
+	if err != nil {
+		return errors.WrapValidationError(err.Error())
+	}
+
 	runner, err := simulator.NewRunner("", false)
 	if err != nil {
-		fmt.Printf("Loaded and verified contract at %s\n", path)
-		return nil
+		return errors.WrapSimulatorNotFound(err.Error())
 	}
 	defer runner.Close()
 
 	wasmBase64 := base64.StdEncoding.EncodeToString(wasmBytes)
 	req := &simulator.SimulationRequest{
-		WasmPath:     &path,
-		ContractWasm: &wasmBase64,
-		MockArgs:     &extraArgs,
-		NoCache:      noCache,
+		EnvelopeXdr:    inv.EnvelopeXdr,
+		LedgerEntries:  inv.LedgerEntries,
+		LedgerSequence: inv.LedgerSequence,
+		WasmPath:       &path,
+		ContractWasm:   &wasmBase64,
+		NoCache:        noCache,
 	}
 
+	fmt.Printf("%s Calling %s locally\n", visualizer.Symbol("play"), inv.summary())
 	resp, err := runner.Run(ctx, req)
 	if err != nil {
+		if msg := localFailureMessage(err); msg != "" {
+			fmt.Printf("%s Call failed\n%s\n", visualizer.Error(), msg)
+			return fmt.Errorf("contract call failed")
+		}
 		return errors.WrapSimulationFailed(err, "")
 	}
 
-	fmt.Printf("%s Contract execution completed with status: %s\n", visualizer.Symbol("play"), resp.Status)
+	if resp.Status == "error" {
+		fmt.Printf("%s Call failed: %s\n", visualizer.Error(), resp.Error)
+		return fmt.Errorf("contract call failed")
+	}
+	fmt.Printf("%s Call succeeded\n", visualizer.Success())
+	for _, ev := range resp.Events {
+		fmt.Printf("  %s\n", ev)
+	}
 	return nil
 }
 
 func init() {
-	runCmd.Flags().StringSliceVar(&runArgsFlag, "args", nil, "Arguments to pass to the contract")
+	runCmd.Flags().StringVar(&runFunctionFlag, "function", "", "Contract function to call (optional when the contract has one function)")
+	runCmd.Flags().StringArrayVar(&runArgsFlag, "args", nil, "Argument for the call, typed from the contract spec; repeat for each argument")
 	runCmd.Flags().BoolVar(&runNoCacheFlag, "no-cache", false, "Disable execution cache")
 	rootCmd.AddCommand(runCmd)
 }

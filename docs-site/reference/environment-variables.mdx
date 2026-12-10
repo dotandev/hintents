@@ -30,7 +30,7 @@ Environment variables override the [config file](/configuration) and are overrid
 | `ERST_SIM_COVERAGE_LCOV_PATH` | none | Write an LCOV coverage report to this path |
 | `ERST_SIM_TIMEOUT_MS` | built-in | Simulator run timeout in milliseconds (read by `erst-sim`) |
 | `ERST_SANDBOX_NATIVE_TOKEN_CAP_STROOPS` | none | Fail any simulation whose envelope pays more than this many stroops of native XLM in total. The request field `sandbox_native_token_cap_stroops` takes priority. |
-| `ERST_SIMULATOR_PATH` | none | Sets the config's `simulator_path`, which must be absolute. Not used to locate the simulator in v0.1.0; use `ERST_SIM_PATH`. |
+| `ERST_SIMULATOR_PATH` | none | Same as `ERST_SIM_PATH`; checked after it. Also sets the config's `simulator_path`, which must be absolute. |
 
 ## Logging and display
 

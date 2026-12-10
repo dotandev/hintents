@@ -92,11 +92,24 @@ erst debug <tx-hash> --snapshot ./snapshot.json
 
 ## Standalone WASM replay
 
-`erst debug --wasm ./contract.wasm --args ...` is meant to run a contract with fully mocked state and no transaction at all.
+Run a contract you just built, with no network and no transaction on chain:
 
-<Warning>
-  This mode does not work in v0.1.0. `erst debug --wasm` and `erst run` send the simulator a request without a transaction envelope, which is rejected with `validation error on field 'envelope_xdr': cannot be empty`. The simulator also does not yet deploy and invoke a local WASM file on its own. Until this is finished, run local builds through `erst compare` or `erst simulate-upgrade` against a real transaction. `--hot-reload` depends on `--wasm` and is affected in the same way.
-</Warning>
+```bash
+erst debug --wasm ./target/wasm32v1-none/release/my_contract.wasm \
+  --function transfer \
+  --args GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7 \
+  --args GBRPYHIL2CI3FNQ4BXLFMNDLFJUNPU2HY3ZMFSHONUCEOASW7QC7OX2H \
+  --args 100
+```
+
+Erst installs the WASM as contract code, creates a contract instance that points at it, and calls the function from a funded local account. It reads the contract's spec, so each `--args` value is converted to the type the function declares: numbers to `u32`, `i128` and the rest, `G...` and `C...` strings to addresses, hex to bytes, and JSON arrays to vectors. Pass `null` for an empty `Option`.
+
+- `--function` can be left out when the contract has a single function.
+- Authorization is recorded, not enforced, so `require_auth` calls pass.
+- Each run starts from empty contract storage. A function that reads state an earlier call would have written, such as `decimals` before `initialize`, traps.
+- `--hot-reload` reruns the call whenever the WASM file changes.
+
+`erst run ./contract.wasm --function name --args ...` makes the same call with shorter output.
 
 ## Floating point is rejected
 

@@ -59,8 +59,11 @@ erst report --file ./execution.json --format html,pdf --output ./reports
 
 ## Flamegraphs
 
-The global flags `--profile` and `--profile-format html|svg` are meant to write an interactive CPU and memory flamegraph of a replay.
+The global flags `--profile` and `--profile-format html|svg` write a flamegraph of a replay's CPU budget, grouped by host cost type (WASM execution, memory, crypto, serialization and host calls):
 
-<Warning>
-  In v0.1.0 these flags are accepted by every command but are not wired to anything, so no flamegraph file is written. The flamegraph renderer exists in the codebase and the simulator response has a field for it; connecting the two is still open. Use `erst profile --xdr` for budget analysis in the meantime.
-</Warning>
+```bash
+erst debug <tx-hash> --network testnet --profile
+erst debug --wasm ./contract.wasm --function transfer --args ... --profile --profile-format svg
+```
+
+The file is written to the current directory as `<first 12 characters of the hash>.flamegraph.html` (or `.svg`), or named after the WASM file for local runs. The HTML version is interactive; the SVG is a static image.
