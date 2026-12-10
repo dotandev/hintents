@@ -1,0 +1,72 @@
+/* Copyright 2026 Erst Users */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+.form { display: grid; gap: 0.6rem; min-width: 0; }
+.row { display: flex; justify-content: space-between; align-items: center; }
+.networks {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.network {
+  padding: 0.3rem 0.8rem;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.network[aria-checked='true'] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 12%, transparent); }
+.label { font-size: 0.9rem; color: var(--text-2); }
+.inputRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  padding: 0.4rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.inputRow:focus-within { border-color: var(--focus); }
+.input {
+  border: 0;
+  resize: vertical;
+  min-height: 2.8rem;
+  padding: 0.55rem 0.6rem;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  outline: none;
+}
+.submit {
+  align-self: stretch;
+  padding: 0 1.3rem;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 650;
+  cursor: pointer;
+}
+.submit:hover { opacity: 0.9; }
+.error { margin: 0; color: var(--bad); font-size: 0.9rem; }
+.examples { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.88rem; color: var(--muted); }
+.chip {
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.chip:hover:not(:disabled) { border-color: var(--text-2); }
+.chip:disabled { opacity: 0.6; cursor: progress; }
+@media (max-width: 480px) {
+  .inputRow { grid-template-columns: minmax(0, 1fr); }
+  .submit { padding: 0.65rem; }
+}

@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { AuthGrant, InvocationNode, OperationSummary } from './analysis.js';
-import { classicAsset, classicAmount } from './assets.js';
-import { arm, arr, obj, scValDisplay, shortAddress, str, type Json, type JsonObject } from './xdr.js';
+import { NATIVE_SAC, classicAsset, classicAmount, type TokenDirectory } from './assets.js';
+import { arm, arr, formatAmount, obj, scAddress, scInt, scValDisplay, shortAddress, str, type Json, type JsonObject } from './xdr.js';
 
 export interface ParsedEnvelope {
   /** Transaction source. */
@@ -46,7 +46,7 @@ export function parseEnvelope(env: Json): ParsedEnvelope {
 
 /* ---------------------------------------------------------- operations */
 
-export function summarizeOperations(p: ParsedEnvelope): OperationSummary[] {
+export function summarizeOperations(p: ParsedEnvelope, tokens: TokenDirectory = {}): OperationSummary[] {
   return p.operations.map((op, index) => {
     const source = str(op.source_account) ?? p.source;
     const [type, b] = arm(op.body);
@@ -100,7 +100,7 @@ export function summarizeOperations(p: ParsedEnvelope): OperationSummary[] {
           const fn = str(ic.function_name) ?? '';
           const args = arr(ic.args).map((a) => scValDisplay(a));
           base.invocation = { contractId, function: fn, args };
-          base.summary = `Call ${fn} on ${shortAddress(contractId)}`;
+          base.summary = tokenCall(contractId, fn, arr(ic.args), tokens) ?? `Call ${fn} on ${shortAddress(contractId)}`;
         } else if (hk === 'upload_contract_wasm' || hk === 'upload_wasm') {
           base.summary = 'Upload contract code';
         } else {
@@ -117,6 +117,39 @@ export function summarizeOperations(p: ParsedEnvelope): OperationSummary[] {
     }
     return base;
   });
+}
+
+/** Plain words for SEP-41 calls on a token Erst can name: "Send 50 XLM to GBW3…OBIT". */
+function tokenCall(contractId: string, fn: string, args: Json[], tokens: TokenDirectory): string | null {
+  const known = tokens[contractId];
+  const code = known?.code ?? NATIVE_SAC[contractId];
+  const decimals = known?.decimals ?? (NATIVE_SAC[contractId] ? 7 : null);
+  if (!code || decimals === null) return null;
+  const amount = (v: Json | undefined) => {
+    const raw = scInt(v);
+    return raw === null ? null : formatAmount(raw, decimals);
+  };
+  const who = (v: Json | undefined) => shortAddress(scAddress(v) ?? '?');
+  switch (fn) {
+    case 'transfer': {
+      const a = amount(args[2]);
+      return a === null ? null : `Send ${a} ${code} to ${who(args[1])}`;
+    }
+    case 'transfer_from': {
+      const a = amount(args[3]);
+      return a === null ? null : `Move ${a} ${code} from ${who(args[1])} to ${who(args[2])} (using an allowance)`;
+    }
+    case 'approve': {
+      const a = amount(args[2]);
+      return a === null ? null : `Allow ${who(args[1])} to spend up to ${a} ${code}`;
+    }
+    case 'burn': {
+      const a = amount(args[1]);
+      return a === null ? null : `Burn ${a} ${code}`;
+    }
+    default:
+      return null;
+  }
 }
 
 function humanize(type: string): string {

@@ -71,3 +71,25 @@ cd ../client
 npx tsx scripts/explain.ts mainnet <tx-hash>
 npx tsx scripts/check-demo.ts                      # pre-sign check on testnet
 ```
+
+## Erst Guard
+
+[`guard/`](guard) is the consumer app built on these packages: paste a
+transaction hash to see what it did and why it failed, or paste an unsigned
+transaction to check it before signing. It is a static Next.js site; every
+lookup runs in the browser against public Soroban RPC, and it never asks for
+keys or signs anything.
+
+```sh
+cd packages
+npm run build -w @erst/core && npm run build -w @erst/client
+npm run dev -w @erst/guard        # http://localhost:3005
+npm run build -w @erst/guard      # static site in guard/out
+```
+
+Set `NEXT_PUBLIC_ERST_ENGINE_URL` to an `erst serve` endpoint to add full
+replays to the developer view for failures the fast path cannot fully explain.
+
+Deploying on Vercel: create a project with root directory `packages/guard`.
+`guard/vercel.json` installs the workspace, builds the SDK packages first and
+serves `out/`.

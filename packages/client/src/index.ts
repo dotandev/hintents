@@ -32,6 +32,31 @@ export interface ErstClientOptions {
   fetch?: typeof fetch;
   /** Names for known contracts (a protocol catalog). */
   contractNames?: Record<string, string>;
+  /**
+   * The Erst engine API (`erst serve`), for full replays of failures the
+   * fast path cannot fully explain. Optional; without it only the fast path runs.
+   */
+  engineUrl?: string;
+}
+
+/** A full replay from the Erst engine API (`GET /v1/replay/{network}/{hash}`). */
+export interface EngineReplay {
+  network: string;
+  hash: string;
+  ledger: number;
+  on_chain_success: boolean;
+  replay_status: string;
+  /** Whether the replay reproduced what the network recorded. */
+  faithful: boolean;
+  error?: string;
+  error_code?: string;
+  diagnostic_events?: unknown[];
+  logs?: string[];
+  budget_usage?: Record<string, number>;
+  stack_trace?: unknown;
+  source_location?: { file: string; line: number; column?: number } | null;
+  duration_ms: number;
+  cached: boolean;
 }
 
 export class RpcError extends Error {
@@ -44,6 +69,8 @@ export class RpcError extends Error {
 export interface ExplainResult {
   status: 'found' | 'not_found';
   analysis: TransactionAnalysis | null;
+  /** The engine's full replay, when requested and available. */
+  replay?: EngineReplay | null;
   /** Ledger range the RPC still holds, so "not found" can say why. */
   retention?: { oldestLedger: number; latestLedger: number };
 }
@@ -67,6 +94,7 @@ export class ErstClient {
   private readonly timeoutMs: number;
   private readonly fetchImpl: typeof fetch;
   private readonly contractNames: Record<string, string>;
+  private readonly engineUrl: string | null;
   private readonly errorCache = new Map<string, Promise<Record<number, { name: string; description: string | null }>>>();
   private readonly tokenCache = new Map<string, Promise<TokenDirectory[string] | null>>();
 
@@ -76,8 +104,10 @@ export class ErstClient {
     this.network = options.network;
     this.rpcUrl = url;
     this.timeoutMs = options.timeoutMs ?? 15_000;
-    this.fetchImpl = options.fetch ?? fetch;
+    // Browsers require fetch to be called on the global object, not as a method of this client.
+    this.fetchImpl = options.fetch ?? globalThis.fetch.bind(globalThis);
     this.contractNames = options.contractNames ?? {};
+    this.engineUrl = options.engineUrl ? options.engineUrl.replace(/\/+$/, '') : null;
   }
 
   /* ---------------------------------------------------------- raw RPC */
@@ -120,8 +150,12 @@ export class ErstClient {
     };
   }
 
-  /** Explains a confirmed transaction: what it did, and why it failed if it did. */
-  async explainTransaction(hash: string): Promise<ExplainResult> {
+  /**
+   * Explains a confirmed transaction: what it did, and why it failed if it did.
+   * With `deep: true` and an `engineUrl`, a failure the fast path cannot fully
+   * explain also gets the engine's full replay.
+   */
+  async explainTransaction(hash: string, opts: { deep?: boolean } = {}): Promise<ExplainResult> {
     const { tx, raw } = await this.getTransaction(hash);
     if (!tx) {
       return {
@@ -130,8 +164,27 @@ export class ErstClient {
         retention: raw.oldestLedger && raw.latestLedger ? { oldestLedger: raw.oldestLedger, latestLedger: raw.latestLedger } : undefined,
       };
     }
-    const analysis = await this.enrich((opts) => analyzeTransaction(tx, opts));
-    return { status: 'found', analysis };
+    const analysis = await this.enrich((o) => analyzeTransaction(tx, o));
+    const result: ExplainResult = { status: 'found', analysis };
+    if (opts.deep && this.engineUrl && analysis.outcome.kind === 'failure' && analysis.outcome.cause.deeperAnalysisAvailable) {
+      result.replay = await this.replayTransaction(hash).catch(() => null);
+    }
+    return result;
+  }
+
+  /** Full replay of a confirmed transaction from the Erst engine API. Requires `engineUrl`. */
+  async replayTransaction(hash: string): Promise<EngineReplay> {
+    if (!this.engineUrl) throw new Error('replayTransaction needs engineUrl (an `erst serve` endpoint).');
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), Math.max(this.timeoutMs, 90_000));
+    try {
+      const res = await this.fetchImpl(`${this.engineUrl}/v1/replay/${encodeURIComponent(this.network)}/${hash.toLowerCase()}`, { signal: controller.signal });
+      const body = (await res.json()) as EngineReplay & { status?: string; message?: string };
+      if (!res.ok) throw new RpcError(`engine: ${body.message ?? `HTTP ${res.status}`}`, res.status);
+      return body;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   /**
@@ -178,7 +231,7 @@ export class ErstClient {
       p = this.contractWasm(contractId).then((wasm) => {
         const out: Record<number, { name: string; description: string | null }> = {};
         if (!wasm) return out;
-        const spec = contract.Spec.fromWasm(Buffer.from(wasm));
+        const spec = contract.Spec.fromWasm(wasm as never);
         // Spec fields may be strings or byte buffers depending on the SDK build.
         for (const c of spec.errorCases() as unknown as { name: unknown; value: unknown; doc: unknown }[]) {
           const value = Number(c.value);

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Type-checks and tests the JavaScript SDK packages (@erst/core, @erst/client)
-# against the evaluation corpus of real transactions.
+# against the evaluation corpus of real transactions, and builds Erst Guard.
 
 name: SDK (JavaScript)
 
@@ -37,6 +37,10 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run typecheck
       - run: npm test
+      - name: Build Erst Guard
+        run: npm run build -w @erst/guard
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
       - name: Evaluation report
         run: |
           npm run --silent evaluate > evaluation.txt
