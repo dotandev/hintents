@@ -14,10 +14,19 @@ import (
 
 // flamegraphPath is where --profile writes the flamegraph for a run.
 func flamegraphPath(label, format string) string {
+	// The label becomes a file name, so keep only characters every OS
+	// accepts (Windows rejects <, >, :, ", |, ?, * and path separators).
+	label = strings.Map(func(r rune) rune {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '-', r == '_', r == '.':
+			return r
+		}
+		return '_'
+	}, label)
 	if len(label) > 12 {
 		label = label[:12]
 	}
-	if label == "" {
+	if strings.Trim(label, "._") == "" {
 		label = "erst"
 	}
 	return fmt.Sprintf("%s.flamegraph.%s", label, format)
