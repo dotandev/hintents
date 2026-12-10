@@ -133,6 +133,7 @@
               "reference/cli/run",
               "reference/cli/sandbox",
               "reference/cli/search",
+              "reference/cli/serve",
               "reference/cli/session",
               "reference/cli/shell",
               "reference/cli/simulate-upgrade",
