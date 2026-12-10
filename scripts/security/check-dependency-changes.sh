@@ -143,8 +143,10 @@ while IFS=$'\t' read -r file lineno content; do
     fi
 
     # A dependency pointing at a tarball, a git host or a filesystem path is
-    # not coming from the registry the lockfile protects.
-    if echo "$content" | grep -qE '"[^"]+"[[:space:]]*:[[:space:]]*"(https?:|git\+|github:|file:)'; then
+    # not coming from the registry the lockfile protects. Package metadata
+    # (repository and bugs "url", "homepage") installs nothing and is skipped.
+    if echo "$content" | grep -qE '"[^"]+"[[:space:]]*:[[:space:]]*"(https?:|git\+|github:|file:)' &&
+       ! echo "$content" | grep -qE '^[[:space:]]*"(url|homepage)"[[:space:]]*:'; then
         block "$file" "$lineno" \
             "dependency resolved from outside the npm registry: $(echo "$content" | sed 's/^[[:space:]]*//')"
     fi
@@ -189,8 +191,13 @@ done
 while IFS=$'\t' read -r file lineno content; do
     [ -n "$file" ] || continue
 
+    # npm workspaces record their members as links to an in-repo folder
+    # ("resolved": "core", with "link": true). A plain relative path inside the
+    # repository is reviewable code, not a download, so it is allowed; anything
+    # with a scheme, an absolute path or a parent directory is not.
     if echo "$content" | grep -qE '"resolved"[[:space:]]*:[[:space:]]*"' &&
-       ! echo "$content" | grep -qE '"resolved"[[:space:]]*:[[:space:]]*"https://registry\.npmjs\.org/'; then
+       ! echo "$content" | grep -qE '"resolved"[[:space:]]*:[[:space:]]*"https://registry\.npmjs\.org/' &&
+       ! echo "$content" | grep -qE '"resolved"[[:space:]]*:[[:space:]]*"[A-Za-z0-9_][A-Za-z0-9._-]*(/[A-Za-z0-9_][A-Za-z0-9._-]*)*"'; then
         block "$file" "$lineno" \
             "package resolved from outside the npm registry: $(echo "$content" | sed 's/^[[:space:]]*//')"
     fi
