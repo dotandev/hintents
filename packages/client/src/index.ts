@@ -21,6 +21,9 @@ import {
   type TransactionAnalysis,
 } from '@erst/core';
 import { contract, xdr } from '@stellar/stellar-sdk';
+import { proposeFix, type FixProposal } from './fixes.js';
+
+export type { FixProposal, FixStep } from './fixes.js';
 
 export const DEFAULT_RPC: Record<string, string> = {
   mainnet: 'https://mainnet.sorobanrpc.com',
@@ -76,6 +79,8 @@ export interface ExplainResult {
   analysis: TransactionAnalysis | null;
   /** The engine's full replay, when requested and available. */
   replay?: EngineReplay | null;
+  /** The transaction envelope, so a failure can be passed to fixTransaction. */
+  envelopeXdr?: string;
   /** Ledger range the RPC still holds, so "not found" can say why. */
   retention?: { oldestLedger: number; latestLedger: number };
 }
@@ -170,11 +175,21 @@ export class ErstClient {
       };
     }
     const analysis = await this.enrich((o) => analyzeTransaction(tx, o));
-    const result: ExplainResult = { status: 'found', analysis };
+    const result: ExplainResult = { status: 'found', analysis, envelopeXdr: tx.envelopeXdr };
     if (opts.deep && this.engineUrl && analysis.outcome.kind === 'failure' && analysis.outcome.cause.deeperAnalysisAvailable) {
       result.replay = await this.replayTransaction(hash).catch(() => null);
     }
     return result;
+  }
+
+  /**
+   * Proposes a one-tap fix for a failed transaction: the corrected
+   * transaction(s), unsigned and simulated before they are offered, or the
+   * reason no transaction from this account can fix it. Pass the envelope
+   * that failed (from `getTransaction`, or the one checked before signing).
+   */
+  fixTransaction(envelopeXdr: string, analysis: TransactionAnalysis): Promise<FixProposal> {
+    return proposeFix({ network: this.network, rpc: (m, p) => this.rpc(m, p) }, envelopeXdr, analysis);
   }
 
   /** Full replay of a confirmed transaction from the Erst engine API. Requires `engineUrl`. */

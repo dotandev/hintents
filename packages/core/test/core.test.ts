@@ -108,3 +108,11 @@ test('formatAmount stays linear on very long inputs', () => {
   assert.ok(out.includes(','));
   assert.equal(formatAmount('0000123', 2), '1.23');
 });
+
+test('results rejected at submission (bare result codes) are classified', async () => {
+  const { analyzeTransaction } = await import('../src/index.js');
+  const f = fixture('simulation-transfer-ok');
+  // A real sendTransaction errorResultXdr from testnet: {"fee_charged":"100","result":"tx_bad_seq"}.
+  const a = analyzeTransaction({ network: 'testnet', envelopeXdr: f.envelopeXdr, resultXdr: 'AAAAAAAAAGT////7AAAAAA==' });
+  assert.equal(a.outcome.kind === 'failure' && a.outcome.cause.code, 'bad_sequence');
+});

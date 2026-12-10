@@ -145,3 +145,64 @@ test('checkTransaction does not simulate classic envelopes (RPC cannot) and stil
   assert.equal(a.findings?.[0]?.rule, 'account.merge');
   assert.equal(a.verdict, 'confirm');
 });
+
+/* ------------------------------------------------------------- fixes */
+
+async function fixCase(cause: string, opts: { op?: 'pay-credit' | 'path-to-self'; feeStats?: unknown } = {}) {
+  const { Account, Asset, Keypair, Networks, Operation, TransactionBuilder, xdr } = await import('@stellar/stellar-sdk');
+  const { analyzeTransaction } = await import('@erst/core');
+  const me = Keypair.random().publicKey();
+  const issuer = Keypair.random().publicKey();
+  const usdc = new Asset('USDC', issuer);
+  const op =
+    opts.op === 'path-to-self'
+      ? Operation.pathPaymentStrictSend({ sendAsset: Asset.native(), sendAmount: '10', destination: me, destAsset: usdc, destMin: '1' })
+      : Operation.payment({ destination: Keypair.random().publicKey(), asset: opts.op === 'pay-credit' ? usdc : Asset.native(), amount: '5' });
+  const envelopeXdr = new TransactionBuilder(new Account(me, '41'), { fee: '100', networkPassphrase: Networks.TESTNET }).addOperation(op).setTimeout(60).build().toXDR();
+  // A TransactionResult with the requested failure.
+  const opType = opts.op === 'path-to-self' ? 'path_payment_strict_send' : 'payment';
+  const json = cause.startsWith('tx_') ? { fee_charged: '100', result: cause, ext: 'v0' } : { fee_charged: '100', result: { tx_failed: [{ op_inner: { [opType]: cause } }] }, ext: 'v0' };
+  const resultXdr = xdr.TransactionResult.fromJson(json as never).toXdr('base64');
+  const analysis = analyzeTransaction({ network: 'testnet', envelopeXdr, resultXdr });
+  const account = xdr.LedgerEntryData.fromJson({
+    account: { account_id: me, balance: '1000000000', seq_num: '500', num_sub_entries: 0, inflation_dest: null, flags: 0, home_domain: '', thresholds: '01000000', signers: [], ext: 'v0' },
+  } as never).toXdr('base64');
+  const { fetchImpl } = scripted({ getLedgerEntries: () => ({ entries: [{ xdr: account }] }), getFeeStats: () => opts.feeStats ?? {} });
+  const client = new ErstClient({ network: 'testnet', rpcUrl: 'http://localhost:8000', fetch: fetchImpl });
+  return { fix: await client.fixTransaction(envelopeXdr, analysis), me, TransactionBuilder, Networks };
+}
+
+test('fix: a stale sequence is rebuilt on the account\'s current sequence', async () => {
+  const { fix, TransactionBuilder, Networks } = await fixCase('tx_bad_seq');
+  assert.ok(fix.fixable);
+  if (!fix.fixable) return;
+  const tx = TransactionBuilder.fromXDR(fix.steps[0]!.xdr, Networks.TESTNET) as any;
+  assert.equal(tx.sequence, '501');
+  assert.equal(tx.signatures.length, 0, 'fixes are unsigned');
+  assert.equal(fix.verified, false, 'classic fixes are not simulated');
+});
+
+test('fix: a low fee is raised to the network p90', async () => {
+  const { fix, TransactionBuilder, Networks } = await fixCase('tx_insufficient_fee', { feeStats: { inclusionFee: { p90: '350' } } });
+  assert.ok(fix.fixable);
+  if (!fix.fixable) return;
+  assert.equal((TransactionBuilder.fromXDR(fix.steps[0]!.xdr, Networks.TESTNET) as any).fee, '350');
+  assert.match(fix.notes.join(' '), /350 stroops/);
+});
+
+test('fix: a path payment into an asset you have not added gets the trustline first', async () => {
+  const { fix, TransactionBuilder, Networks } = await fixCase('no_trust', { op: 'path-to-self' });
+  assert.ok(fix.fixable, fix.fixable ? '' : fix.reason);
+  if (!fix.fixable) return;
+  const ops = (TransactionBuilder.fromXDR(fix.steps[0]!.xdr, Networks.TESTNET) as any).operations.map((o: any) => o.type);
+  assert.deepEqual(ops, ['changeTrust', 'pathPaymentStrictSend']);
+});
+
+test('fix: failures no transaction can fix say who has to act', async () => {
+  const recipient = await fixCase('no_trust', { op: 'pay-credit' });
+  assert.equal(recipient.fix.fixable, false);
+  assert.match(!recipient.fix.fixable ? recipient.fix.reason : '', /recipient/i);
+  const funds = await fixCase('underfunded');
+  assert.equal(funds.fix.fixable, false);
+  assert.match(!funds.fix.fixable ? funds.fix.reason : '', /Add funds/);
+});
