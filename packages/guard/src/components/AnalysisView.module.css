@@ -22,6 +22,7 @@
 }
 .outcome[data-state='bad'] .status { color: var(--bad); }
 .outcome[data-state='ok'] .status { color: var(--ok); }
+.outcome[data-state='neutral'] .status { color: var(--text-2); }
 .dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: currentColor; }
 .title { margin: 0 0 0.35rem; font-size: clamp(1.35rem, 3vw, 1.75rem); line-height: 1.2; letter-spacing: -0.02em; }
 .message { margin: 0 0 0.75rem; color: var(--text-2); font-size: 1.05rem; }
@@ -107,3 +108,39 @@
   cursor: pointer;
 }
 .ghost:hover { background: var(--surface-2); }
+
+.verdict { margin: 0 0 0.75rem; font-weight: 600; }
+.section[data-verdict='block'] { border-color: var(--bad); background: var(--bad-bg); }
+.section[data-verdict='block'] .verdict { color: var(--bad); }
+.section[data-verdict='confirm'] .verdict { color: var(--warn); }
+.findings { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.65rem; }
+.findings li {
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  background: var(--surface);
+  min-width: 0;
+}
+.findings li[data-severity='danger'] { border-left-color: var(--bad); }
+.findings li[data-severity='warn'] { border-left-color: var(--warn); }
+.findings li[data-severity='info'] { border-left-color: var(--border-strong); }
+.findingTitle { margin: 0 0 0.2rem; font-weight: 600; }
+.sev {
+  display: inline-block;
+  margin-right: 0.5rem;
+  padding: 0 0.4rem;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  vertical-align: 0.1em;
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+li[data-severity='danger'] .sev { background: var(--bad); color: var(--surface); }
+li[data-severity='warn'] .sev { background: var(--warn); color: var(--surface); }
+.findingDetail { margin: 0; color: var(--text-2); }
+.findingAction { margin: 0.3rem 0 0; font-weight: 600; font-size: 0.92rem; }
+.evidence { margin-top: 0.4rem; font-size: 0.88rem; }
+.evidence summary { cursor: pointer; color: var(--muted); }
+.evidence .kv { margin-top: 0.35rem; }

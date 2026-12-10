@@ -52,6 +52,8 @@ export function summarizeOperations(p: ParsedEnvelope, tokens: TokenDirectory = 
     const [type, b] = arm(op.body);
     const body = obj(b);
     const base: OperationSummary = { index, type, source, summary: humanize(type) };
+    const dest = str(body.destination);
+    if (dest) base.destination = dest;
     switch (type) {
       case 'payment': {
         const asset = classicAsset(body.asset);
@@ -108,6 +110,32 @@ export function summarizeOperations(p: ParsedEnvelope, tokens: TokenDirectory = 
         }
         break;
       }
+      case 'account_merge': {
+        // The body of account_merge is the destination itself.
+        const to = str(b);
+        if (to) base.destination = to;
+        base.summary = `Close account ${shortAddress(source)} and send all its XLM to ${shortAddress(to ?? '?')}`;
+        break;
+      }
+      case 'set_options': {
+        const signer = obj(body.signer);
+        const change = {
+          masterWeight: typeof body.master_weight === 'number' ? body.master_weight : null,
+          signer: str(signer.key) ? { key: str(signer.key) ?? '', weight: Number(signer.weight ?? 0) } : null,
+          thresholds:
+            body.low_threshold != null || body.med_threshold != null || body.high_threshold != null
+              ? { low: num(body.low_threshold), medium: num(body.med_threshold), high: num(body.high_threshold) }
+              : null,
+        };
+        const parts: string[] = [];
+        if (change.signer) parts.push(change.signer.weight === 0 ? `remove signer ${shortAddress(change.signer.key)}` : `add signer ${shortAddress(change.signer.key)} (weight ${change.signer.weight})`);
+        if (change.masterWeight !== null) parts.push(change.masterWeight === 0 ? 'disable the account\'s own key' : `set the account key's weight to ${change.masterWeight}`);
+        if (change.thresholds) parts.push('change signing thresholds');
+        if (str(body.home_domain) !== null) parts.push(`set home domain to ${str(body.home_domain)}`);
+        if (change.signer || change.masterWeight !== null || change.thresholds) base.controlChange = change;
+        base.summary = parts.length ? `Account settings: ${parts.join(', ')}` : 'Change account settings';
+        break;
+      }
       case 'extend_footprint_ttl':
         base.summary = `Extend contract data lifetime by ${str(body.extend_to) ?? '?'} ledgers`;
         break;
@@ -151,6 +179,8 @@ function tokenCall(contractId: string, fn: string, args: Json[], tokens: TokenDi
       return null;
   }
 }
+
+const num = (v: Json | undefined): number | null => (typeof v === 'number' ? v : null);
 
 function humanize(type: string): string {
   const s = type.replace(/_/g, ' ');

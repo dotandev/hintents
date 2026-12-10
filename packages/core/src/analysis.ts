@@ -4,6 +4,7 @@
 // The normalized analysis every Erst surface renders from. The JSON Schema in
 // schema/analysis.schema.json describes the same shape for other languages.
 
+import type { Finding, Verdict } from './rules.js';
 import type { CauseCode, CauseCategory } from './taxonomy.js';
 
 export const ANALYSIS_SCHEMA = 'erst.analysis/1' as const;
@@ -16,7 +17,8 @@ export interface TransactionAnalysis {
   network: string;
   /** The transaction hash, when the caller knows it (confirmed transactions). */
   hash: string | null;
-  source: 'result' | 'simulation';
+  /** result: applied on chain; simulation: simulated before signing; envelope: decoded only, not simulated. */
+  source: 'result' | 'simulation' | 'envelope';
   outcome: Outcome;
   operations: OperationSummary[];
   /** Net asset movements per account and asset. Fees are listed in `fees`, not here. */
@@ -34,11 +36,17 @@ export interface TransactionAnalysis {
   fees: Fees;
   /** Events that could not be turned into effects, kept so nothing is hidden. */
   unrecognizedEvents: number;
+  /** Risk findings, when the rules engine ran (pre-sign checks). Most severe first. */
+  findings?: Finding[];
+  /** What a wallet should do: block, ask for confirmation, or proceed. */
+  verdict?: Verdict;
 }
 
 export type Outcome =
   | { kind: 'success' }
-  | { kind: 'failure'; cause: FailureCause };
+  | { kind: 'failure'; cause: FailureCause }
+  /** The outcome was not predicted, e.g. classic operations, which RPC does not simulate. */
+  | { kind: 'unknown'; reason: string };
 
 export interface FailureCause {
   code: CauseCode;
@@ -93,6 +101,16 @@ export interface OperationSummary {
     function: string;
     args: string[];
   };
+  /** Who receives value: payments, path payments, account creation and merges. */
+  destination?: string;
+  /** Changes to who controls the account (set_options). */
+  controlChange?: ControlChange;
+}
+
+export interface ControlChange {
+  masterWeight: number | null;
+  signer: { key: string; weight: number } | null;
+  thresholds: { low: number | null; medium: number | null; high: number | null } | null;
 }
 
 export interface AssetRef {

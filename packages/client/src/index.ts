@@ -6,8 +6,13 @@
 // hands everything to @erst/core for analysis.
 
 import {
+  analyzeEnvelope,
   analyzeSimulation,
+  isSorobanEnvelope,
   analyzeTransaction,
+  evaluateRisks,
+  verdict,
+  type RuleContext,
   type AnalyzeOptions,
   type ConfirmedTransaction,
   type ContractErrorDirectory,
@@ -189,11 +194,35 @@ export class ErstClient {
 
   /**
    * Checks an envelope before it is signed or submitted: simulates it and
-   * reports whether it would fail, why, and what it would move.
+   * reports whether it would fail, why, what it would move, the risk findings
+   * and a verdict (block, confirm or proceed). `risk` supplies what only the
+   * app knows: the user's account, address history, denylists and contract
+   * facts such as verified builds.
    */
-  async checkTransaction(envelopeXdr: string): Promise<TransactionAnalysis> {
-    const simulation = await this.rpc<SimulationResponse>('simulateTransaction', { transaction: envelopeXdr });
-    return this.enrich((opts) => analyzeSimulation({ network: this.network, envelopeXdr, simulation }, opts));
+  async checkTransaction(envelopeXdr: string, risk: RuleContext = {}): Promise<TransactionAnalysis> {
+    // RPC only simulates Soroban transactions; a classic one would come back as
+    // an "unsupported operation" error, which is not a prediction of failure.
+    if (!isSorobanEnvelope(envelopeXdr)) {
+      const analysis = analyzeEnvelope({ network: this.network, envelopeXdr });
+      const latest = risk.currentLedger ?? (await this.rpc<{ sequence: number }>('getLatestLedger').catch(() => null))?.sequence;
+      const findings = evaluateRisks(analysis, { ...risk, currentLedger: latest });
+      return { ...analysis, findings, verdict: verdict(findings) };
+    }
+    const [simulation, latest] = await Promise.all([
+      this.rpc<SimulationResponse>('simulateTransaction', { transaction: envelopeXdr }),
+      risk.currentLedger === undefined ? this.rpc<{ sequence: number }>('getLatestLedger').catch(() => null) : Promise.resolve(null),
+    ]);
+    let tokens: RuleContext['tokens'];
+    const analysis = await this.enrich((opts) => {
+      tokens = opts.tokens;
+      return analyzeSimulation({ network: this.network, envelopeXdr, simulation }, opts);
+    });
+    const findings = evaluateRisks(analysis, {
+      ...risk,
+      currentLedger: risk.currentLedger ?? latest?.sequence,
+      tokens: { ...(tokens ?? {}), ...(risk.tokens ?? {}) },
+    });
+    return { ...analysis, findings, verdict: verdict(findings) };
   }
 
   /**

@@ -21,7 +21,7 @@ export interface Expected {
 }
 
 export function expectedFor(a: TransactionAnalysis): Expected {
-  if (a.outcome.kind === 'success') return { cause: null };
+  if (a.outcome.kind !== 'failure') return { cause: null };
   const c = a.outcome.cause;
   const e: Expected = { cause: c.code, operationIndex: c.operationIndex };
   if (c.contractError) e.contractErrorCode = c.contractError.code;
@@ -44,7 +44,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const a = analyzeTransaction(tx);
     expected[`${tx.network}:${tx.hash}`] = expectedFor(a);
     if ((a.outcome.kind === 'failure') !== (tx.status === 'FAILED')) statusMismatch++;
-    if (a.outcome.kind === 'success') {
+    if (a.outcome.kind !== 'failure') {
       successes++;
       if (a.effects.length) effectsFound++;
       unrecognized += a.unrecognizedEvents;

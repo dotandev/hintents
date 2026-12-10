@@ -35,3 +35,12 @@ test('simulation analyses validate against the schema', () => {
     assert.ok(validate(a), `${name}: ${ajv.errorsText(validate.errors)}`);
   }
 });
+
+test('a pre-sign analysis with findings validates against the schema', async () => {
+  const { evaluateRisks, verdict } = await import('../src/index.js');
+  const f = JSON.parse(readFileSync(join(import.meta.dirname, 'fixtures', 'simulation-transfer-insufficient.json'), 'utf8'));
+  const a = analyzeSimulation({ network: f.network, envelopeXdr: f.envelopeXdr, simulation: f.simulation });
+  const findings = evaluateRisks(a);
+  const withFindings = { ...a, findings, verdict: verdict(findings) };
+  assert.ok(validate(withFindings), ajv.errorsText(validate.errors));
+});
