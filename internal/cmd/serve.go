@@ -37,8 +37,8 @@ var (
 var serveCmd = &cobra.Command{
 	Use:     "serve",
 	GroupID: "utility",
-	Short:   "Run the Erst engine API: replay confirmed transactions over HTTP",
-	Long: `Run the Erst engine API, the deep path of the Erst SDK.
+	Short:   "Run the Erstt engine API: replay confirmed transactions over HTTP",
+	Long: `Run the Erstt engine API, the deep path of the Erstt SDK.
 
 It replays a confirmed transaction in erst-sim exactly as 'erst debug' does
 and returns the result as JSON: the replay outcome, diagnostic events, budget,
@@ -111,7 +111,7 @@ func runServe(cmd *cobra.Command, _ []string) error {
 	defer stop()
 	errc := make(chan error, 1)
 	go func() { errc <- srv.ListenAndServe() }()
-	fmt.Fprintf(cmd.ErrOrStderr(), "Erst engine API listening on %s (networks: %s)\n", addr, serveNetworks)
+	fmt.Fprintf(cmd.ErrOrStderr(), "Erstt engine API listening on %s (networks: %s)\n", addr, serveNetworks)
 
 	select {
 	case err := <-errc:

@@ -3,7 +3,7 @@ title: "Time travel and snapshots"
 description: "Replay a transaction at a different ledger time, save replays for offline use, and step through a trace."
 ---
 
-Contracts that read `env.ledger().timestamp()` behave differently depending on when they run: lock expiries, vesting schedules, rate limits. Erst lets you replay a transaction at any time you choose, keep the exact state it ran against, and compare memory between runs.
+Contracts that read `env.ledger().timestamp()` behave differently depending on when they run: lock expiries, vesting schedules, rate limits. Erstt lets you replay a transaction at any time you choose, keep the exact state it ran against, and compare memory between runs.
 
 ## Replay at a different time
 
@@ -11,7 +11,7 @@ Contracts that read `env.ledger().timestamp()` behave differently depending on w
 erst debug <tx-hash> --network testnet --timestamp 1767225600
 ```
 
-`--timestamp` replaces the ledger timestamp the host sees with a Unix time in seconds. Ledger state, the envelope and the resource budget are unchanged, so only time-dependent paths are affected. Without it, Erst replays at the close time of the ledger the transaction was in.
+`--timestamp` replaces the ledger timestamp the host sees with a Unix time in seconds. Ledger state, the envelope and the resource budget are unchanged, so only time-dependent paths are affected. Without it, Erstt replays at the close time of the ledger the transaction was in.
 
 `--mock-time` on `erst debug` does the same for a single run.
 

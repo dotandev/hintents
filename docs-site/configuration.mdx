@@ -1,9 +1,9 @@
 ---
 title: "Configuration"
-description: "Where Erst reads its settings from, which keys it understands, and how flags, environment variables and files combine."
+description: "Where Erstt reads its settings from, which keys it understands, and how flags, environment variables and files combine."
 ---
 
-Erst works without any configuration. Use a config file or environment variables when you want a different RPC endpoint, an RPC token, or different limits.
+Erstt works without any configuration. Use a config file or environment variables when you want a different RPC endpoint, an RPC token, or different limits.
 
 ## Precedence
 
@@ -16,7 +16,7 @@ From highest to lowest:
 
 ## Config file locations
 
-Erst looks for a TOML file in these places and reads **only the first one it finds**. Files are not merged.
+Erstt looks for a TOML file in these places and reads **only the first one it finds**. Files are not merged.
 
 | Order | Path | Use it for |
 | --- | --- | --- |
@@ -69,7 +69,7 @@ The parser reads one `key = value` per line. Comments start with `#`. Sections s
 | `crash_reporting` | boolean | `false` | Opt-in crash reports. Requires `crash_endpoint` or `crash_sentry_dsn`. |
 | `crash_endpoint` | URL | none | HTTPS endpoint that receives crash reports. |
 | `crash_sentry_dsn` | URL | none | Sentry DSN for crash reports. Must use `https`. |
-| `simulator_path` | absolute path | none | Path to the `erst-sim` binary. See [how Erst finds the simulator](#how-erst-finds-the-simulator). |
+| `simulator_path` | absolute path | none | Path to the `erst-sim` binary. See [how Erstt finds the simulator](#how-erst-finds-the-simulator). |
 
 <Note>
   The command flags name the main network `mainnet`, while the config file calls it `public`. `erst debug` and `erst explain` take their network from `--network`, or probe for it when the flag is omitted, rather than from the `network` key.
@@ -98,7 +98,7 @@ These override the matching config keys:
 
 The full list, including signing, simulator and display variables, is in [Environment variables](/reference/environment-variables).
 
-## How Erst finds the simulator
+## How Erstt finds the simulator
 
 `erst` looks for `erst-sim` in this order and uses the first executable it finds:
 
@@ -112,7 +112,7 @@ The full list, including signing, simulator and display variables, is in [Enviro
 
 ## Custom networks and RPC providers
 
-Point Erst at any Soroban RPC endpoint with `--rpc-url` on a single command, or with `rpc_url` and `rpc_urls` for every command. Keep tokens out of shell history and files by exporting `ERST_RPC_TOKEN`.
+Point Erstt at any Soroban RPC endpoint with `--rpc-url` on a single command, or with `rpc_url` and `rpc_urls` for every command. Keep tokens out of shell history and files by exporting `ERST_RPC_TOKEN`.
 
 ```bash
 export ERST_RPC_TOKEN=...
@@ -123,4 +123,4 @@ erst debug <tx-hash> --network testnet --rpc-url https://my-rpc.example.com
 
 ## Crash reporting
 
-Crash reporting is off unless you turn it on. When enabled, a fatal error sends the error message, stack trace, OS, architecture and Erst version to the endpoint you configured. Transaction data is not included.
+Crash reporting is off unless you turn it on. When enabled, a fatal error sends the error message, stack trace, OS, architecture and Erstt version to the endpoint you configured. Transaction data is not included.

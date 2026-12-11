@@ -59,7 +59,7 @@ export function WatchRow({ item, editable }: { item: WatchItem; editable: boolea
   useEffect(() => setLabel(item.label), [item.label]);
 
   const info = state.status === 'ready' ? state.info : null;
-  // The Erst replay check depends on the network, not the contract, so it is
+  // The Erstt replay check depends on the network, not the contract, so it is
   // left out of per-row status to keep rows comparable.
   const checks = info ? computeHealth(info).filter((c) => c.id !== 'erst') : [];
   const worst = info ? worstState(checks) : null;

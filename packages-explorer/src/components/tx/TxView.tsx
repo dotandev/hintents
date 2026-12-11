@@ -373,7 +373,7 @@ function WhatHappened({ tx }: { tx: TxInfo }) {
         {failed && soroban && !tx.hasDiagnostics && (
           <Notice tone="info" title="No diagnostic events from this RPC">
             The endpoint did not return diagnostic events (public mainnet RPCs usually don&apos;t), so the exact host error
-            and call tree aren&apos;t visible here. Replay the transaction with Erst to see them.
+            and call tree aren&apos;t visible here. Replay the transaction with Erstt to see them.
           </Notice>
         )}
 

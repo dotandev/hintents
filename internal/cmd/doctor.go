@@ -117,7 +117,7 @@ func runDoctor(cmd *cobra.Command, args []string) error {
 	fix, _ := cmd.Flags().GetBool("fix")
 	yes, _ := cmd.Flags().GetBool("yes")
 
-	fmt.Println("Erst Environment Diagnostics")
+	fmt.Println("Erstt Environment Diagnostics")
 	fmt.Println("=============================")
 	fmt.Println()
 

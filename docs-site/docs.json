@@ -1,7 +1,7 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
-  "name": "Erst",
+  "name": "Erstt",
   "description": "Your Stellar companion from build to deployment. Debug, test and audit Soroban smart contracts.",
   "colors": {
     "primary": "#65a30d",

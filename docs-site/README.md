@@ -1,6 +1,6 @@
-# Erst documentation site
+# Erstt documentation site
 
-Source for the Erst docs. `docs.json` holds the site configuration and
+Source for the Erstt docs. `docs.json` holds the site configuration and
 navigation; each page is an `.mdx` file.
 
 The site is rendered by [`erst-docs/`](../erst-docs), a self-hosted Next.js app

@@ -31,14 +31,14 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   if (!found) return {};
   const { frontmatter } = await compilePage(found.slug);
   return {
-    title: found.slug === 'index' ? { absolute: `${frontmatter.title} · Erst docs` } : frontmatter.title,
+    title: found.slug === 'index' ? { absolute: `${frontmatter.title} · Erstt docs` } : frontmatter.title,
     description: frontmatter.description,
     alternates: { canonical: found.page.href },
     openGraph: {
-      title: `${frontmatter.title} · Erst docs`,
+      title: `${frontmatter.title} · Erstt docs`,
       description: frontmatter.description,
       url: found.page.href,
-      siteName: 'Erst docs',
+      siteName: 'Erstt docs',
       type: 'article',
     },
   };

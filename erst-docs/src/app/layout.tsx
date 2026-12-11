@@ -26,7 +26,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: 'Erst docs', template: '%s · Erst docs' },
+  title: { default: 'Erstt docs', template: '%s · Erstt docs' },
   description: siteDescription(),
 };
 
@@ -57,7 +57,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
           <footer className={styles.siteFooter}>
             <div className={styles.siteFooterInner}>
-              <span>Erst is open source under the Apache 2.0 license.</span>
+              <span>Erstt is open source under the Apache 2.0 license.</span>
               <span>
                 <a href={GITHUB_URL}>GitHub</a> · <a href="https://erstt.xyz">erstt.xyz</a>
               </span>

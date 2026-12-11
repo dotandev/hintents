@@ -1,6 +1,6 @@
 # Architecture Decision Records (ADRs)
 
-This directory contains Architecture Decision Records (ADRs) for the Erst project. ADRs capture important architectural decisions and their rationale.
+This directory contains Architecture Decision Records (ADRs) for the Erstt project. ADRs capture important architectural decisions and their rationale.
 
 ## ADR Format
 

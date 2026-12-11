@@ -1,20 +1,20 @@
-# Erst SDK and Erst Guard: product and engineering spec
+# Erstt SDK and Erstt Guard: product and engineering spec
 
-Status: draft for review. Owner: Erst maintainers. Last updated: 2026-12-10.
+Status: draft for review. Owner: Erstt maintainers. Last updated: 2026-12-10.
 
 ## 1. The bet
 
-Erst already knows why a Soroban transaction failed: it replays it against
+Erstt already knows why a Soroban transaction failed: it replays it against
 the real ledger state in the real host and maps the failure to a cause. Today
 only developers see that. This spec takes the same engine to the people who
 sign transactions, through the wallets and apps they already use.
 
 The product has two layers:
 
-- **Erst SDK**: libraries that let any wallet, dapp, payment app or AI agent
+- **Erstt SDK**: libraries that let any wallet, dapp, payment app or AI agent
   check a transaction before it is signed, explain any transaction after it
   lands, and fix the common failures automatically.
-- **Erst Guard**: a consumer app (mobile and web) built on the SDK. It is the
+- **Erstt Guard**: a consumer app (mobile and web) built on the SDK. It is the
   reference integration, the demo for SCF, and a useful product on its own:
   a safety check and explainer for every Stellar transaction you touch.
 
@@ -41,7 +41,7 @@ specs, builds can be attested with SEP-55).
 ## 3. Use cases
 
 Each use case states what the user sees, how the SDK produces it, and how we
-measure it. They are ordered by how directly they reuse what Erst has now.
+measure it. They are ordered by how directly they reuse what Erstt has now.
 
 ### 3.1 Explain a failure, in the user's language
 
@@ -64,7 +64,7 @@ The user sees, before signing: "This swap will fail: the pool price moved past
 your 1% slippage limit. Refresh the quote."
 
 How: simulate the exact envelope against current state (Soroban RPC
-`simulateTransaction` for the fast path, the Erst engine for depth), and run
+`simulateTransaction` for the fast path, the Erstt engine for depth), and run
 the same classifier on a simulated failure. Classic operations are checked
 against the account's current entries (balance, reserve, trustline, limits,
 flags, sequence).
@@ -175,7 +175,7 @@ limit of 100 USDC would be exceeded by 25 USDC").
 AI agents increasingly hold keys. An agent framework calls the SDK with a
 policy ("at most 50 USDC per day, only to these contracts, never approve")
 and the simulated analysis. The SDK returns allow or deny with reasons. This
-extends `erst mcp`, which already exposes Erst to agents, from debugging to
+extends `erst mcp`, which already exposes Erstt to agents, from debugging to
 spending control.
 
 ### 3.10 Support and operations for integrators
@@ -191,15 +191,15 @@ collected; see section 7.
 - `@erstt/core`: analysis, decoding and explanation. Pure TypeScript, no
   network, runs in browsers, React Native, Node and workers.
 - `@erstt/client`: the network layer (Soroban RPC, Horizon where needed, the
-  Erst engine API) with retries, caching and timeouts.
+  Erstt engine API) with retries, caching and timeouts.
 - `@erstt/react` and `@erstt/react-native`: hooks (`useTransactionPreview`,
   `useExplainFailure`, `useArchivalWatch`) and accessible components (signing
   sheet, failure card, activity row). Themeable; text is localized.
 - **Wallet adapter**: wraps Stellar Wallets Kit's `signTransaction` so every
   supported wallet gets a pre-sign check with one line of setup.
-- **Erst engine API**: the hosted replay and simulation service, self-hostable
+- **Erstt engine API**: the hosted replay and simulation service, self-hostable
   as one Docker image (the playground API's deployment model).
-- **Erst Guard app**: web first (fast to ship, shareable links), then a React
+- **Erstt Guard app**: web first (fast to ship, shareable links), then a React
   Native app with share-sheet entry ("Explain this transaction") and push
   notifications for archival and failure alerts.
 - **Go and Rust**: the CLI stays the developer tool; its replay and decoding
@@ -215,17 +215,17 @@ app or wallet
      -> @erstt/core     analyze, classify, explain, rules (local, sync)
      -> @erstt/client   fetch state, simulate, replay (network, async)
           -> Soroban RPC          fast path: simulateTransaction, getLedgerEntries
-          -> Erst engine API      deep path: full replay in erst-sim, source mapping
+          -> Erstt engine API      deep path: full replay in erst-sim, source mapping
                -> Go service (CLI internals) + erst-sim (soroban-env-host 30)
 ```
 
 Two paths, by design:
 
 - **Fast path** (pre-sign, under 800 ms p95): RPC simulation plus local
-  analysis. Works without the Erst API at all, so integrators can adopt the
+  analysis. Works without the Erstt API at all, so integrators can adopt the
   SDK with zero new infrastructure.
 - **Deep path** (failure explanation, risk analysis that needs a full trace):
-  the Erst engine replays in the real host with diagnostics on, returns the
+  the Erstt engine replays in the real host with diagnostics on, returns the
   call tree, events, budget and, when available, the source location.
 
 ### 5.2 The analysis model
@@ -371,7 +371,7 @@ does not depend on this.
 - **Evaluation**: cause accuracy, effect completeness, rule precision and
   recall, latency. Reported per release; a drop blocks the release.
 - **Differential checks**: simulated effects against actual result-metadata
-  changes; Erst replay against the network result.
+  changes; Erstt replay against the network result.
 - **Property tests** for the balance-diff engine (deltas net to zero per
   asset across all accounts, except mints and burns).
 
@@ -385,7 +385,7 @@ does not depend on this.
 | Cached analysis | under 100 ms p95 |
 | `@erstt/core` bundle | under 60 KB gzipped, tree-shakeable; XDR decoding shared with stellar-sdk |
 
-## 6. Erst Guard (the consumer app)
+## 6. Erstt Guard (the consumer app)
 
 - **Explain anything**: paste, scan or share a transaction hash, a payment
   link or a raw envelope; get the preview or the explanation, with the

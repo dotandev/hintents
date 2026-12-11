@@ -76,7 +76,7 @@ func flamegraphHTML(label string, resp *simulator.SimulationResponse) string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Erst flamegraph: %[1]s</title>
+<title>Erstt flamegraph: %[1]s</title>
 <style>
   body { margin: 0; padding: 24px; font: 14px/1.5 system-ui, sans-serif; background: #fff; color: #18181b; }
   h1 { font-size: 18px; margin: 0 0 4px; }

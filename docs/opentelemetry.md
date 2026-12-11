@@ -1,6 +1,6 @@
 # OpenTelemetry Integration
 
-Erst supports exporting distributed traces to external observability platforms via OpenTelemetry.
+Erstt supports exporting distributed traces to external observability platforms via OpenTelemetry.
 
 ## Quick Start
 

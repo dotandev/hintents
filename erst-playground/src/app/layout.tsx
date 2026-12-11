@@ -18,7 +18,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata = {
-  title: 'Erst Playground — Interactive Soroban Environment',
+  title: 'Erstt Playground — Interactive Soroban Environment',
   description: 'Write, compile, and simulate Stellar Soroban smart contracts directly in the browser.',
 };
 

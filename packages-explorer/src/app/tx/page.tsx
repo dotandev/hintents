@@ -5,7 +5,7 @@ import React from 'react';
 import ContractSearch from '@/components/ContractSearch';
 
 export const metadata = {
-  title: 'Decode a failed transaction · Erst explorer',
+  title: 'Decode a failed transaction · Erstt explorer',
   description: 'Turn a failed Soroban transaction into the contract error name, a plain explanation and a call tree.',
 };
 

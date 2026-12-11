@@ -3,7 +3,7 @@ title: "Quantum-ready audit logs"
 description: "Sign audit logs with Ed25519 and ML-DSA-65 so they stay verifiable after Ed25519 can be forged."
 ---
 
-An audit log is only useful if people can trust it years later. Erst can sign each log with two schemes at once: classical Ed25519 and the post-quantum ML-DSA-65 (FIPS 204, NIST security category 3). Both signatures cover the same trace hash, and verification requires both.
+An audit log is only useful if people can trust it years later. Erstt can sign each log with two schemes at once: classical Ed25519 and the post-quantum ML-DSA-65 (FIPS 204, NIST security category 3). Both signatures cover the same trace hash, and verification requires both.
 
 ## Sign and verify
 
@@ -75,9 +75,9 @@ The implementation uses Cloudflare's CIRCL library (`sign/mldsa/mldsa65`), in `i
 
 A cryptographically relevant quantum computer running Shor's algorithm would break elliptic-curve signatures, including Ed25519. Hash functions such as SHA-256 are weakened but not broken. The near-term risk is to long-lived evidence: a log signed today with Ed25519 alone could be forged once such a machine exists, so its signature would no longer prove anything.
 
-What Erst cannot change:
+What Erstt cannot change:
 
-- **Stellar transactions are Ed25519.** Account signatures on chain are not quantum-resistant; changing that is a Stellar protocol decision. Soroban custom-account contracts can implement their own signature checks, and Erst replays them like any other contract.
+- **Stellar transactions are Ed25519.** Account signatures on chain are not quantum-resistant; changing that is a Stellar protocol decision. Soroban custom-account contracts can implement their own signature checks, and Erstt replays them like any other contract.
 - **Hardware keys are classical.** PKCS#11 and AWS KMS signing stay classical until those providers offer ML-DSA. A hybrid log can pair an HSM-held Ed25519 key with a software ML-DSA key.
 - **Transport.** RPC traffic uses Go's TLS stack, which negotiates the hybrid `X25519MLKEM768` key exchange by default when the server supports it. Whether that happens depends on your RPC provider.
 

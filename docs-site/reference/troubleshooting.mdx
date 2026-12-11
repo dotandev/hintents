@@ -1,6 +1,6 @@
 ---
 title: "Troubleshooting"
-description: "Fixes for the problems people hit most often with Erst v0.1.0."
+description: "Fixes for the problems people hit most often with Erstt v0.1.0."
 ---
 
 Start with `erst doctor`. It checks the simulator, your config files and RPC reachability, and `erst doctor --fix` repairs what it can. Add `ERST_LOG_LEVEL=debug` (or `-v` on `erst debug`) to any command for more detail.
@@ -25,7 +25,7 @@ Start with `erst doctor`. It checks the simulator, your config files and RPC rea
     A known replay gap: the simulator does not yet use the real network ID when checking classic-account signatures. See [Replay limitations](/guides/debug-a-transaction#replay-limitations).
   </Accordion>
   <Accordion title="'contract protocol number is newer than host' or 'ledger protocol version too old for host'">
-    The simulator is linked against protocol 30 and replays under that protocol only. Leave out `--protocol-version`. Contracts built for an older protocol still replay; a newer network protocol needs a newer Erst release.
+    The simulator is linked against protocol 30 and replays under that protocol only. Leave out `--protocol-version`. Contracts built for an older protocol still replay; a newer network protocol needs a newer Erstt release.
   </Accordion>
   <Accordion title="erst debug --wasm asks for --function">
     When a contract has more than one function, name the one to call: `erst debug --wasm ./contract.wasm --function transfer --args ...`. The error lists the functions the contract has. Pass one `--args` per argument, in order.
@@ -34,7 +34,7 @@ Start with `erst doctor`. It checks the simulator, your config files and RPC rea
     The active session is held only by the `erst debug` process that created it. Pass the hash to `erst explain` directly, and keep replays with `erst debug --save-snapshots`.
   </Accordion>
   <Accordion title="My erst.toml settings are ignored">
-    Erst reads the first of `./erst.toml`, `./.erst.toml`, `~/.erst.toml` and `/etc/erst/config.toml` that exists, and ignores the rest. Run `erst` from the directory that holds the file, and check that a `simulator_path` in it is absolute: an invalid value makes the whole file fail validation.
+    Erstt reads the first of `./erst.toml`, `./.erst.toml`, `~/.erst.toml` and `/etc/erst/config.toml` that exists, and ignores the rest. Run `erst` from the directory that holds the file, and check that a `simulator_path` in it is absolute: an invalid value makes the whole file fail validation.
   </Accordion>
   <Accordion title="Garbled colors in logs or CI">
     Set `NO_COLOR=1`, or `--theme none` on `erst debug`. Use `erst trace --print --no-color` for plain trace output.

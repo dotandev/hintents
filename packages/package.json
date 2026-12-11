@@ -1,7 +1,7 @@
 {
   "name": "erst-packages",
   "private": true,
-  "description": "Erst SDK packages: @erstt/core (analysis, local) and @erstt/client (network).",
+  "description": "Erstt SDK packages: @erstt/core (analysis, local) and @erstt/client (network).",
   "workspaces": [
     "core",
     "client",

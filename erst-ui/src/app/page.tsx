@@ -96,11 +96,11 @@ export default function LandingPage() {
       </a>
       <nav className={styles.nav} aria-label="Primary">
         <div className={styles.navContent}>
-          <Link href="/" className={styles.navBrand} aria-label="Erst home">
+          <Link href="/" className={styles.navBrand} aria-label="Erstt home">
             <span className={styles.navLogoIcon}>
               <Logo size={22} />
             </span>
-            <span className={styles.navLogo}>Erst.</span>
+            <span className={styles.navLogo}>Erstt.</span>
           </Link>
           <a
             href="https://github.com/dotandev/hintents/releases/latest"
@@ -222,7 +222,7 @@ export default function LandingPage() {
           <div className={styles.sectionHeader}>
             <RevealHeading>How a replay works.</RevealHeading>
             <p>
-              No black box and no string matching: Erst runs the real Soroban host against the real ledger state, then
+              No black box and no string matching: Erstt runs the real Soroban host against the real ledger state, then
               explains what it saw.
             </p>
           </div>
@@ -290,7 +290,7 @@ export default function LandingPage() {
         <FooterMark />
         <div className={styles.footerContent}>
           <div className={styles.footerBrand}>
-            <span className={styles.footerLogo}>Erst.</span>
+            <span className={styles.footerLogo}>Erstt.</span>
             <span className={styles.footerCopyright}>&copy; 2026 Erst &middot; Apache 2.0</span>
           </div>
           <div className={styles.footerLinks}>

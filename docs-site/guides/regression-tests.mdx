@@ -3,11 +3,11 @@ title: "Regression tests from real transactions"
 description: "Capture a real transaction as a replayable test, and check the simulator against historic failures."
 ---
 
-Erst has two commands for turning real network activity into tests.
+Erstt has two commands for turning real network activity into tests.
 
 | Command | What it produces | Who it is for |
 | --- | --- | --- |
-| `erst generate-test` | Go and Rust test files that replay one transaction | Erst contributors capturing a bug as a fixture |
+| `erst generate-test` | Go and Rust test files that replay one transaction | Erstt contributors capturing a bug as a fixture |
 | `erst regression-test` | A pass/fail run over many historic failed transactions | Anyone checking that the simulator still reproduces network results |
 
 ## Generate a test from a transaction
@@ -16,7 +16,7 @@ Erst has two commands for turning real network activity into tests.
 erst generate-test <tx-hash> --network testnet --lang both --name token_overflow
 ```
 
-Erst fetches the transaction's envelope, result meta and ledger entries and writes:
+Erstt fetches the transaction's envelope, result meta and ledger entries and writes:
 
 | Language | File |
 | --- | --- |
@@ -26,7 +26,7 @@ Erst fetches the transaction's envelope, result meta and ledger entries and writ
 Paths are relative to `--output`, which defaults to the current directory. `--lang` accepts `go`, `rust` or `both`, and `--name` defaults to the transaction hash.
 
 <Note>
-  The generated Go test imports `github.com/dotandev/hintents/internal/simulator`, and the paths match the Erst repository layout. Run `generate-test` from a checkout of the Erst repository; the files will not compile inside your own project. This is the intended way to turn a replay bug you have found into a fixture in a pull request.
+  The generated Go test imports `github.com/dotandev/hintents/internal/simulator`, and the paths match the Erstt repository layout. Run `generate-test` from a checkout of the Erstt repository; the files will not compile inside your own project. This is the intended way to turn a replay bug you have found into a fixture in a pull request.
 </Note>
 
 Then run them like any other test:

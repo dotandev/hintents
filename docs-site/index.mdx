@@ -1,15 +1,15 @@
 ---
 title: "Introduction"
-description: "Erst is your Stellar companion from build to deployment: an open-source debugger and toolchain for Soroban smart contracts."
+description: "Erstt is your Stellar companion from build to deployment: an open-source debugger and toolchain for Soroban smart contracts."
 ---
 
-A failed Soroban transaction gives you an error code such as `Error(Contract, #6)`. Erst gives you the reason. It fetches the transaction and the ledger state it ran against, re-executes it in a local Soroban host with diagnostics turned on, decodes every host call and diagnostic event, maps WASM traps back to your Rust source when debug symbols are available, and suggests a fix for common failures.
+A failed Soroban transaction gives you an error code such as `Error(Contract, #6)`. Erstt gives you the reason. It fetches the transaction and the ledger state it ran against, re-executes it in a local Soroban host with diagnostics turned on, decodes every host call and diagnostic event, maps WASM traps back to your Rust source when debug symbols are available, and suggests a fix for common failures.
 
-Erst is open source under the Apache 2.0 license. The code lives at [github.com/dotandev/hintents](https://github.com/dotandev/hintents).
+Erstt is open source under the Apache 2.0 license. The code lives at [github.com/dotandev/hintents](https://github.com/dotandev/hintents).
 
 ## From build to deployment
 
-Erst is useful at every stage of a contract's life, not only after something breaks.
+Erstt is useful at every stage of a contract's life, not only after something breaks.
 
 <Steps>
   <Step title="Build">
@@ -42,7 +42,7 @@ Erst is useful at every stage of a contract's life, not only after something bre
  diagnostic events, budget, trap  -->  decoder + source map + heuristics  -->  you
 ```
 
-The Stellar host strips trap details from the on-chain result to keep the ledger small. Erst restores them by running the same host locally with diagnostics enabled. The simulator is built on `soroban-env-host` 30 and replays every transaction under ledger protocol 30, the protocol the networks run today. Read [Debug a failed transaction](/guides/debug-a-transaction#replay-limitations) for the cases where a local replay can differ from what happened on the network.
+The Stellar host strips trap details from the on-chain result to keep the ledger small. Erstt restores them by running the same host locally with diagnostics enabled. The simulator is built on `soroban-env-host` 30 and replays every transaction under ledger protocol 30, the protocol the networks run today. Read [Debug a failed transaction](/guides/debug-a-transaction#replay-limitations) for the cases where a local replay can differ from what happened on the network.
 
 ## What ships
 
@@ -59,13 +59,13 @@ The Stellar host strips trap details from the on-chain result to keep the ledger
 
 <CardGroup cols={2}>
   <Card title="Quickstart" icon="rocket" href="/quickstart">
-    Install Erst, check your setup and debug your first transaction.
+    Install Erstt, check your setup and debug your first transaction.
   </Card>
   <Card title="Installation" icon="download" href="/installation">
     Install script, Homebrew, Docker, or build from source.
   </Card>
   <Card title="Connect an AI agent" icon="robot" href="/ai-agents/mcp-server">
-    Let Claude, Cursor or VS Code call Erst through MCP.
+    Let Claude, Cursor or VS Code call Erstt through MCP.
   </Card>
   <Card title="CLI reference" icon="terminal" href="/reference/cli/overview">
     Every command and flag, generated from the CLI.
@@ -74,4 +74,4 @@ The Stellar host strips trap details from the on-chain result to keep the ledger
 
 ## Status
 
-Erst is in active development and v0.1.0 is its first release. The [roadmap](https://github.com/dotandev/hintents/blob/main/ROADMAP.md) lists what is known to be unfinished.
+Erstt is in active development and v0.1.0 is its first release. The [roadmap](https://github.com/dotandev/hintents/blob/main/ROADMAP.md) lists what is known to be unfinished.

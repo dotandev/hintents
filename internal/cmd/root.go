@@ -34,7 +34,7 @@ var (
 var rootCmd = &cobra.Command{
 	Use:   "erst",
 	Short: "Soroban smart contract debugger and transaction analyzer",
-	Long: `Erst is a specialized developer tool for the Stellar network that helps you
+	Long: `Erstt is a specialized developer tool for the Stellar network that helps you
 debug failed Soroban transactions and analyze smart contract execution.
 
 Key features:

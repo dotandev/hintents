@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Erst interactive shell provides a persistent REPL (Read-Eval-Print Loop) environment for testing Soroban smart contracts. Unlike one-off transaction debugging, the shell maintains ledger state across multiple invocations, enabling complex multi-step contract testing scenarios.
+The Erstt interactive shell provides a persistent REPL (Read-Eval-Print Loop) environment for testing Soroban smart contracts. Unlike one-off transaction debugging, the shell maintains ledger state across multiple invocations, enabling complex multi-step contract testing scenarios.
 
 ## Features
 

@@ -1,8 +1,8 @@
-# Erst
+# Erstt
 
 **Glass-box debugging for Stellar smart contracts.**
 
-A failed Soroban transaction gives you an error code. Erst gives you the reason:
+A failed Soroban transaction gives you an error code. Erstt gives you the reason:
 it replays the transaction locally against the real ledger state, decodes every
 host call and diagnostic event, maps WASM traps back to your Rust source, and
 tells you what to fix.
@@ -15,14 +15,14 @@ erst explain 5c0a…90ab --network testnet
 
 ---
 
-## Why Erst
+## Why Erstt
 
-- **Replay, not guesswork.** Erst re-executes the failed transaction in a local
+- **Replay, not guesswork.** Erstt re-executes the failed transaction in a local
   Soroban host built on `soroban-env-host` (protocol 30) and shows you exactly
   where it stopped.
 - **Answers in plain English.** `erst explain` turns `Error(Contract, #6)` into a
   root cause, and the suggestion engine proposes the fix for common failures.
-- **Built for AI agents.** `erst mcp` exposes Erst to Claude, Cursor, VS Code and
+- **Built for AI agents.** `erst mcp` exposes Erstt to Claude, Cursor, VS Code and
   any other Model Context Protocol client, so your agent debugs with real
   replays instead of reading error codes.
 - **Quantum-ready audit trails.** Signed audit logs can carry a hybrid Ed25519 +
@@ -33,7 +33,7 @@ erst explain 5c0a…90ab --network testnet
 
 ## Install
 
-Erst is a Go CLI (`erst`) plus a Rust simulator (`erst-sim`). Every install
+Erstt is a Go CLI (`erst`) plus a Rust simulator (`erst-sim`). Every install
 method below gives you both.
 
 ```bash
@@ -102,13 +102,13 @@ erst debug --wasm ./target/wasm32-unknown-unknown/release/contract.wasm
 
 Run `erst --help` for all commands, or see [docs/CLI.md](docs/CLI.md).
 
-## Use Erst from your AI agent (MCP)
+## Use Erstt from your AI agent (MCP)
 
 ```bash
 claude mcp add erst -- erst mcp
 ```
 
-Then ask: *"Why did transaction 5c0a… fail on testnet?"* Your agent calls Erst's
+Then ask: *"Why did transaction 5c0a… fail on testnet?"* Your agent calls Erstt's
 `explain_transaction` and `debug_transaction` tools and answers from a real
 replay.
 
@@ -165,7 +165,7 @@ For HSM signing (PKCS#11, YubiKey PIV) see
 ```
 
 Stellar's host sanitizes trap details out of the on-chain result to keep the
-ledger small. Erst restores them by running the same host locally with
+ledger small. Erstt restores them by running the same host locally with
 diagnostics enabled. Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and
 [docs/REPLAY_FIDELITY.md](docs/REPLAY_FIDELITY.md) for the details and current
 limits.
@@ -184,7 +184,7 @@ limits.
 
 ## Status
 
-Erst is in active development. [ROADMAP.md](ROADMAP.md) lists everything known
+Erstt is in active development. [ROADMAP.md](ROADMAP.md) lists everything known
 to be unfinished, ordered by impact.
 
 ## Contributing

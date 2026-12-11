@@ -179,14 +179,14 @@ export function DebugPanel({ info }: { info: ContractInfo }) {
   const wasmFile = info.executable.kind === 'wasm' ? `${info.executable.hash.slice(0, 12)}.wasm` : null;
 
   return (
-    <Panel title="Debug with Erst" aside={<span className="text-fg-muted">CLI</span>}>
+    <Panel title="Debug with Erstt" aside={<span className="text-fg-muted">CLI</span>}>
       <div className="flex flex-col gap-4 px-4 py-4">
         <div>
           <label htmlFor={txId} className="block text-sm text-fg mb-1">
             Replay a failed transaction locally
           </label>
           <p className="text-xs text-fg-secondary mb-2">
-            Paste the transaction hash to fill in the command. Erst replays it and maps the failure to the contract call.
+            Paste the transaction hash to fill in the command. Erstt replays it and maps the failure to the contract call.
           </p>
           <input
             id={txId}
@@ -217,8 +217,8 @@ export function DebugPanel({ info }: { info: ContractInfo }) {
         )}
 
         <div>
-          <p className="text-sm text-fg mb-1">Let your coding agent ask Erst</p>
-          <p className="text-xs text-fg-secondary mb-2">Runs Erst as an MCP server on stdio.</p>
+          <p className="text-sm text-fg mb-1">Let your coding agent ask Erstt</p>
+          <p className="text-xs text-fg-secondary mb-2">Runs Erstt as an MCP server on stdio.</p>
           <CommandLine command="erst mcp" label="mcp command" />
         </div>
 

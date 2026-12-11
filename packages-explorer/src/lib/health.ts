@@ -6,7 +6,7 @@ import { SECONDS_PER_LEDGER } from './soroban';
 import { formatScVal } from './format';
 
 /**
- * Highest protocol Erst's local simulator replays today. Raise this when the
+ * Highest protocol Erstt's local simulator replays today. Raise this when the
  * simulator upgrade to a newer soroban-env-host lands, so the health check
  * and the transaction page stop warning about newer protocols.
  */
@@ -148,17 +148,17 @@ export function computeHealth(info: ContractInfo): HealthCheck[] {
     replayTarget > ERST_MAX_PROTOCOL
       ? {
           id: 'erst',
-          label: 'Erst replay',
+          label: 'Erstt replay',
           state: 'warn',
           value: `supports up to ${ERST_MAX_PROTOCOL}`,
-          reason: `Transactions here run under protocol ${replayTarget}. Erst replays them with the protocol ${ERST_MAX_PROTOCOL} host, so results can differ where the protocols differ. Support rises when the simulator upgrade lands.`,
+          reason: `Transactions here run under protocol ${replayTarget}. Erstt replays them with the protocol ${ERST_MAX_PROTOCOL} host, so results can differ where the protocols differ. Support rises when the simulator upgrade lands.`,
         }
       : {
           id: 'erst',
-          label: 'Erst replay',
+          label: 'Erstt replay',
           state: 'ok',
           value: `supports up to ${ERST_MAX_PROTOCOL}`,
-          reason: 'Erst can replay this contract’s transactions locally.',
+          reason: 'Erstt can replay this contract’s transactions locally.',
         },
   );
 

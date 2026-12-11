@@ -89,7 +89,7 @@ export default function DebugPage() {
           <span className={styles.navBrandIcon}>
             <Logo size={22} />
           </span>
-          Erst. <span className={styles.navCrumb}>/ Debugger</span>
+          Erstt. <span className={styles.navCrumb}>/ Debugger</span>
         </Link>
         <div className={styles.navActions}>
           <Link href="/" className={styles.backLink}>

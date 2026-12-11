@@ -1,7 +1,7 @@
 // Copyright 2026 Erst Users
 // SPDX-License-Identifier: Apache-2.0
 
-// The normalized analysis every Erst surface renders from. The JSON Schema in
+// The normalized analysis every Erstt surface renders from. The JSON Schema in
 // schema/analysis.schema.json describes the same shape for other languages.
 
 import type { Finding, Verdict } from './rules.js';
@@ -65,7 +65,7 @@ export interface FailureCause {
   contractError?: ContractErrorInfo;
   hostError?: HostErrorInfo;
   callSite?: CallSite;
-  /** Whether a full replay (Erst engine) could say more than this analysis. */
+  /** Whether a full replay (Erstt engine) could say more than this analysis. */
   deeperAnalysisAvailable: boolean;
 }
 

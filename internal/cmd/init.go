@@ -29,8 +29,8 @@ var (
 var initCmd = &cobra.Command{
 	Use:     "init [directory]",
 	GroupID: "development",
-	Short:   "Scaffold a local Erst debugging workspace",
-	Long: `Create project-local scaffolding for Erst debugging workflows.
+	Short:   "Scaffold a local Erstt debugging workspace",
+	Long: `Create project-local scaffolding for Erstt debugging workflows.
 
 This command generates:
   - erst.toml
@@ -67,7 +67,7 @@ the preferred RPC URL and network passphrase.`,
 			return err
 		}
 
-		_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Initialized Erst project scaffold in %s\n", targetDir) //nolint:errcheck // Terminal output, write failure is non-critical
+		_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Initialized Erstt project scaffold in %s\n", targetDir) //nolint:errcheck // Terminal output, write failure is non-critical
 		printInitSuccessBanner(cmd.OutOrStdout())
 		return nil
 	},
@@ -97,7 +97,7 @@ func runInitWizard(cmd *cobra.Command, opts *initScaffoldOptions) error {
 	reader := bufio.NewReader(cmd.InOrStdin())
 	out := cmd.OutOrStdout()
 
-	_, _ = fmt.Fprintln(out, "Erst init setup wizard")          //nolint:errcheck // Terminal output, write failure is non-critical
+	_, _ = fmt.Fprintln(out, "Erstt init setup wizard")         //nolint:errcheck // Terminal output, write failure is non-critical
 	_, _ = fmt.Fprintln(out, "Press Enter to accept defaults.") //nolint:errcheck // Terminal output, write failure is non-critical
 
 	rpcURL, err := promptWithDefault(reader, out, "Preferred Soroban RPC URL", defaultRPCURLForNetwork(opts.Network, opts.RPCURL))
@@ -263,7 +263,7 @@ func renderProjectErstToml(opts initScaffoldOptions) string {
 	rpcURL := defaultRPCURLForNetwork(network, opts.RPCURL)
 	passphrase := defaultPassphraseForNetwork(network, opts.NetworkPassphrase)
 
-	return fmt.Sprintf(`# Erst project configuration for local debugging workflows
+	return fmt.Sprintf(`# Erstt project configuration for local debugging workflows
 # CLI flags and environment variables override these values.
 
 rpc_url = %s

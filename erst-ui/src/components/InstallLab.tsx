@@ -40,7 +40,7 @@ const METHODS: Method[] = [
     badge: { text: 'Recommended', tone: 'accent' },
     commands: [SCRIPT],
     output: (os) => [
-      { text: `Downloading Erst latest for ${platform(os)}...` },
+      { text: `Downloading Erstt latest for ${platform(os)}...` },
       { text: '# checked against the release SHA256SUMS', tone: 'muted' },
       { text: 'Installed erst and erst-sim to /usr/local/bin', tone: 'ok' },
       { text: 'erst version 0.1.0', tone: 'ok' },
@@ -463,7 +463,7 @@ export default function InstallLab() {
               exit={{ opacity: 0 }}
               transition={{ duration: duration.base, ease: ease.out }}
             >
-              You&apos;re set up. Point it at a failing testnet transaction and see what Erst finds.
+              You&apos;re set up. Point it at a failing testnet transaction and see what Erstt finds.
             </motion.p>
           )}
         </AnimatePresence>

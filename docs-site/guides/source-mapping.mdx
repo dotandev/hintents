@@ -1,9 +1,9 @@
 ---
 title: "Source mapping"
-description: "Build contracts with DWARF debug symbols so Erst can map a WASM trap to a Rust file and line."
+description: "Build contracts with DWARF debug symbols so Erstt can map a WASM trap to a Rust file and line."
 ---
 
-When a contract traps, the host reports a WASM instruction offset. If the WASM carries DWARF debug symbols, Erst's simulator maps that offset back to the Rust file, line and column that produced it.
+When a contract traps, the host reports a WASM instruction offset. If the WASM carries DWARF debug symbols, Erstt's simulator maps that offset back to the Rust file, line and column that produced it.
 
 <Note>
   The simulator builds its source map from contract WASM that the CLI passes in directly, which happens with [`erst debug --wasm`](/guides/local-wasm-replay#standalone-wasm-replay). Replays of on-chain transactions load contract code from the ledger, where it is normally stripped, so they report offsets rather than source lines.
@@ -28,7 +28,7 @@ Then build:
 cargo build --target wasm32-unknown-unknown --release
 ```
 
-Disabling link-time optimization (`lto = false`) and using a single codegen unit keep the mapping more precise. Erst warns when it detects LTO in the project that produced a local WASM file.
+Disabling link-time optimization (`lto = false`) and using a single codegen unit keep the mapping more precise. Erstt warns when it detects LTO in the project that produced a local WASM file.
 
 ## Check the symbols are there
 
@@ -40,4 +40,4 @@ wasm-objdump -h target/wasm32-unknown-unknown/release/my_contract.wasm | grep de
 
 ## Without debug symbols
 
-In local replay, when no symbols are available but the simulator reports the trapping offset, Erst disassembles the surrounding WASM instructions and prints them instead, so you still see where execution stopped.
+In local replay, when no symbols are available but the simulator reports the trapping offset, Erstt disassembles the surrounding WASM instructions and prints them instead, so you still see where execution stopped.

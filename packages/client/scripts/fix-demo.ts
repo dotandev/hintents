@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // End-to-end check of one-tap fixes on testnet: submit a transaction that the
-// network rejects, ask Erst for the fix, sign the fix with the same throwaway
+// network rejects, ask Erstt for the fix, sign the fix with the same throwaway
 // key, submit it, and confirm it lands. Uses Friendbot-funded accounts only.
 //
 // Usage: tsx scripts/fix-demo.ts
@@ -41,7 +41,7 @@ async function scenario(name: string, build: (stale: Account) => Promise<string>
 
   const analysis = analyzeTransaction({ network: 'testnet', envelopeXdr: first.envelopeXdr, resultXdr: first.resultXdr });
   const cause = analysis.outcome.kind === 'failure' ? analysis.outcome.cause : null;
-  console.log(`Erst: ${cause?.title} (${cause?.code})`);
+  console.log(`Erstt: ${cause?.title} (${cause?.code})`);
 
   const fix = await client.fixTransaction(first.envelopeXdr, analysis);
   if (!fix.fixable) throw new Error(`no fix: ${fix.reason}`);

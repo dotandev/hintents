@@ -2,7 +2,7 @@
 
 ## Overview
 
-Erst now supports debugging transactions on private Stellar networks, local development environments, and custom network configurations. This is essential for enterprises running private constellations or developers testing on local networks.
+Erstt now supports debugging transactions on private Stellar networks, local development environments, and custom network configurations. This is essential for enterprises running private constellations or developers testing on local networks.
 
 ## Features
 

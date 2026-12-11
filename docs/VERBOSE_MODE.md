@@ -2,7 +2,7 @@
 
 ## Overview
 
-The `--verbose` flag provides detailed technical information during debug operations for the Erst CLI.
+The `--verbose` flag provides detailed technical information during debug operations for the Erstt CLI.
 
 ## Usage
 

@@ -1,6 +1,6 @@
 # @erstt/react
 
-Drop-in React components for the Erst SDK: the review a wallet shows before
+Drop-in React components for the Erstt SDK: the review a wallet shows before
 signing, failure explanations, and one-tap fixes for Stellar transactions.
 
 ```tsx
@@ -36,5 +36,5 @@ signs directly. If the check cannot run, signing is disabled unless you pass
 
 Theme with the `--erst-*` custom properties in `styles.css` (colours, radius,
 mono font). Light and dark follow `prefers-color-scheme` unless you set them.
-[Erst Guard](https://github.com/dotandev/hintents/tree/main/packages/guard)
+[Erstt Guard](https://github.com/dotandev/hintents/tree/main/packages/guard)
 is built with these components.

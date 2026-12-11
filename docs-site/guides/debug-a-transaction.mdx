@@ -13,13 +13,13 @@ erst debug <tx-hash> --network testnet
 
 <Steps>
   <Step title="Fetch">
-    Erst fetches the transaction envelope and result meta, then resolves the ledger entries in the transaction's footprint from the RPC endpoint.
+    Erstt fetches the transaction envelope and result meta, then resolves the ledger entries in the transaction's footprint from the RPC endpoint.
   </Step>
   <Step title="Replay">
     The envelope and ledger entries go to `erst-sim` as JSON over stdin. The simulator runs the transaction in `soroban-env-host` with diagnostics enabled, at the ledger close time the transaction saw unless you pass `--timestamp`.
   </Step>
   <Step title="Decode">
-    Erst decodes diagnostic events and host calls, traces token flows, reports CPU and memory budget usage, and, when the contract's WASM carries debug symbols, the Rust file and line of the trap.
+    Erstt decodes diagnostic events and host calls, traces token flows, reports CPU and memory budget usage, and, when the contract's WASM carries debug symbols, the Rust file and line of the trap.
   </Step>
   <Step title="Suggest">
     The [suggestion engine](/reference/error-suggestions) matches the failure against known patterns, such as a missing `initialize()` call or a missing signature, and prints potential fixes.
@@ -34,7 +34,7 @@ erst debug <tx-hash> --network testnet
 
 | You want | Use |
 | --- | --- |
-| A public network | `--network testnet`, `mainnet` or `futurenet`. When omitted, Erst probes for the hash and falls back to `mainnet`. |
+| A public network | `--network testnet`, `mainnet` or `futurenet`. When omitted, Erstt probes for the hash and falls back to `mainnet`. |
 | Your own RPC provider | `--rpc-url https://...` (a comma-separated list enables failover) |
 | An RPC token | `--rpc-token`, or better, `ERST_RPC_TOKEN` in the environment |
 | To wait for a transaction that is not on chain yet | `--watch`, with `--watch-timeout` in seconds (default 30) |
@@ -85,7 +85,7 @@ A local replay is close to, but not always identical to, what the network did. T
     The simulator sets the network ID to all zeros instead of the hash of the network passphrase. Anything that checks a signature against the network passphrase, which includes `require_auth` for a classic `G...` address, computes a different signing payload and fails. A local `Error(Auth, InvalidAction)` on a transaction that succeeded on chain is usually this gap, not a contract bug.
   </Accordion>
   <Accordion title="Some ledger entries are current, not historical">
-    When the transaction meta does not cover a footprint key, Erst fetches that entry as it is now. Contract code never changes, so that is exact; contract data may have changed since the transaction ran. Soroban RPC also keeps transaction meta for a limited window only, so older transactions may not be replayable at all.
+    When the transaction meta does not cover a footprint key, Erstt fetches that entry as it is now. Contract code never changes, so that is exact; contract data may have changed since the transaction ran. Soroban RPC also keeps transaction meta for a limited window only, so older transactions may not be replayable at all.
   </Accordion>
   <Accordion title="Protocol version is the simulator's own">
     Unless you pass `--protocol-version`, the replay runs under the protocol of the linked `soroban-env-host` (27). The host rejects other versions, so passing an older or newer one fails rather than approximating.
