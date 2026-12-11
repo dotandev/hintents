@@ -140,6 +140,8 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version: "1.26.x"
+          # Patch releases fix standard-library vulnerabilities; never scan a stale cached Go.
+          check-latest: true
           cache: true
 
       - name: Run govulncheck
