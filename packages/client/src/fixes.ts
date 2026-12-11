@@ -5,7 +5,7 @@
 // transaction(s), unsigned, and check them by simulation before offering
 // them. The SDK never signs; the wallet shows each step and the user signs.
 
-import type { CauseCode, TransactionAnalysis } from '@erst/core';
+import type { CauseCode, TransactionAnalysis } from '@erstt/core';
 import { Account, Asset, FeeBumpTransaction, Networks, Operation, TransactionBuilder, rpc, xdr, type Transaction } from '@stellar/stellar-sdk';
 
 export interface FixStep {

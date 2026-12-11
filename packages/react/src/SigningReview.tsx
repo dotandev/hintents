@@ -1,8 +1,8 @@
 // Copyright 2026 Erst Users
 // SPDX-License-Identifier: Apache-2.0
 
-import type { ErstClient } from '@erst/client';
-import type { RuleContext, TransactionAnalysis, Verdict } from '@erst/core';
+import type { ErstClient } from '@erstt/client';
+import type { RuleContext, TransactionAnalysis, Verdict } from '@erstt/core';
 import { useState } from 'react';
 import { useTransactionCheck } from './hooks.js';
 import { TransactionView } from './TransactionView.js';

@@ -1,12 +1,12 @@
-# @erst/react
+# @erstt/react
 
 Drop-in React components for the Erst SDK: the review a wallet shows before
 signing, failure explanations, and one-tap fixes for Stellar transactions.
 
 ```tsx
-import { ErstClient } from '@erst/client';
-import { SigningReview } from '@erst/react';
-import '@erst/react/styles.css';
+import { ErstClient } from '@erstt/client';
+import { SigningReview } from '@erstt/react';
+import '@erstt/react/styles.css';
 
 const erst = new ErstClient({ network: 'mainnet' });
 

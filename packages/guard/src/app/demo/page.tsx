@@ -3,8 +3,8 @@
 
 'use client';
 
-import { ErstBlockedError, ErstRejectedError, withErstReview, type TransactionSigner } from '@erst/client';
-import { useReviewer } from '@erst/react';
+import { ErstBlockedError, ErstRejectedError, withErstReview, type TransactionSigner } from '@erstt/client';
+import { useReviewer } from '@erstt/react';
 import { Account, Address, Asset, Keypair, Networks, Operation, TransactionBuilder, nativeToScVal, rpc } from '@stellar/stellar-sdk';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';

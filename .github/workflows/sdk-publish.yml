@@ -1,7 +1,7 @@
 # Copyright 2026 Erst Users
 # SPDX-License-Identifier: Apache-2.0
 #
-# Publishes @erst/core, @erst/client and @erst/react to npm with provenance, so each
+# Publishes @erstt/core, @erstt/client and @erstt/react to npm with provenance, so each
 # published version links to the run and commit that built it.
 #
 # Release: bump "version" in packages/core, client and react (and their
@@ -58,19 +58,19 @@ jobs:
           done
           for pair in client:core react:core react:client; do
             pkg=${pair%%:*}; dep=${pair##*:}
-            have=$(node -p "require('./$pkg/package.json').dependencies['@erst/$dep']")
+            have=$(node -p "require('./$pkg/package.json').dependencies['@erstt/$dep']")
             if [ "$have" != "$want" ]; then
-              echo "::error::@erst/$pkg depends on @erst/$dep $have, expected $want"
+              echo "::error::@erstt/$pkg depends on @erstt/$dep $have, expected $want"
               exit 1
             fi
           done
 
       - name: Pack (dry run)
         run: |
-          npm pack -w @erst/core --dry-run
-          npm pack -w @erst/client --dry-run
-          npm run build -w @erst/react
-          npm pack -w @erst/react --dry-run
+          npm pack -w @erstt/core --dry-run
+          npm pack -w @erstt/client --dry-run
+          npm run build -w @erstt/react
+          npm pack -w @erstt/react --dry-run
 
       - name: Publish
         if: startsWith(github.ref, 'refs/tags/sdk-v') || inputs.dry_run == false
@@ -78,6 +78,6 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           # In dependency order: core, then client, then react.
-          npm publish -w @erst/core --provenance --access public
-          npm publish -w @erst/client --provenance --access public
-          npm publish -w @erst/react --provenance --access public
+          npm publish -w @erstt/core --provenance --access public
+          npm publish -w @erstt/client --provenance --access public
+          npm publish -w @erstt/react --provenance --access public

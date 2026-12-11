@@ -7,7 +7,7 @@
 // instance, or any wallet adapter that follows the same shape, without
 // depending on the kit itself.
 
-import type { RuleContext, TransactionAnalysis, Verdict } from '@erst/core';
+import type { RuleContext, TransactionAnalysis, Verdict } from '@erstt/core';
 import type { ErstClient } from './index.js';
 
 export interface SignOptions {
@@ -41,7 +41,7 @@ export interface ErstReviewOptions {
   /**
    * Shows the analysis to the user and resolves true to sign, false to stop.
    * Called for "confirm" and, unless autoApprove is set, for "proceed" and
-   * "block" (so the user sees why it was stopped). @erst/react's useReviewer
+   * "block" (so the user sees why it was stopped). @erstt/react's useReviewer
    * provides one. A "block" verdict stops signing whatever this returns.
    */
   review: (analysis: TransactionAnalysis, xdr: string) => Promise<boolean>;

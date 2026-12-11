@@ -1,8 +1,8 @@
 // Copyright 2026 Erst Users
 // SPDX-License-Identifier: Apache-2.0
 
-import type { ErstClient, FixProposal } from '@erst/client';
-import type { TransactionAnalysis } from '@erst/core';
+import type { ErstClient, FixProposal } from '@erstt/client';
+import type { TransactionAnalysis } from '@erstt/core';
 import { Networks } from '@stellar/stellar-sdk';
 import { useState } from 'react';
 

@@ -4,7 +4,7 @@
 import type { Metadata } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import Link from 'next/link';
-import '@erst/react/styles.css';
+import '@erstt/react/styles.css';
 import './globals.css';
 import styles from './layout.module.css';
 

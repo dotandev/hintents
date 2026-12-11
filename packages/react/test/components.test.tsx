@@ -6,8 +6,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { analyzeSimulation, evaluateRisks, verdict } from '@erst/core';
-import { ErstClient } from '@erst/client';
+import { analyzeSimulation, evaluateRisks, verdict } from '@erstt/core';
+import { ErstClient } from '@erstt/client';
 import { FixPanel, Findings, SigningReview, TransactionView, canApprove, sep7Link } from '../src/index.js';
 
 const fixture = (name: string) => JSON.parse(readFileSync(join(import.meta.dirname, '..', '..', 'core', 'test', 'fixtures', `${name}.json`), 'utf8'));
@@ -75,7 +75,7 @@ test('sep7Link: testnet carries its passphrase, mainnet does not', () => {
 test('ReviewSheet: "confirm" asks for an acknowledgement before signing', async () => {
   const { ReviewSheet } = await import('../src/index.js');
   const { Account, Keypair, Networks, Operation, TransactionBuilder } = await import('@stellar/stellar-sdk');
-  const { analyzeEnvelope } = await import('@erst/core');
+  const { analyzeEnvelope } = await import('@erstt/core');
   const me = Keypair.random().publicKey();
   const xdr = new TransactionBuilder(new Account(me, '0'), { fee: '100', networkPassphrase: Networks.TESTNET })
     .addOperation(Operation.accountMerge({ destination: Keypair.random().publicKey() })).setTimeout(0).build().toXDR();

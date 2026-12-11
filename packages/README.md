@@ -4,16 +4,16 @@ Explain any Stellar transaction, and check one before it is signed.
 
 | Package | What it does |
 | --- | --- |
-| [`@erst/core`](core) | Analysis, local and synchronous: failure causes, asset movements, approvals, authorizations, fees. No network. |
-| [`@erst/client`](client) | The network side: fetches transactions, simulates envelopes and looks up contract error names and token metadata over Soroban RPC. |
-| [`@erst/react`](react) | Drop-in components: the pre-sign review (`SigningReview`), `TransactionView`, `Findings`, `FixPanel`, and hooks. |
+| [`@erstt/core`](core) | Analysis, local and synchronous: failure causes, asset movements, approvals, authorizations, fees. No network. |
+| [`@erstt/client`](client) | The network side: fetches transactions, simulates envelopes and looks up contract error names and token metadata over Soroban RPC. |
+| [`@erstt/react`](react) | Drop-in components: the pre-sign review (`SigningReview`), `TransactionView`, `Findings`, `FixPanel`, and hooks. |
 
 The design is in [docs/ERST_SDK_SPEC.md](../docs/ERST_SDK_SPEC.md). This is phase 1 ("Explain").
 
 ## Quick start
 
 ```ts
-import { ErstClient } from '@erst/client';
+import { ErstClient } from '@erstt/client';
 
 const erst = new ErstClient({ network: 'mainnet' });
 
@@ -64,8 +64,8 @@ Erst does not depend on the kit.
 
 ```tsx
 import { StellarWalletsKit } from '@creit-tech/stellar-wallets-kit/sdk';
-import { ErstClient, withErstReview } from '@erst/client';
-import { useReviewer } from '@erst/react';
+import { ErstClient, withErstReview } from '@erstt/client';
+import { useReviewer } from '@erstt/react';
 
 const erst = new ErstClient({ network: 'mainnet' });
 
@@ -108,7 +108,7 @@ Every result is an `erst.analysis/1` object, described by
 
 ## How good is it
 
-`@erst/core` is measured against a corpus of real mainnet and testnet
+`@erstt/core` is measured against a corpus of real mainnet and testnet
 transactions in `core/test/corpus` (365 today: 310 failures sampled across
 result codes and contracts, 55 token-moving successes). On every change, CI
 checks that:
@@ -128,7 +128,7 @@ cause, causes by frequency, and analysis time per transaction.
 ```sh
 cd packages
 npm install
-npm test          # builds @erst/core, then tests both packages
+npm test          # builds @erstt/core, then tests both packages
 npm run evaluate  # the evaluation report
 
 # Grow the corpus (network access):
@@ -154,9 +154,9 @@ keys or signs anything.
 
 ```sh
 cd packages
-npm run build -w @erst/core && npm run build -w @erst/client
-npm run dev -w @erst/guard        # http://localhost:3005
-npm run build -w @erst/guard      # static site in guard/out
+npm run build -w @erstt/core && npm run build -w @erstt/client
+npm run dev -w @erstt/guard        # http://localhost:3005
+npm run build -w @erstt/guard      # static site in guard/out
 ```
 
 Set `NEXT_PUBLIC_ERST_ENGINE_URL` to an `erst serve` endpoint to add full
@@ -168,9 +168,9 @@ serves `out/`.
 
 ## Publishing to npm
 
-`.github/workflows/sdk-publish.yml` publishes `@erst/core` and `@erst/client`
+`.github/workflows/sdk-publish.yml` publishes `@erstt/core` and `@erstt/client`
 with npm provenance. Bump the versions (and the client's dependency on
-`@erst/core`), merge, and push a tag `sdk-vX.Y.Z`; the workflow refuses a tag
+`@erstt/core`), merge, and push a tag `sdk-vX.Y.Z`; the workflow refuses a tag
 that does not match the package versions. Running it by hand defaults to a
 dry run that only packs. It needs an `NPM_TOKEN` secret for the `erst` npm
 organization.

@@ -1,7 +1,7 @@
 // Copyright 2026 Erst Users
 // SPDX-License-Identifier: Apache-2.0
 
-// Evaluates @erst/core against the corpus and prints the numbers the spec
+// Evaluates @erstt/core against the corpus and prints the numbers the spec
 // tracks per release. With --update, also rewrites expected.json, the golden
 // causes that corpus.test.ts checks.
 //

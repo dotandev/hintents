@@ -1,7 +1,7 @@
 // Copyright 2026 Erst Users
 // SPDX-License-Identifier: Apache-2.0
 
-// Collects real transactions into the evaluation corpus used by @erst/core's
+// Collects real transactions into the evaluation corpus used by @erstt/core's
 // tests. Failures are sampled across result signatures so rare causes are
 // represented, not just the most common bot failures.
 //

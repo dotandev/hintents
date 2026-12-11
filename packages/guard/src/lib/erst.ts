@@ -1,7 +1,7 @@
 // Copyright 2026 Erst Users
 // SPDX-License-Identifier: Apache-2.0
 
-import { ErstClient } from '@erst/client';
+import { ErstClient } from '@erstt/client';
 import { xdr } from '@stellar/stellar-sdk';
 
 export const NETWORKS = ['mainnet', 'testnet'] as const;

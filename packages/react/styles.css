@@ -2,7 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 /*
- * @erst/react styles. Every colour, radius and font is a --erst-* custom
+ * @erstt/react styles. Every colour, radius and font is a --erst-* custom
  * property: set them on .erst-root or any ancestor to theme the components.
  * Light and dark follow prefers-color-scheme unless you set them yourself.
  */

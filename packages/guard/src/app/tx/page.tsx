@@ -3,11 +3,11 @@
 
 'use client';
 
-import type { ExplainResult } from '@erst/client';
+import type { ExplainResult } from '@erstt/client';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
-import { FixPanel, TransactionView } from '@erst/react';
+import { FixPanel, TransactionView } from '@erstt/react';
 import LookupForm from '@/components/LookupForm';
 import Skeleton from '@/components/Skeleton';
 import styles from '@/components/states.module.css';

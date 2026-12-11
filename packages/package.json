@@ -1,7 +1,7 @@
 {
   "name": "erst-packages",
   "private": true,
-  "description": "Erst SDK packages: @erst/core (analysis, local) and @erst/client (network).",
+  "description": "Erst SDK packages: @erstt/core (analysis, local) and @erstt/client (network).",
   "workspaces": [
     "core",
     "client",
@@ -9,10 +9,10 @@
     "guard"
   ],
   "scripts": {
-    "build": "npm run build -w @erst/core && npm run build -w @erst/client && npm run build -w @erst/react && npm run build -w @erst/guard",
-    "typecheck": "npm run build -w @erst/core && npm run build -w @erst/client && npm run build -w @erst/react && npm run typecheck -w @erst/core && npm run typecheck -w @erst/client && npm run typecheck -w @erst/react && npm run typecheck -w @erst/guard",
-    "test": "npm run build -w @erst/core && npm run build -w @erst/client && npm test -w @erst/core && npm test -w @erst/client && npm run build -w @erst/react && npm test -w @erst/react",
-    "evaluate": "npm run evaluate -w @erst/core"
+    "build": "npm run build -w @erstt/core && npm run build -w @erstt/client && npm run build -w @erstt/react && npm run build -w @erstt/guard",
+    "typecheck": "npm run build -w @erstt/core && npm run build -w @erstt/client && npm run build -w @erstt/react && npm run typecheck -w @erstt/core && npm run typecheck -w @erstt/client && npm run typecheck -w @erstt/react && npm run typecheck -w @erstt/guard",
+    "test": "npm run build -w @erstt/core && npm run build -w @erstt/client && npm test -w @erstt/core && npm test -w @erstt/client && npm run build -w @erstt/react && npm test -w @erstt/react",
+    "evaluate": "npm run evaluate -w @erstt/core"
   },
   "engines": {
     "node": ">=20"
