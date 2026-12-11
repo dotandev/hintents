@@ -1,0 +1,77 @@
+# Copyright 2026 Erst Users
+# SPDX-License-Identifier: Apache-2.0
+#
+# Publishes @erst/core and @erst/client to npm with provenance, so each
+# published version links to the run and commit that built it.
+#
+# Release: bump "version" in packages/core and packages/client (and the
+# client's dependency on @erst/core), merge, then push a tag sdk-vX.Y.Z.
+# Needs the repository secret NPM_TOKEN (an npm automation token for the
+# "erst" organization).
+
+name: SDK publish
+
+on:
+  push:
+    tags: ['sdk-v*']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Build and pack without publishing'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    name: Test and publish
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+          cache: npm
+          cache-dependency-path: packages/package-lock.json
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+
+      - name: Check the tag matches the package versions
+        if: startsWith(github.ref, 'refs/tags/sdk-v')
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          want="${TAG#sdk-v}"
+          for p in core client; do
+            have=$(node -p "require('./$p/package.json').version")
+            if [ "$have" != "$want" ]; then
+              echo "::error::packages/$p is $have, tag is $want"
+              exit 1
+            fi
+          done
+          dep=$(node -p "require('./client/package.json').dependencies['@erst/core']")
+          if [ "$dep" != "$want" ]; then
+            echo "::error::@erst/client depends on @erst/core $dep, expected $want"
+            exit 1
+          fi
+
+      - name: Pack (dry run)
+        run: |
+          npm pack -w @erst/core --dry-run
+          npm pack -w @erst/client --dry-run
+
+      - name: Publish
+        if: startsWith(github.ref, 'refs/tags/sdk-v') || inputs.dry_run == false
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          # Core first: the client depends on it.
+          npm publish -w @erst/core --provenance --access public
+          npm publish -w @erst/client --provenance --access public

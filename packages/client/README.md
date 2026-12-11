@@ -1,0 +1,23 @@
+# @erst/client
+
+The network side of the Erst SDK: fetch, simulate, explain and fix Stellar
+transactions over Soroban RPC. Works in browsers and Node.
+
+```ts
+import { ErstClient } from '@erst/client';
+
+const erst = new ErstClient({ network: 'mainnet' });
+
+const { analysis } = await erst.explainTransaction(hash);        // why it failed, what it did
+const check = await erst.checkTransaction(unsignedXdr, { account }); // before signing
+check.verdict;   // 'block' | 'confirm' | 'proceed'
+check.findings;  // risk findings with evidence
+
+const fix = await erst.fixTransaction(failedXdr, analysis);       // one-tap fix, unsigned
+```
+
+Contract errors are named from each contract's own spec, and token symbols
+come from SEP-41 metadata. The SDK never signs and never holds keys.
+
+Built on [`@erst/core`](https://www.npmjs.com/package/@erst/core).
+Documentation: [docs.erstt.xyz](https://docs.erstt.xyz).
