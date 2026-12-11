@@ -135,6 +135,7 @@ function classifyOpResult(v: Json, index: number, ctx: ClassifyContext): Draft |
   if (suffix('underfunded')) return { ...base, code: 'insufficient_balance', params: { asset: assets.sending } };
   if (opType === 'create_account' && resCode === 'low_reserve') return { ...base, code: 'starting_balance_too_low', params: {} };
   if (opType === 'create_claimable_balance' && resCode === 'no_trust') return { ...base, code: 'no_trustline', params: { role: 'sending', asset: assets.sending } };
+  if (resCode === 'buy_no_trust') return { ...base, code: 'no_trustline', params: { role: 'buying', asset: assets.receiving } };
   if (resCode === 'src_no_trust' || resCode === 'sell_no_trust') return { ...base, code: 'no_trustline', params: { role: 'sending', asset: assets.sending } };
   if (suffix('no_trust')) return { ...base, code: 'no_trustline', params: { role: 'receiving', asset: assets.receiving } };
   if (suffix('line_full')) return { ...base, code: 'trustline_limit', params: { asset: assets.receiving } };
@@ -256,7 +257,8 @@ function draftFromHostError(type: string, code: Json, message: string | null, ca
       return {
         ...base,
         code: sac.cause,
-        params: { asset: assetCode ?? 'the asset', role: '' },
+        // Without a known code, phrase around it: "enough of this token", "added this token".
+        params: { asset: assetCode ?? (sac.cause === 'insufficient_balance' ? 'of this token' : 'this token'), role: '' },
         developer: `Stellar Asset Contract ${shortAddress(contract)}${callSite?.function ? `.${callSite.function}` : ''} returned Error(Contract, #${code}) - ${message}${chain}`,
       };
     }
@@ -283,6 +285,9 @@ function draftFromHostError(type: string, code: Json, message: string | null, ca
     case 'budget':
       return { ...base, code: 'resource_limit_exceeded', params: { resource: 'CPU or memory' }, developer: `${where}: host budget exceeded (${String(code)})${message ? ` - ${message}` : ''}` };
     case 'auth':
+      if (message && /expired/.test(message)) {
+        return { ...base, code: 'auth_expired', params: {}, developer: `${where}: authorization expired (${String(code)}) - ${message}${chain}` };
+      }
       if (message && /nonce already exists/.test(message)) {
         return { ...base, code: 'auth_already_used', params: {}, developer: `${where}: authorization nonce already used (${String(code)}) - ${message}${chain}` };
       }
@@ -292,6 +297,12 @@ function draftFromHostError(type: string, code: Json, message: string | null, ca
         return { ...base, code: 'footprint_mismatch', params: {}, developer: `${where}: ${message}${chain}` };
       }
       return { ...base, code: 'storage_error', params: {}, developer: `${where}: storage error (${String(code)})${message ? ` - ${message}` : ''}` };
+    case 'crypto':
+      // Failed signature checks (ed25519, secp256r1 in custom accounts) are authorization problems.
+      if (message && /verification|signature/i.test(message)) {
+        return { ...base, code: 'auth_bad_signature', params: {}, developer: `${where}: ${message}${chain}` };
+      }
+      return { ...base, code: 'host_error', params: { detail }, developer: `${where}: Error(${type}, ${String(code)})${message ? ` - ${message}` : ''}`, deeper: true };
     case 'wasm_vm':
       return { ...base, code: 'contract_trap', params: { contract: contractLabel, detail: trapDetail(message, code) }, developer: `${where}: ${message ?? `WASM trap (${String(code)})`}`, deeper: true };
     default:

@@ -130,6 +130,18 @@ export const CAUSES = define({
     message: 'This signed authorization was already used by an earlier transaction, so it cannot be used again.',
     action: 'Sign a fresh request and submit it once.',
   },
+  auth_expired: {
+    category: 'auth',
+    title: 'Authorization expired',
+    message: 'The signed authorization was only valid until a certain ledger, and the transaction landed after that.',
+    action: 'Sign the request again and submit it promptly.',
+  },
+  auth_bad_signature: {
+    category: 'auth',
+    title: 'Signature did not verify',
+    message: 'A signature in the authorization does not match the request: it was made by a different key, for a different network, or before the request changed.',
+    action: 'Sign the request again with the right account, on the right network.',
+  },
   allowance_too_low: {
     category: 'auth',
     title: 'Spending allowance too low',
