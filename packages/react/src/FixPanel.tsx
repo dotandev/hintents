@@ -47,7 +47,7 @@ export function FixPanel({ client, envelopeXdr, analysis, onSign }: FixPanelProp
         <div className="erst-row erst-spread">
           <div>
             <h3 className="erst-fix-title">Fix it</h3>
-            <p className="erst-muted">Erst can build a corrected transaction for you to sign, when one exists.</p>
+            <p className="erst-muted">Erstt can build a corrected transaction for you to sign, when one exists.</p>
           </div>
           <button type="button" className="erst-primary" onClick={run}>
             Find a fix

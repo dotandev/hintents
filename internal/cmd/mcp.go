@@ -62,7 +62,7 @@ from tool arguments.`,
 		}
 
 		server := mcp.NewServer(
-			mcp.Info{Name: "erst", Title: "Erst - Soroban debugger", Version: version.Version},
+			mcp.Info{Name: "erst", Title: "Erstt - Soroban debugger", Version: version.Version},
 			mcp.Instructions,
 			&mcp.ExecRunner{Binary: bin, Timeout: mcpTimeoutFlag},
 			mcp.DefaultTools(),

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://erstt.xyz/schema/analysis-1.json",
-  "title": "Erst transaction analysis (erst.analysis/1)",
-  "description": "What a Stellar transaction did or would do, and why it failed. Produced by @erstt/core and the Erst engine API. Integer amounts are decimal strings.",
+  "title": "Erstt transaction analysis (erst.analysis/1)",
+  "description": "What a Stellar transaction did or would do, and why it failed. Produced by @erstt/core and the Erstt engine API. Integer amounts are decimal strings.",
   "type": "object",
   "required": [
     "schema",

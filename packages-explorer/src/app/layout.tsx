@@ -20,7 +20,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata = {
-  title: 'Erst explorer: decode Soroban failures',
+  title: 'Erstt explorer: decode Soroban failures',
   description:
     'Decode failed Soroban transactions, check contract health and archive dates, and diff contract versions for breaking changes, straight from Soroban RPC.',
 };

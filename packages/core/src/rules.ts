@@ -411,7 +411,7 @@ export const RULES: Rule[] = [
       return [{
         rule: this.id, severity: 'info', blocking: false,
         title: `${a.unrecognizedEvents} event${a.unrecognizedEvents > 1 ? 's' : ''} could not be described`,
-        detail: 'The contract emitted events Erst does not recognize. Token movements above are complete; these are other effects.',
+        detail: 'The contract emitted events Erstt does not recognize. Token movements above are complete; these are other effects.',
         evidence: [],
       }];
     },

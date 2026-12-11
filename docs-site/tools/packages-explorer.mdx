@@ -11,7 +11,7 @@ Paste a contract ID (`C...`) and pick the network. The contract page shows:
 
 - **Functions, types, errors and events** from the contract's spec, with the doc comments the author wrote.
 - **Storage**: the instance storage entries the contract holds.
-- **Health**: when the instance and code entries archive, which protocol and SDK the contract was built with, whether it can be upgraded and by whom, and whether Erst can replay its transactions.
+- **Health**: when the instance and code entries archive, which protocol and SDK the contract was built with, whether it can be upgraded and by whom, and whether Erstt can replay its transactions.
 - **Source**: whether the WASM has a verified build. See [Verified builds](#verified-builds).
 
 ## Decode a failed transaction
@@ -40,6 +40,6 @@ erst registry init                                   # create erst.json in this 
 erst registry install @openzeppelin/token@v1.0.0     # fetch a package's contract.wasm
 ```
 
-By default `registry install` fetches from GitHub. Set `ERST_REGISTRY_URL` to use another registry; Erst then downloads `<url>/<org>/<repo>/<version>/contract.wasm`. See the [`erst registry` reference](/reference/cli/registry) for flags.
+By default `registry install` fetches from GitHub. Set `ERST_REGISTRY_URL` to use another registry; Erstt then downloads `<url>/<org>/<repo>/<version>/contract.wasm`. See the [`erst registry` reference](/reference/cli/registry) for flags.
 
 `erst search` finds contracts by symbol, creator or contract ID; see its [reference](/reference/cli/search).

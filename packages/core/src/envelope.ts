@@ -147,7 +147,7 @@ export function summarizeOperations(p: ParsedEnvelope, tokens: TokenDirectory = 
   });
 }
 
-/** Plain words for SEP-41 calls on a token Erst can name: "Send 50 XLM to GBW3…OBIT". */
+/** Plain words for SEP-41 calls on a token Erstt can name: "Send 50 XLM to GBW3…OBIT". */
 function tokenCall(contractId: string, fn: string, args: Json[], tokens: TokenDirectory): string | null {
   const known = tokens[contractId];
   const code = known?.code ?? NATIVE_SAC[contractId];

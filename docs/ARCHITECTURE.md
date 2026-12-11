@@ -1,8 +1,8 @@
-# Erst Technical Architecture
+# Erstt Technical Architecture
 
 ## Overview
 
-**Erst** is a Soroban debugging and error decoding tool for the Stellar network. It bridges the gap between opaque XDR error codes and developer-friendly transaction analysis through transaction replay and local simulation.
+**Erstt** is a Soroban debugging and error decoding tool for the Stellar network. It bridges the gap between opaque XDR error codes and developer-friendly transaction analysis through transaction replay and local simulation.
 
 The architecture consists of three core components:
 1. **Go CLI** (`erst`): Command-line interface for user interaction
@@ -481,7 +481,7 @@ graph TD
 -  Broad ecosystem support and documentation
 -  Well-established for common queries
 
-**Use Cases in Erst:**
+**Use Cases in Erstt:**
 - Fetching transaction details and envelopes
 - Querying account information
 - Accessing transaction history
@@ -516,7 +516,7 @@ Phase 3: Future — JSON-RPC as primary data source
 
 ### Ledger State Snapshot
 
-When debugging a transaction, Erst must capture the exact ledger state at the point of execution:
+When debugging a transaction, Erstt must capture the exact ledger state at the point of execution:
 
 ```mermaid
 graph TB
@@ -558,7 +558,7 @@ graph TB
 
 #### 7.2.1 Snapshot Memory Management (Copy-on-Write)
 
-When running multiple simulations in a sequence (e.g., across a `--window`), Erst utilizes a **Copy-on-Write (CoW)** strategy to manage ledger state memory efficiently.
+When running multiple simulations in a sequence (e.g., across a `--window`), Erstt utilizes a **Copy-on-Write (CoW)** strategy to manage ledger state memory efficiently.
 
 - **Shared Base State**: The initial ledger load is stored in an `Arc<HashMap>` (Atomic Reference Count). `Arc::clone` is O(1) and allows multiple snapshots to share the same underlying memory.
 - **Delta Overlay**: Each individual simulation run maintains a private `delta` map. Only entries that are inserted, modified, or deleted during that specific run are stored here.
@@ -568,7 +568,7 @@ When running multiple simulations in a sequence (e.g., across a `--window`), Ers
 
 #### 7.2.2 State-Diffing
 
-Erst implements **Byte-wise State-Diffing** to provide precise visibility into how a transaction affects the ledger state at different points in time.
+Erstt implements **Byte-wise State-Diffing** to provide precise visibility into how a transaction affects the ledger state at different points in time.
 
 - **Mechanism**: The diff engine iterates over the merged (Base + Delta) views of two snapshots.
 - **Integrity**: Comparison is performed on the raw XDR bytes of each `LedgerEntry`, ensuring that even metadata changes (like TTL or sequence numbers) are captured accurately.
@@ -580,7 +580,7 @@ Erst implements **Byte-wise State-Diffing** to provide precise visibility into h
 
 ### Diagnostic Events Flow
 
-The Soroban Host emits structured diagnostic events during execution. Erst correlates these with transaction failures:
+The Soroban Host emits structured diagnostic events during execution. Erstt correlates these with transaction failures:
 
 ```mermaid
 graph LR
@@ -641,7 +641,7 @@ graph LR
 sequenceDiagram
     participant User
     participant Horizon as Horizon API
-    participant CLI as Erst CLI
+    participant CLI as Erstt CLI
     participant Sim as Rust Simulator
     
     User->>CLI: erst debug abc123def
@@ -674,7 +674,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant User
-    participant CLI as Erst CLI
+    participant CLI as Erstt CLI
     participant Sim as Rust Simulator
     
     User->>CLI: erst debug failed_tx_hash
@@ -702,16 +702,16 @@ sequenceDiagram
 
 ```mermaid
 graph TB
-    Erst["Erst Core"]
+    Erstt["Erstt Core"]
     
-    Erst -->|Horizon Client| HorizonAPI["Stellar Horizon API"]
-    Erst -->|spf13/cobra| CLI["Command Framework"]
-    Erst -->|zap| Logger["Logging System"]
-    Erst -->|serde_json| JSONSerde["JSON Serialization"]
-    Erst -->|soroban-env-host| Soroban["Soroban Host VM"]
-    Erst -->|base64| Encoding["XDR Encoding"]
+    Erstt -->|Horizon Client| HorizonAPI["Stellar Horizon API"]
+    Erstt -->|spf13/cobra| CLI["Command Framework"]
+    Erstt -->|zap| Logger["Logging System"]
+    Erstt -->|serde_json| JSONSerde["JSON Serialization"]
+    Erstt -->|soroban-env-host| Soroban["Soroban Host VM"]
+    Erstt -->|base64| Encoding["XDR Encoding"]
     
-    style Erst fill:#4A90E2
+    style Erstt fill:#4A90E2
     style HorizonAPI fill:#E74C3C
     style Soroban fill:#F39C12
 ```
@@ -873,7 +873,7 @@ All scripts compute the repository root from their own location instead of assum
 For architecture questions or to propose changes, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 # Architecture
 
-Erst follows a split-architecture design to leverage the best tools for each job:
+Erstt follows a split-architecture design to leverage the best tools for each job:
 1.  **Go CLI (`cmd/erst`)**: Provides a user-friendly interface, handles networking (Horizon RPC), and manages the user experience.
 2.  **Rust Simulator (`simulator/`)**: Uses `soroban-env-host` to replay transactions with high fidelity.
 

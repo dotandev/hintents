@@ -36,7 +36,7 @@ var versionCmd = &cobra.Command{
 			output, _ := json.MarshalIndent(info, "", "  ")
 			fmt.Println(string(output))
 		} else {
-			fmt.Printf("Erst Version: %s\n", info.Version)
+			fmt.Printf("Erstt Version: %s\n", info.Version)
 			fmt.Printf("Commit SHA:   %s\n", info.CommitSHA)
 			fmt.Printf("Build Date:   %s\n", info.BuildDate)
 			fmt.Printf("Go Version:   %s\n", info.GoVersion)

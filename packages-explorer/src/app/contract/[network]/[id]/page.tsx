@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: { params: Params }) {
   if (!isNetworkId(network)) return {};
   const short = id.length > 14 ? `${id.slice(0, 6)}…${id.slice(-6)}` : id;
   return {
-    title: `${short} on ${NETWORKS[network].label.toLowerCase()} · Erst explorer`,
+    title: `${short} on ${NETWORKS[network].label.toLowerCase()} · Erstt explorer`,
     description: `Functions, types, error codes, events and storage of Soroban contract ${id} on ${NETWORKS[network].label.toLowerCase()}.`,
   };
 }

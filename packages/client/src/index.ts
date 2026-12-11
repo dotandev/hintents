@@ -1,7 +1,7 @@
 // Copyright 2026 Erst Users
 // SPDX-License-Identifier: Apache-2.0
 
-// @erstt/client: the network side of the Erst SDK. Fetches transactions,
+// @erstt/client: the network side of the Erstt SDK. Fetches transactions,
 // simulates envelopes and looks up contract metadata over Soroban RPC, then
 // hands everything to @erstt/core for analysis.
 
@@ -42,13 +42,13 @@ export interface ErstClientOptions {
   /** Names for known contracts (a protocol catalog). */
   contractNames?: Record<string, string>;
   /**
-   * The Erst engine API (`erst serve`), for full replays of failures the
+   * The Erstt engine API (`erst serve`), for full replays of failures the
    * fast path cannot fully explain. Optional; without it only the fast path runs.
    */
   engineUrl?: string;
 }
 
-/** A full replay from the Erst engine API (`GET /v1/replay/{network}/{hash}`). */
+/** A full replay from the Erstt engine API (`GET /v1/replay/{network}/{hash}`). */
 export interface EngineReplay {
   network: string;
   hash: string;
@@ -193,7 +193,7 @@ export class ErstClient {
     return proposeFix({ network: this.network, rpc: (m, p) => this.rpc(m, p) }, envelopeXdr, analysis);
   }
 
-  /** Full replay of a confirmed transaction from the Erst engine API. Requires `engineUrl`. */
+  /** Full replay of a confirmed transaction from the Erstt engine API. Requires `engineUrl`. */
   async replayTransaction(hash: string): Promise<EngineReplay> {
     if (!this.engineUrl) throw new Error('replayTransaction needs engineUrl (an `erst serve` endpoint).');
     const controller = new AbortController();

@@ -53,7 +53,7 @@ function Check() {
   return (
     <div className={styles.page}>
       <p className={styles.crumbs}>
-        <Link href="/">Erst Guard</Link>
+        <Link href="/">Erstt Guard</Link>
         <span aria-hidden="true">/</span>
         <span>Check before signing · {networkLabel(network)}</span>
       </p>
@@ -61,7 +61,7 @@ function Check() {
         <div className={styles.panel}>
           <h2>Check a transaction before you sign it</h2>
           <p>
-            Paste the transaction your wallet or app is about to sign (base64 XDR). Erst Guard simulates it against the live
+            Paste the transaction your wallet or app is about to sign (base64 XDR). Erstt Guard simulates it against the live
             network and tells you whether it will work, what will move, and who has to approve. Nothing is signed or submitted.
           </p>
           <div className={styles.again}>

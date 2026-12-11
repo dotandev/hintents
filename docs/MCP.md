@@ -1,9 +1,9 @@
-# Erst for AI agents (MCP)
+# Erstt for AI agents (MCP)
 
-`erst mcp` runs Erst as a [Model Context Protocol](https://modelcontextprotocol.io)
+`erst mcp` runs Erstt as a [Model Context Protocol](https://modelcontextprotocol.io)
 server. Any MCP client — Claude Code, Claude Desktop, Cursor, Windsurf, VS Code,
-Zed — can then call Erst directly. Ask your agent *"why did transaction 5c0a… fail
-on testnet?"* and it replays the transaction with Erst's simulator instead of
+Zed — can then call Erstt directly. Ask your agent *"why did transaction 5c0a… fail
+on testnet?"* and it replays the transaction with Erstt's simulator instead of
 guessing from the error code.
 
 ## Set up
@@ -39,7 +39,7 @@ installed binary filled in.
 | `inspect_contract_abi` | Functions, types and events from a local `.wasm` | no |
 | `estimate_cost` | Dry-run an unsubmitted envelope and estimate its fee | yes |
 | `verify_audit_log` | Check a signed audit log's hash, Ed25519 and ML-DSA-65 signatures ([QUANTUM.md](QUANTUM.md)) | no |
-| `doctor` | Diagnose the Erst installation | yes |
+| `doctor` | Diagnose the Erstt installation | yes |
 | `version` | Installed version and build info | no |
 
 Every tool is read-only: none of them signs or submits a transaction.

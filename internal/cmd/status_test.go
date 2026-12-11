@@ -218,7 +218,7 @@ func TestStatusOutputRegistered(t *testing.T) {
 	_ = cmd.RunE(cmd, nil)
 
 	output := buf.String()
-	if !strings.Contains(output, "Erst Protocol Registration Status") {
+	if !strings.Contains(output, "Erstt Protocol Registration Status") {
 		t.Error("expected status header in output")
 	}
 }

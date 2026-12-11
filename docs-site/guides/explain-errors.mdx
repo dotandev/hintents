@@ -13,7 +13,7 @@ Like `erst debug`, it probes for the network when you leave out `--network` and 
 
 ## What it checks
 
-Erst combines the simulator's error, events and logs and checks them in this order. The first match wins.
+Erstt combines the simulator's error, events and logs and checks them in this order. The first match wins.
 
 | Order | Failure | What it looks for |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ Erst combines the simulator's error, events and logs and checks them in this ord
 | 4 | Missing ledger entry | `MissingValue`, `Error(Storage, ...)`, "not found" |
 | 5 | WASM trap | "wasm trap", `unreachable`, a failed contract invocation |
 
-If nothing matches, Erst repeats the simulator's error message. If the transaction succeeded, it says so.
+If nothing matches, Erstt repeats the simulator's error message. If the transaction succeeded, it says so.
 
 <Tip>
   An authorization failure on a transaction that succeeded on chain can come from a known replay gap rather than your contract. See [Replay limitations](/guides/debug-a-transaction#replay-limitations).

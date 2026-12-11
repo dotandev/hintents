@@ -1,9 +1,9 @@
 ---
 title: "Error codes and suggestions"
-description: "The error codes Erst reports and the rules its suggestion engine uses to propose fixes."
+description: "The error codes Erstt reports and the rules its suggestion engine uses to propose fixes."
 ---
 
-## Erst error codes
+## Erstt error codes
 
 When an `erst` command fails, the error carries a code that says where the failure came from. Codes appear at the start of the message, as in `VALIDATION_FAILED: WASM file not found or unreadable`.
 
@@ -29,8 +29,8 @@ When an `erst` command fails, the error carries a code that says where the failu
 | `SIM_PROCESS_CRASHED` | The simulator exited abnormally | Rerun with `ERST_LOG_LEVEL=debug` and report it |
 | `SIM_EXECUTION_FAILED` | The replay ran and failed | This is usually the contract failure you are looking for |
 | `ERR_MEMORY_LIMIT_EXCEEDED` | The replay hit the simulator's memory ceiling | See `ERST_SIM_MEMORY_MAX_BYTES` |
-| `SIM_LOGIC_ERROR` | Erst could not prepare or interpret the replay | Read the message |
-| `SIM_PROTOCOL_UNSUPPORTED` | The protocol version is not supported by the linked host | Leave out `--protocol-version`, or use a matching Erst release |
+| `SIM_LOGIC_ERROR` | Erstt could not prepare or interpret the replay | Read the message |
+| `SIM_PROTOCOL_UNSUPPORTED` | The protocol version is not supported by the linked host | Leave out `--protocol-version`, or use a matching Erstt release |
 
 ### General
 

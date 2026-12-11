@@ -1,6 +1,6 @@
 # @erstt/client
 
-The network side of the Erst SDK: fetch, simulate, explain and fix Stellar
+The network side of the Erstt SDK: fetch, simulate, explain and fix Stellar
 transactions over Soroban RPC. Works in browsers and Node.
 
 ```ts

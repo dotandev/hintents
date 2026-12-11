@@ -6,7 +6,7 @@ import { isNetworkId } from '@/lib/networks';
 import DiffView from '@/components/diff/DiffView';
 
 export const metadata = {
-  title: 'Compare contract versions · Erst explorer',
+  title: 'Compare contract versions · Erstt explorer',
   description: 'Diff two Soroban contract specs and see which changes break callers before you upgrade.',
 };
 

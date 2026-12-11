@@ -332,7 +332,7 @@ export default function Playground() {
             <Logo size={18} />
           </span>
           <a href="https://erstt.xyz" className={styles.brandLink}>
-            Erst
+            Erstt
           </a>
           <span className={styles.slash} aria-hidden="true">
             /

@@ -4,7 +4,7 @@
 import React, { useId } from 'react';
 
 /**
- * Erst's mark, shared with the docs: a rounded square with three bars, like
+ * Erstt's mark, shared with the docs: a rounded square with three bars, like
  * lines of a trace read top to bottom. The bars are cut out of the square, so
  * the mark takes `currentColor` (the brand accent wherever it is placed) and
  * works on any background.

@@ -43,7 +43,7 @@ export default function SiteNav() {
           <span className="flex text-accent shrink-0">
             <Logo size={20} />
           </span>
-          <span className="truncate">Erst explorer</span>
+          <span className="truncate">Erstt explorer</span>
         </Link>
 
         <div className="hidden lg:flex items-center gap-5 text-sm font-medium">

@@ -16,7 +16,7 @@ export default function Home() {
         <LookupForm autoFocus />
       </section>
 
-      <section className={styles.cards} aria-label="What Erst Guard does">
+      <section className={styles.cards} aria-label="What Erstt Guard does">
         <article className={styles.card}>
           <h2>Plain answers</h2>
           <p>

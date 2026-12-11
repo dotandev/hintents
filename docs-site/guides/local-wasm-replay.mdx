@@ -3,7 +3,7 @@ title: "Local WASM and mocked ledger state"
 description: "Run your own contract build against real transactions, inject ledger state, and import network state into a snapshot."
 ---
 
-You often want to run a contract you just built, or change the state a transaction sees, without deploying anything. Erst does this by swapping code or ledger entries into a replay before it runs.
+You often want to run a contract you just built, or change the state a transaction sees, without deploying anything. Erstt does this by swapping code or ledger entries into a replay before it runs.
 
 ## Replay a real transaction with your local build
 
@@ -102,7 +102,7 @@ erst debug --wasm ./target/wasm32v1-none/release/my_contract.wasm \
   --args 100
 ```
 
-Erst installs the WASM as contract code, creates a contract instance that points at it, and calls the function from a funded local account. It reads the contract's spec, so each `--args` value is converted to the type the function declares: numbers to `u32`, `i128` and the rest, `G...` and `C...` strings to addresses, hex to bytes, and JSON arrays to vectors. Pass `null` for an empty `Option`.
+Erstt installs the WASM as contract code, creates a contract instance that points at it, and calls the function from a funded local account. It reads the contract's spec, so each `--args` value is converted to the type the function declares: numbers to `u32`, `i128` and the rest, `G...` and `C...` strings to addresses, hex to bytes, and JSON arrays to vectors. Pass `null` for an empty `Option`.
 
 - `--function` can be left out when the contract has a single function.
 - Authorization is recorded, not enforced, so `require_auth` calls pass.

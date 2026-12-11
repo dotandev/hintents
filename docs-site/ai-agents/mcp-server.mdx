@@ -1,9 +1,9 @@
 ---
 title: "MCP server"
-description: "Run Erst as a Model Context Protocol server so AI agents debug with real replays instead of guessing from error codes."
+description: "Run Erstt as a Model Context Protocol server so AI agents debug with real replays instead of guessing from error codes."
 ---
 
-`erst mcp` runs Erst as a [Model Context Protocol](https://modelcontextprotocol.io) server on stdio. Any MCP client, including Claude Code, Claude Desktop, Cursor, Windsurf, VS Code and Zed, can then call Erst directly. Ask your agent "why did transaction 5c0a... fail on testnet?" and it replays the transaction with Erst's simulator and answers from the result.
+`erst mcp` runs Erstt as a [Model Context Protocol](https://modelcontextprotocol.io) server on stdio. Any MCP client, including Claude Code, Claude Desktop, Cursor, Windsurf, VS Code and Zed, can then call Erstt directly. Ask your agent "why did transaction 5c0a... fail on testnet?" and it replays the transaction with Erstt's simulator and answers from the result.
 
 ```bash
 claude mcp add erst -- erst mcp
@@ -21,7 +21,7 @@ Setup for other clients is on [Client setup](/ai-agents/client-setup).
 | `decode_xdr` | Base64 ledger-entry or diagnostic-event XDR to JSON | No |
 | `inspect_contract_abi` | Functions, types and events from a local `.wasm` file | No |
 | `estimate_cost` | Dry-run an unsubmitted envelope and estimate its fee | Yes |
-| `doctor` | Diagnose the Erst installation | Yes |
+| `doctor` | Diagnose the Erstt installation | Yes |
 | `version` | Installed version and build information | No |
 
 Every tool is read-only. None of them signs or submits a transaction.
@@ -42,7 +42,7 @@ Every tool is read-only. None of them signs or submits a transaction.
 | `estimate_cost` | `envelope_path` | `network`, `rpc_url` |
 | `doctor`, `version` | | |
 
-`hash` is a 64-character hex transaction hash. `network` is `testnet`, `mainnet` or `futurenet`; when it is omitted, Erst probes for the hash where the underlying command supports it. `estimate_cost` takes a path to a file containing the base64 envelope, not the XDR itself.
+`hash` is a 64-character hex transaction hash. `network` is `testnet`, `mainnet` or `futurenet`; when it is omitted, Erstt probes for the hash where the underlying command supports it. `estimate_cost` takes a path to a file containing the base64 envelope, not the XDR itself.
 
 Each tool runs the matching CLI command, so it has the same behavior and output. `debug_auth`, for example, runs [`erst auth-debug`](/guides/authorization#erst-auth-debug) and returns its signer and threshold analysis.
 

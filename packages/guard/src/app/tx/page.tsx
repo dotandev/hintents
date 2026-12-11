@@ -56,7 +56,7 @@ function Explain() {
   return (
     <div className={styles.page}>
       <p className={styles.crumbs}>
-        <Link href="/">Erst Guard</Link>
+        <Link href="/">Erstt Guard</Link>
         <span aria-hidden="true">/</span>
         <span>{networkLabel(network)}</span>
         <span aria-hidden="true">/</span>
@@ -69,7 +69,7 @@ function Explain() {
           <TransactionView analysis={state.result.analysis} replay={state.result.replay} />
           {state.result.envelopeXdr && <FixPanel client={client(network)} envelopeXdr={state.result.envelopeXdr} analysis={state.result.analysis} />}
           <p className={styles.crumbs}>
-            <a href={explorerUrl(network, hash)}>Open in the Erst explorer</a>
+            <a href={explorerUrl(network, hash)}>Open in the Erstt explorer</a>
           </p>
         </>
       )}

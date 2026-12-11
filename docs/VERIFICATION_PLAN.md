@@ -1,6 +1,6 @@
-# Verification Plan for Erst Project
+# Verification Plan for Erstt Project
 
-This document outlines the verification strategy for the Erst project, ensuring quality, correctness, and completeness of all components.
+This document outlines the verification strategy for the Erstt project, ensuring quality, correctness, and completeness of all components.
 
 ## Overview
 

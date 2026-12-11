@@ -23,15 +23,15 @@ export default function TopBar() {
     <header className={styles.topbar}>
       <div className={styles.topbarInner}>
         <MenuButton />
-        <Link href="/" className={styles.brand} aria-label="Erst docs home">
+        <Link href="/" className={styles.brand} aria-label="Erstt docs home">
           <LogoMark />
-          <span className={styles.brandName}>Erst</span>
+          <span className={styles.brandName}>Erstt</span>
           <span className={styles.brandTag}>Docs</span>
         </Link>
         <div className={styles.topbarSearch}>
           <SearchDialog />
         </div>
-        <nav className={styles.topLinks} aria-label="Erst sites">
+        <nav className={styles.topLinks} aria-label="Erstt sites">
           {SITE_LINKS.map((l) =>
             l.href.startsWith('/') ? (
               <Link key={l.label} href={l.href} className={styles.topLink}>
@@ -45,7 +45,7 @@ export default function TopBar() {
           )}
         </nav>
         <div className={styles.topActions}>
-          <a href={GITHUB_URL} className={styles.iconButton} aria-label="Erst on GitHub" title="GitHub">
+          <a href={GITHUB_URL} className={styles.iconButton} aria-label="Erstt on GitHub" title="GitHub">
             <Icon icon="github" size={15} />
           </a>
           <ThemeToggle />

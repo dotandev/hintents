@@ -44,7 +44,7 @@ const SCENARIOS: Scenario[] = [
   {
     id: 'overspend',
     label: 'Send 1,000,000 XLM (more than the account has)',
-    expect: 'Would fail: Erst blocks it before the wallet is asked to sign.',
+    expect: 'Would fail: Erstt blocks it before the wallet is asked to sign.',
     async build({ me, friend }, server) {
       return new TransactionBuilder(await sourceAccount(server, me.publicKey()), { fee: '1000000', networkPassphrase: Networks.TESTNET })
         .addOperation(Operation.invokeContractFunction({ contract: XLM, function: 'transfer', args: [new Address(me.publicKey()).toScVal(), new Address(friend).toScVal(), nativeToScVal(10_000_000_000_000n, { type: 'i128' })] }))
@@ -56,7 +56,7 @@ const SCENARIOS: Scenario[] = [
   {
     id: 'takeover',
     label: 'An app asks you to "verify" your account',
-    expect: 'Actually adds a stranger as signer and disables your key: Erst flags it as danger.',
+    expect: 'Actually adds a stranger as signer and disables your key: Erstt flags it as danger.',
     async build({ me }, server) {
       return new TransactionBuilder(await sourceAccount(server, me.publicKey()), { fee: '100', networkPassphrase: Networks.TESTNET })
         .addOperation(Operation.setOptions({ masterWeight: 0, signer: { ed25519PublicKey: Keypair.random().publicKey(), weight: 1 } }))
@@ -68,7 +68,7 @@ const SCENARIOS: Scenario[] = [
   {
     id: 'merge',
     label: 'An app asks you to "migrate" your account',
-    expect: 'Actually closes the account and sends all its XLM away: Erst flags it.',
+    expect: 'Actually closes the account and sends all its XLM away: Erstt flags it.',
     async build({ me }, server) {
       return new TransactionBuilder(await sourceAccount(server, me.publicKey()), { fee: '100', networkPassphrase: Networks.TESTNET })
         .addOperation(Operation.accountMerge({ destination: Keypair.random().publicKey() }))
@@ -132,7 +132,7 @@ export default function WalletDemo() {
       push({ kind: 'ok', text: `${s.label}: you approved, and the wallet signed it.` });
       setSigned({ xdr: signedTxXdr, scenario: s.label });
     } catch (e) {
-      if (e instanceof ErstBlockedError) push({ kind: 'bad', text: `${s.label}: blocked by Erst. ${e.message}. The wallet was never asked to sign.` });
+      if (e instanceof ErstBlockedError) push({ kind: 'bad', text: `${s.label}: blocked by Erstt. ${e.message}. The wallet was never asked to sign.` });
       else if (e instanceof ErstRejectedError) push({ kind: 'info', text: `${s.label}: you rejected it. Nothing was signed.` });
       else push({ kind: 'bad', text: `${s.label}: ${(e as Error).message}` });
     } finally {
@@ -165,10 +165,10 @@ export default function WalletDemo() {
     <div className={styles.page}>
       {dialog}
       <section className={styles.intro}>
-        <h1 className={styles.h1}>What a wallet with Erst looks like</h1>
+        <h1 className={styles.h1}>What a wallet with Erstt looks like</h1>
         <p className={styles.lede}>
           This page plays the part of a wallet that wraps its signer with <code>withErstReview</code>. Pick something an app
-          asks you to sign, and see what Erst shows before the wallet signs it.
+          asks you to sign, and see what Erstt shows before the wallet signs it.
         </p>
         <p className={styles.small}>
           Testnet only. The demo creates its own throwaway account in this browser tab, funded by Friendbot. It never uses

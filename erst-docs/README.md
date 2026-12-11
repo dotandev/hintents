@@ -1,6 +1,6 @@
-# Erst docs
+# Erstt docs
 
-The documentation site for Erst, built with Next.js and served as static files.
+The documentation site for Erstt, built with Next.js and served as static files.
 It does not depend on Mintlify or any hosted docs service.
 
 The content is not in this folder. Every page, the navigation and the page

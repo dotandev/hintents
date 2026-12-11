@@ -4,7 +4,7 @@
 import WatchlistPage from '@/components/watchlist/Watchlist';
 
 export const metadata = {
-  title: 'Watchlist · Erst explorer',
+  title: 'Watchlist · Erstt explorer',
   description: 'Archive countdowns and health checks for the Soroban contracts you depend on.',
 };
 

@@ -1,7 +1,7 @@
 // Copyright 2026 Erst Users
 // SPDX-License-Identifier: Apache-2.0
 
-// Puts the Erst pre-sign check in front of any signer with the Stellar
+// Puts the Erstt pre-sign check in front of any signer with the Stellar
 // Wallets Kit shape: signTransaction(xdr, { networkPassphrase, address })
 // returning { signedTxXdr }. Works with the kit's static v2 class, a v1 kit
 // instance, or any wallet adapter that follows the same shape, without
@@ -23,7 +23,7 @@ export interface TransactionSigner {
 /** Thrown when the check's verdict is "block": the wallet is never asked to sign. */
 export class ErstBlockedError extends Error {
   constructor(readonly analysis: TransactionAnalysis) {
-    super(analysis.findings?.find((f) => f.blocking)?.title ?? 'Erst blocked this transaction.');
+    super(analysis.findings?.find((f) => f.blocking)?.title ?? 'Erstt blocked this transaction.');
     this.name = 'ErstBlockedError';
   }
 }
@@ -59,7 +59,7 @@ export interface ErstReviewOptions {
 const REVIEW: Record<Verdict, 'always' | 'unless-auto'> = { block: 'always', confirm: 'always', proceed: 'unless-auto' };
 
 /**
- * Returns a signer that checks every transaction with Erst before the wallet
+ * Returns a signer that checks every transaction with Erstt before the wallet
  * sees it. Everything other than signTransaction passes through unchanged.
  *
  *   const kit = withErstReview(StellarWalletsKit, { client: erst, review });
@@ -73,7 +73,7 @@ export function withErstReview<S extends TransactionSigner>(signer: S, options: 
       analysis = await options.client.checkTransaction(xdr, { ...extra, account: extra.account ?? opts.address });
     } catch (e) {
       if (options.failMode === 'open') return signer.signTransaction(xdr, opts);
-      throw new Error(`Erst could not check this transaction, so it was not signed: ${(e as Error).message}`);
+      throw new Error(`Erstt could not check this transaction, so it was not signed: ${(e as Error).message}`);
     }
 
     const verdict = analysis.verdict ?? 'proceed';

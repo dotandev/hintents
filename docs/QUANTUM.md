@@ -1,13 +1,13 @@
 # Quantum readiness
 
-This page states plainly what in Erst resists a future quantum adversary, what
+This page states plainly what in Erstt resists a future quantum adversary, what
 does not, and why.
 
 ## The threat
 
 A cryptographically relevant quantum computer running Shor's algorithm would
 break the elliptic-curve signatures in use today, including **Ed25519**, which is
-what Stellar accounts and Erst's classical audit signatures use. Hash functions
+what Stellar accounts and Erstt's classical audit signatures use. Hash functions
 (SHA-256) and symmetric ciphers are only weakened, not broken.
 
 The near-term risk for signatures is **long-lived evidence**. An audit log
@@ -15,7 +15,7 @@ signed today with Ed25519 alone could be forged once such a machine exists, so
 its signature stops proving anything. Audit trails exist precisely to be
 trusted years later.
 
-## What Erst does today
+## What Erstt does today
 
 ### Hybrid post-quantum audit signatures
 
@@ -58,13 +58,13 @@ Every signer implements `signer.Signer` with an explicit `Algorithm()`, and
 signed logs name their algorithms. Adding or rotating a scheme is a new
 `Signer` implementation, not a format break.
 
-## What Erst cannot change
+## What Erstt cannot change
 
-- **Stellar transactions are Ed25519.** Erst debugs and replays the network as
+- **Stellar transactions are Ed25519.** Erstt debugs and replays the network as
   it is. Account signatures on-chain are not quantum-resistant, and moving
   them is a Stellar protocol decision, not something a debugger can change.
   Soroban custom-account contracts *can* implement their own signature
-  verification, and Erst replays them like any other contract.
+  verification, and Erstt replays them like any other contract.
 - **HSM keys.** PKCS#11 and AWS KMS signing remain classical until those
   providers expose ML-DSA. A hybrid log can still pair an HSM-held classical
   key with a software ML-DSA key.

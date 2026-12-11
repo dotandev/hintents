@@ -11,7 +11,7 @@ import { duration, ease } from '@/lib/motion';
 import { trackSpotlight } from '@/lib/spotlight';
 import styles from './Journey.module.css';
 
-// Erst from first build to mainnet, drawn as a road. Stops alternate sides and
+// Erstt from first build to mainnet, drawn as a road. Stops alternate sides and
 // the road switchbacks between them; it draws itself with scroll, a traveller
 // rides it, and each stop lights up when the traveller reaches it.
 
@@ -47,7 +47,7 @@ const STAGES: Stage[] = [
     id: 'write',
     label: 'Write',
     title: 'Start a contract in the browser.',
-    body: 'The playground compiles a Soroban contract and runs it through the same simulator as the CLI. Nothing to install. In VS Code, the Erst extension adds breakpoints and a trace view.',
+    body: 'The playground compiles a Soroban contract and runs it through the same simulator as the CLI. Nothing to install. In VS Code, the Erstt extension adds breakpoints and a trace view.',
     surfaces: [
       { name: 'Playground', status: 'live', href: 'https://playground.erstt.xyz' },
       { name: 'VS Code extension', status: 'source', href: '#extension' },

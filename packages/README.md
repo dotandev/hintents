@@ -1,4 +1,4 @@
-# Erst SDK (JavaScript)
+# Erstt SDK (JavaScript)
 
 Explain any Stellar transaction, and check one before it is signed.
 
@@ -60,7 +60,7 @@ corpus, no real successful transaction asks for confirmation.
 `withErstReview` puts the pre-sign check in front of anything with the Wallets
 Kit shape, `signTransaction(xdr, { networkPassphrase, address })`. That covers
 the kit's static v2 class, a v1 kit instance, or a wallet adapter of your own.
-Erst does not depend on the kit.
+Erstt does not depend on the kit.
 
 ```tsx
 import { StellarWalletsKit } from '@creit-tech/stellar-wallets-kit/sdk';
@@ -144,7 +144,7 @@ npx tsx scripts/explain.ts mainnet <tx-hash>
 npx tsx scripts/check-demo.ts                      # pre-sign check on testnet
 ```
 
-## Erst Guard
+## Erstt Guard
 
 [`guard/`](guard) is the consumer app built on these packages: paste a
 transaction hash to see what it did and why it failed, or paste an unsigned

@@ -13,11 +13,11 @@ erst dry-run ./tx.xdr --network testnet
 
 The file holds the base64-encoded `TransactionEnvelope` XDR, for example the output of `stellar tx build` or your SDK's `toXDR("base64")`.
 
-Erst tries two paths, in order:
+Erstt tries two paths, in order:
 
 <Steps>
   <Step title="RPC preflight">
-    Erst sends the envelope to the RPC endpoint's `simulateTransaction` and prints the minimum resource fee and the CPU and memory cost it reports.
+    Erstt sends the envelope to the RPC endpoint's `simulateTransaction` and prints the minimum resource fee and the CPU and memory cost it reports.
 
     ```text
     Min resource fee (stroops): <fee>
@@ -25,14 +25,14 @@ Erst tries two paths, in order:
     ```
   </Step>
   <Step title="Local simulator fallback">
-    If preflight fails, Erst fetches the ledger entries in the envelope's footprint, replays the envelope in `erst-sim`, and prints a lower-bound fee estimate from the observed budget usage.
+    If preflight fails, Erstt fetches the ledger entries in the envelope's footprint, replays the envelope in `erst-sim`, and prints a lower-bound fee estimate from the observed budget usage.
 
     ```text
     Estimated required fee (stroops): <fee>
     Budget usage: CPU=<instructions>, MEM=<bytes>
     ```
 
-    Erst warns on stderr when the fetched entries exceed the network's 1 MiB footprint limit, since such a transaction cannot land.
+    Erstt warns on stderr when the fetched entries exceed the network's 1 MiB footprint limit, since such a transaction cannot land.
   </Step>
 </Steps>
 
@@ -58,7 +58,7 @@ To see which parts of a transaction cost the most, see [Profiling](/guides/profi
 erst simulate-upgrade <tx-hash> --new-wasm ./target/wasm32-unknown-unknown/release/token_v2.wasm --network testnet
 ```
 
-Erst fetches the transaction and its ledger state, finds the contract the transaction invokes, swaps in the new code, and replays.
+Erstt fetches the transaction and its ledger state, finds the contract the transaction invokes, swaps in the new code, and replays.
 
 | Flag | Meaning |
 | --- | --- |

@@ -9,7 +9,7 @@ import { useReducedMotionSafe } from '@/lib/useReducedMotionSafe';
 import styles from './FooterMark.module.css';
 
 /**
- * The page's closing moment: an outlined "Erst." that fills in, left to right,
+ * The page's closing moment: an outlined "Erstt." that fills in, left to right,
  * as the footer scrolls into view. The glass box, filled.
  */
 export default function FooterMark() {
@@ -22,9 +22,9 @@ export default function FooterMark() {
   return (
     <div ref={ref} className={styles.wrap} aria-hidden="true">
       <motion.div className={styles.stack} style={reduce ? undefined : { y }}>
-        <span className={styles.outline}>Erst.</span>
+        <span className={styles.outline}>Erstt.</span>
         <motion.span className={styles.fill} style={reduce ? { clipPath: 'none' } : { clipPath: clip }}>
-          Erst.
+          Erstt.
         </motion.span>
       </motion.div>
     </div>

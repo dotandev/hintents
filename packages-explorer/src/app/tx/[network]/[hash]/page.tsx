@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: { params: Params }) {
   const { network, hash } = await params;
   if (!isNetworkId(network)) return {};
   return {
-    title: `Transaction ${hash.slice(0, 8)}… on ${NETWORKS[network].label.toLowerCase()} · Erst explorer`,
+    title: `Transaction ${hash.slice(0, 8)}… on ${NETWORKS[network].label.toLowerCase()} · Erstt explorer`,
     description: `Result, contract calls, host error and call tree of transaction ${hash}.`,
   };
 }
