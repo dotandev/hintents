@@ -7,8 +7,7 @@ import type { TransactionAnalysis } from '@erst/core';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
-import AnalysisView from '@/components/AnalysisView';
-import FixPanel from '@/components/FixPanel';
+import { FixPanel, TransactionView } from '@erst/react';
 import LookupForm, { ENVELOPE_KEY } from '@/components/LookupForm';
 import Skeleton from '@/components/Skeleton';
 import styles from '@/components/states.module.css';
@@ -73,8 +72,8 @@ function Check() {
       {state.kind === 'loading' && <Skeleton label="Simulating the transaction" />}
       {state.kind === 'done' && (
         <>
-          <AnalysisView analysis={state.analysis} />
-          <FixPanel network={network} envelopeXdr={state.xdr} analysis={state.analysis} />
+          <TransactionView analysis={state.analysis} />
+          <FixPanel client={client(network)} envelopeXdr={state.xdr} analysis={state.analysis} />
         </>
       )}
       {state.kind === 'error' && (

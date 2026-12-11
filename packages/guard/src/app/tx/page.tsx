@@ -7,8 +7,7 @@ import type { ExplainResult } from '@erst/client';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
-import AnalysisView from '@/components/AnalysisView';
-import FixPanel from '@/components/FixPanel';
+import { FixPanel, TransactionView } from '@erst/react';
 import LookupForm from '@/components/LookupForm';
 import Skeleton from '@/components/Skeleton';
 import styles from '@/components/states.module.css';
@@ -67,8 +66,8 @@ function Explain() {
       {state.kind === 'loading' && <Skeleton label="Fetching and analyzing the transaction" />}
       {state.kind === 'done' && state.result.analysis && (
         <>
-          <AnalysisView analysis={state.result.analysis} replay={state.result.replay} />
-          {state.result.envelopeXdr && <FixPanel network={network} envelopeXdr={state.result.envelopeXdr} analysis={state.result.analysis} />}
+          <TransactionView analysis={state.result.analysis} replay={state.result.replay} />
+          {state.result.envelopeXdr && <FixPanel client={client(network)} envelopeXdr={state.result.envelopeXdr} analysis={state.result.analysis} />}
           <p className={styles.crumbs}>
             <a href={explorerUrl(network, hash)}>Open in the Erst explorer</a>
           </p>
