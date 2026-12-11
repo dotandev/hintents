@@ -6,8 +6,12 @@
 #
 # Release: bump "version" in packages/core, client and react (and their
 # dependencies on each other), merge, then push a tag sdk-vX.Y.Z.
-# Needs the repository secret NPM_TOKEN (an npm automation token for the
-# "erst" organization).
+#
+# Authentication: npm trusted publishing. Each package on npmjs.com trusts
+# this repository's sdk-publish.yml, and npm 11.5.1+ exchanges the job's
+# OIDC token (id-token: write) for a short-lived publish credential, so no
+# npm token is stored anywhere. NPM_TOKEN is only a fallback for a package
+# that has no trusted publisher yet; delete the secret once all three do.
 
 name: SDK publish
 
@@ -40,6 +44,8 @@ jobs:
           registry-url: https://registry.npmjs.org
           cache: npm
           cache-dependency-path: packages/package-lock.json
+      - name: npm 11 (trusted publishing needs 11.5.1 or later)
+        run: npm install -g npm@^11.5.1 && npm --version
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm test
 
@@ -75,6 +81,7 @@ jobs:
       - name: Publish
         if: startsWith(github.ref, 'refs/tags/sdk-v') || inputs.dry_run == false
         env:
+          # Only used for packages without a trusted publisher; see the header.
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           # In dependency order. Safe to re-run: a version already on the

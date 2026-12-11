@@ -168,12 +168,18 @@ serves `out/`.
 
 ## Publishing to npm
 
-`.github/workflows/sdk-publish.yml` publishes `@erstt/core` and `@erstt/client`
-with npm provenance. Bump the versions (and the client's dependency on
-`@erstt/core`), merge, and push a tag `sdk-vX.Y.Z`; the workflow refuses a tag
-that does not match the package versions. Running it by hand defaults to a
-dry run that only packs. It needs an `NPM_TOKEN` secret for the `erst` npm
-organization.
+`.github/workflows/sdk-publish.yml` publishes `@erstt/core`, `@erstt/client`
+and `@erstt/react` with provenance. Bump the versions (and the packages'
+dependencies on each other), merge, and push a tag `sdk-vX.Y.Z`; the
+workflow refuses a tag that does not match the package versions and skips
+versions already on npm, so a failed run can simply be re-run. Running it by
+hand defaults to a dry run that only packs.
+
+It authenticates with npm trusted publishing: each package on npmjs.com
+(Settings, Trusted publishing) trusts GitHub Actions, repository
+`dotandev/hintents`, workflow `sdk-publish.yml`. No npm token is stored. An
+`NPM_TOKEN` secret is used only as a fallback for a package without a
+trusted publisher.
 
 ## Hosting the engine API
 
