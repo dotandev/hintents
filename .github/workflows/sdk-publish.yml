@@ -77,7 +77,32 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
-          # In dependency order: core, then client, then react.
-          npm publish -w @erstt/core --provenance --access public
-          npm publish -w @erstt/client --provenance --access public
-          npm publish -w @erstt/react --provenance --access public
+          # In dependency order. Safe to re-run: a version already on the
+          # registry is skipped. The Sigstore transparency log sometimes
+          # answers 500 after npm has accepted the upload; a retry that npm
+          # refuses with "cannot publish over" means the first attempt landed.
+          publish() {
+            ws="$1"
+            name=$(node -p "require('./$2/package.json').name")
+            version=$(node -p "require('./$2/package.json').version")
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version is already published; skipping."
+              return 0
+            fi
+            for attempt in 1 2 3; do
+              if npm publish -w "$ws" --provenance --access public 2>publish.err; then
+                return 0
+              fi
+              cat publish.err
+              if grep -q "cannot publish over" publish.err; then
+                echo "$name@$version was accepted by an earlier attempt."
+                return 0
+              fi
+              echo "Attempt $attempt failed; retrying in 30 s."
+              sleep 30
+            done
+            return 1
+          }
+          publish @erstt/core core
+          publish @erstt/client client
+          publish @erstt/react react
