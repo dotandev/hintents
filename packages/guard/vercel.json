@@ -1,4 +1,6 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
   "installCommand": "cd .. && npm ci --ignore-scripts --no-audit --no-fund",
   "buildCommand": "cd .. && npm run build",
   "outputDirectory": "out",
@@ -8,5 +10,6 @@
       "**": false,
       "main": true
     }
-  }
+  },
+  "trailingSlash": true
 }
