@@ -32,5 +32,5 @@
 }
 .footer p { margin: 0.25rem 0; }
 @media (max-width: 560px) {
-  .nav a:not(:first-child) { display: none; }
+  .nav a:nth-child(n + 3) { display: none; }
 }
