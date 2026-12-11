@@ -1,46 +1,54 @@
 // Copyright 2026 Erst Users
 // SPDX-License-Identifier: Apache-2.0
 
-'use client';
-
-import { formatAmount, shortAddress, type AssetDelta, type AuthGrant, type Finding, type InvocationNode, type TransactionAnalysis } from '@erst/core';
+import { formatAmount, shortAddress, type AssetDelta, type AuthGrant, type Finding, type InvocationNode, type TransactionAnalysis, type Verdict } from '@erst/core';
 import type { EngineReplay } from '@erst/client';
-import { useState } from 'react';
-import styles from './AnalysisView.module.css';
+import { useState, type ReactNode } from 'react';
 
 const xlm = (stroops: string | null) => (stroops === null ? null : `${formatAmount(stroops, 7)} XLM`);
 
-export default function AnalysisView({ analysis, replay }: { analysis: TransactionAnalysis; replay?: EngineReplay | null }) {
+export interface TransactionViewProps {
+  analysis: TransactionAnalysis;
+  /** A full replay from the engine API, shown in the developer details. */
+  replay?: EngineReplay | null;
+  /** Hide the developer details section. */
+  hideDeveloperDetails?: boolean;
+}
+
+/**
+ * Renders an analysis for the person signing or reading it: the outcome and
+ * next step first, then findings, what moves, steps, approvals, fees, and
+ * developer details last. Style with @erst/react/styles.css.
+ */
+export function TransactionView({ analysis, replay, hideDeveloperDetails }: TransactionViewProps) {
   const preview = analysis.source !== 'result';
   const unknown = analysis.outcome.kind === 'unknown';
   const failed = analysis.outcome.kind === 'failure';
   const cause = analysis.outcome.kind === 'failure' ? analysis.outcome.cause : null;
 
   return (
-    <div className={styles.stack}>
-      <section className={styles.outcome} data-state={unknown ? 'neutral' : failed ? 'bad' : 'ok'} aria-live="polite">
-        <p className={styles.status}>
-          <span className={styles.dot} aria-hidden="true" />
+    <div className="erst-stack">
+      <section className="erst-outcome" data-state={unknown ? 'neutral' : failed ? 'bad' : 'ok'} aria-live="polite">
+        <p className="erst-status">
+          <span className="erst-dot" aria-hidden="true" />
           {unknown ? 'Not simulated' : preview ? (failed ? 'Would fail' : 'Would succeed') : failed ? 'Failed' : 'Succeeded'}
         </p>
         {analysis.outcome.kind === 'unknown' ? (
           <>
-            <h2 className={styles.title}>Here is what this transaction does.</h2>
-            <p className={styles.message}>{analysis.outcome.reason}</p>
+            <h2 className="erst-title">Here is what this transaction does.</h2>
+            <p className="erst-message">{analysis.outcome.reason}</p>
           </>
         ) : cause ? (
           <>
-            <h2 className={styles.title}>{cause.title}</h2>
-            <p className={styles.message}>{cause.message}</p>
-            <p className={styles.action}>
+            <h2 className="erst-title">{cause.title}</h2>
+            <p className="erst-message">{cause.message}</p>
+            <p className="erst-action">
               <strong>What to do:</strong> {cause.action}
             </p>
-            {preview && <p className={styles.note}>Nothing has been submitted, and no fee has been charged.</p>}
+            {preview && <p className="erst-note">Nothing has been submitted, and no fee has been charged.</p>}
           </>
         ) : (
-          <h2 className={styles.title}>
-            {preview ? 'This transaction should go through.' : 'This transaction went through.'}
-          </h2>
+          <h2 className="erst-title">{preview ? 'This transaction should go through.' : 'This transaction went through.'}</h2>
         )}
       </section>
 
@@ -54,14 +62,14 @@ export default function AnalysisView({ analysis, replay }: { analysis: Transacti
 
       {analysis.approvals.length > 0 && (
         <Section title="Spending approvals">
-          <ul className={styles.list}>
+          <ul className="erst-list">
             {analysis.approvals.map((a, i) => (
-              <li key={i} className={styles.warnRow}>
-                <span className={styles.mono}>{shortAddress(a.spender)}</span> may spend up to{' '}
+              <li key={i} className="erst-warn-text">
+                <span className="erst-mono">{shortAddress(a.spender)}</span> may spend up to{' '}
                 <strong>
                   {a.display ?? a.amount} {a.asset.code}
                 </strong>{' '}
-                from <span className={styles.mono}>{shortAddress(a.owner)}</span>
+                from <span className="erst-mono">{shortAddress(a.owner)}</span>
                 {a.liveUntilLedger ? ` until ledger ${a.liveUntilLedger.toLocaleString()}` : ''}.
               </li>
             ))}
@@ -70,11 +78,11 @@ export default function AnalysisView({ analysis, replay }: { analysis: Transacti
       )}
 
       <Section title="Steps">
-        <ol className={styles.ops}>
+        <ol className="erst-ops">
           {analysis.operations.map((op) => (
             <li key={op.index} data-failed={cause?.operationIndex === op.index || undefined}>
               <span>{op.summary}</span>
-              {cause?.operationIndex === op.index && <span className={styles.badge}>failed here</span>}
+              {cause?.operationIndex === op.index && <span className="erst-badge">failed here</span>}
             </li>
           ))}
         </ol>
@@ -82,7 +90,7 @@ export default function AnalysisView({ analysis, replay }: { analysis: Transacti
 
       {analysis.authorizations.length > 0 && (
         <Section title={preview ? 'Who must approve' : 'Who approved'}>
-          <ul className={styles.list}>
+          <ul className="erst-list">
             {analysis.authorizations.map((g, i) => (
               <Auth key={i} grant={g} />
             ))}
@@ -91,7 +99,7 @@ export default function AnalysisView({ analysis, replay }: { analysis: Transacti
       )}
 
       <Section title="Fees">
-        <dl className={styles.fees}>
+        <dl className="erst-fees">
           {analysis.fees.charged !== null && (
             <>
               <dt>Charged</dt>
@@ -107,46 +115,47 @@ export default function AnalysisView({ analysis, replay }: { analysis: Transacti
           {analysis.fees.payer && (
             <>
               <dt>Paid by</dt>
-              <dd className={styles.mono}>{shortAddress(analysis.fees.payer)}</dd>
+              <dd className="erst-mono">{shortAddress(analysis.fees.payer)}</dd>
             </>
           )}
         </dl>
-        {failed && !preview && <p className={styles.note}>A failed transaction still pays its fee.</p>}
+        {failed && !preview && <p className="erst-note">A failed transaction still pays its fee.</p>}
       </Section>
 
-      <DeveloperDetails analysis={analysis} replay={replay} />
+      {!hideDeveloperDetails && <DeveloperDetails analysis={analysis} replay={replay} />}
     </div>
   );
 }
 
-const VERDICT_TEXT: Record<string, string> = {
+const VERDICT_TEXT: Record<Verdict, string> = {
   block: 'Do not sign this transaction.',
   confirm: 'Read these before you sign.',
   proceed: 'Nothing here needs your attention, but it is worth a glance.',
 };
 
-function Findings({ findings, verdict }: { findings: Finding[]; verdict?: string }) {
+/** The rules engine's findings, most severe first, with evidence and actions. */
+export function Findings({ findings, verdict }: { findings: Finding[]; verdict?: Verdict }) {
   return (
-    <section className={styles.section} data-verdict={verdict}>
-      <h3 className={styles.sectionTitle}>Before you sign</h3>
-      {verdict && <p className={styles.verdict}>{VERDICT_TEXT[verdict]}</p>}
-      <ul className={styles.findings}>
+    <section className="erst-section" data-verdict={verdict}>
+      <h3 className="erst-section-title">Before you sign</h3>
+      {verdict && <p className="erst-verdict">{VERDICT_TEXT[verdict]}</p>}
+      <ul className="erst-findings">
         {findings.map((f, i) => (
           <li key={`${f.rule}-${i}`} data-severity={f.severity}>
-            <p className={styles.findingTitle}>
-              <span className={styles.sev}>{f.severity === 'danger' ? 'Danger' : f.severity === 'warn' ? 'Check' : 'Note'}</span>
+            <p className="erst-finding-title">
+              <span className="erst-sev">{f.severity === 'danger' ? 'Danger' : f.severity === 'warn' ? 'Check' : 'Note'}</span>
               {f.title}
             </p>
-            <p className={styles.findingDetail}>{f.detail}</p>
-            {f.action && <p className={styles.findingAction}>{f.action}</p>}
+            <p className="erst-finding-detail">{f.detail}</p>
+            {f.action && <p className="erst-finding-action">{f.action}</p>}
             {f.evidence.length > 0 && (
-              <details className={styles.evidence}>
+              <details className="erst-evidence">
                 <summary>Evidence</summary>
-                <dl className={styles.kv}>
+                <dl className="erst-kv">
                   {f.evidence.map((e, j) => (
                     <div key={j} style={{ display: 'contents' }}>
                       <dt>{e.label}</dt>
-                      <dd className={styles.mono}>{e.value}</dd>
+                      <dd className="erst-mono">{e.value}</dd>
                     </div>
                   ))}
                 </dl>
@@ -159,10 +168,10 @@ function Findings({ findings, verdict }: { findings: Finding[]; verdict?: string
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className={styles.section}>
-      <h3 className={styles.sectionTitle}>{title}</h3>
+    <section className="erst-section">
+      <h3 className="erst-section-title">{title}</h3>
       {children}
     </section>
   );
@@ -171,7 +180,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function Effects({ effects, failed, preview }: { effects: AssetDelta[]; failed: boolean; preview: boolean }) {
   if (effects.length === 0) {
     return (
-      <p className={styles.empty}>
+      <p className="erst-empty">
         {failed && preview
           ? 'Nothing would move, because the transaction would fail.'
           : failed
@@ -185,22 +194,22 @@ function Effects({ effects, failed, preview }: { effects: AssetDelta[]; failed: 
   const byAccount = new Map<string, AssetDelta[]>();
   for (const e of effects) byAccount.set(e.account, [...(byAccount.get(e.account) ?? []), e]);
   return (
-    <ul className={styles.accounts}>
+    <ul className="erst-accounts">
       {[...byAccount].map(([account, deltas]) => (
         <li key={account}>
-          <span className={styles.account} title={account}>
+          <span className="erst-account" title={account}>
             {account.startsWith('C') ? 'Contract ' : ''}
-            <span className={styles.mono}>{shortAddress(account)}</span>
+            <span className="erst-mono">{shortAddress(account)}</span>
           </span>
-          <span className={styles.deltas}>
+          <span className="erst-deltas">
             {deltas.map((d) => {
               const negative = d.amount.startsWith('-');
               const shown = d.display ?? d.amount;
               return (
-                <span key={d.asset.id} className={negative ? styles.out : styles.in}>
+                <span key={d.asset.id} className={negative ? 'erst-out' : 'erst-in'}>
                   {negative ? '−' : '+'}
                   {shown.replace(/^-/, '')} {d.asset.code}
-                  {d.display === null && <span className={styles.unit}> (raw units)</span>}
+                  {d.display === null && <span className="erst-unit"> (raw units)</span>}
                 </span>
               );
             })}
@@ -212,19 +221,17 @@ function Effects({ effects, failed, preview }: { effects: AssetDelta[]; failed: 
 }
 
 function Auth({ grant }: { grant: AuthGrant }) {
-  const root = grant.root;
   return (
     <li>
-      <span className={styles.mono}>{shortAddress(grant.signer)}</span>
-      {grant.credentials === 'source_account' ? ' (by signing the transaction)' : ''} approves{' '}
-      <strong>{call(root)}</strong>
+      <span className="erst-mono">{shortAddress(grant.signer)}</span>
+      {grant.credentials === 'source_account' ? ' (by signing the transaction)' : ''} approves <strong>{call(grant.root)}</strong>
       {grant.callCount > 1 && (
-        <span className={grant.callCount > 3 ? styles.warnText : undefined}>
+        <span className={grant.callCount > 3 ? 'erst-warn-text' : undefined}>
           {' '}
           and {grant.callCount - 1} more call{grant.callCount > 2 ? 's' : ''} it makes
         </span>
       )}
-      {grant.expirationLedger ? <span className={styles.muted}> · valid until ledger {grant.expirationLedger.toLocaleString()}</span> : null}
+      {grant.expirationLedger ? <span className="erst-muted"> · valid until ledger {grant.expirationLedger.toLocaleString()}</span> : null}
     </li>
   );
 }
@@ -237,21 +244,21 @@ function DeveloperDetails({ analysis, replay }: { analysis: TransactionAnalysis;
   const cause = analysis.outcome.kind === 'failure' ? analysis.outcome.cause : null;
   const json = JSON.stringify({ analysis, replay: replay ?? undefined }, null, 2);
   return (
-    <details className={styles.dev}>
+    <details className="erst-dev">
       <summary>Developer details</summary>
-      <div className={styles.devBody}>
+      <div className="erst-dev-body">
         {cause && (
-          <dl className={styles.kv}>
+          <dl className="erst-kv">
             <dt>Cause</dt>
-            <dd className={styles.mono}>{cause.code}</dd>
+            <dd className="erst-mono">{cause.code}</dd>
             <dt>Result</dt>
-            <dd className={styles.mono}>{cause.resultCodes.join(' / ')}</dd>
+            <dd className="erst-mono">{cause.resultCodes.join(' / ')}</dd>
             <dt>Detail</dt>
-            <dd className={styles.mono}>{cause.developer}</dd>
+            <dd className="erst-mono">{cause.developer}</dd>
             {cause.callSite && (
               <>
                 <dt>Failed in</dt>
-                <dd className={styles.mono}>
+                <dd className="erst-mono">
                   {cause.callSite.contractId}
                   {cause.callSite.function ? `.${cause.callSite.function}` : ''}
                 </dd>
@@ -260,7 +267,7 @@ function DeveloperDetails({ analysis, replay }: { analysis: TransactionAnalysis;
             {cause.contractError && (
               <>
                 <dt>Contract error</dt>
-                <dd className={styles.mono}>
+                <dd className="erst-mono">
                   #{cause.contractError.code}
                   {cause.contractError.name ? ` ${cause.contractError.name}` : ' (name not published in the contract spec)'}
                 </dd>
@@ -268,23 +275,21 @@ function DeveloperDetails({ analysis, replay }: { analysis: TransactionAnalysis;
             )}
           </dl>
         )}
-        {analysis.returnValue && (
-          <p className={styles.mono}>Returned: {analysis.returnValue}</p>
-        )}
+        {analysis.returnValue && <p className="erst-mono">Returned: {analysis.returnValue}</p>}
         {replay && (
-          <div className={styles.replay}>
+          <div>
             <p>
               <strong>Full replay</strong> in the Stellar host:{' '}
               {replay.faithful ? 'reproduced the network result.' : 'did not reproduce the network result; treat it with care.'}
               {replay.cached ? ' (cached)' : ''}
             </p>
-            {replay.error && <pre className={styles.pre}>{replay.error}</pre>}
+            {replay.error && <pre className="erst-pre">{replay.error}</pre>}
           </div>
         )}
-        <div className={styles.devActions}>
+        <div className="erst-row">
           <button
             type="button"
-            className={styles.ghost}
+            className="erst-ghost"
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(json);
@@ -298,7 +303,9 @@ function DeveloperDetails({ analysis, replay }: { analysis: TransactionAnalysis;
             {copied ? 'Copied' : 'Copy analysis JSON'}
           </button>
           {analysis.hash && (
-            <code className={styles.muted}>erst debug {analysis.hash.slice(0, 8)}… --network {analysis.network}</code>
+            <code className="erst-muted">
+              erst debug {analysis.hash.slice(0, 8)}… --network {analysis.network}
+            </code>
           )}
         </div>
       </div>

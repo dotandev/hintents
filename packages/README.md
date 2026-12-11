@@ -6,6 +6,7 @@ Explain any Stellar transaction, and check one before it is signed.
 | --- | --- |
 | [`@erst/core`](core) | Analysis, local and synchronous: failure causes, asset movements, approvals, authorizations, fees. No network. |
 | [`@erst/client`](client) | The network side: fetches transactions, simulates envelopes and looks up contract error names and token metadata over Soroban RPC. |
+| [`@erst/react`](react) | Drop-in components: the pre-sign review (`SigningReview`), `TransactionView`, `Findings`, `FixPanel`, and hooks. |
 
 The design is in [docs/ERST_SDK_SPEC.md](../docs/ERST_SDK_SPEC.md). This is phase 1 ("Explain").
 

@@ -52,6 +52,26 @@
   }
 }
 
+:root {
+  /* @erst/react follows Guard's tokens, in both themes. */
+  --erst-surface: var(--surface);
+  --erst-surface-2: var(--surface-2);
+  --erst-text: var(--text);
+  --erst-text-2: var(--text-2);
+  --erst-muted: var(--muted);
+  --erst-border: var(--border);
+  --erst-border-strong: var(--border-strong);
+  --erst-accent: var(--accent);
+  --erst-accent-fg: var(--accent-fg);
+  --erst-ok: var(--ok);
+  --erst-ok-bg: var(--ok-bg);
+  --erst-bad: var(--bad);
+  --erst-bad-bg: var(--bad-bg);
+  --erst-warn: var(--warn);
+  --erst-radius: var(--radius);
+  --erst-font-mono: var(--font-mono);
+}
+
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 body {
