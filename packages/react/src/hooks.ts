@@ -1,8 +1,8 @@
 // Copyright 2026 Erst Users
 // SPDX-License-Identifier: Apache-2.0
 
-import type { ErstClient, ExplainResult } from '@erst/client';
-import type { RuleContext, TransactionAnalysis } from '@erst/core';
+import type { ErstClient, ExplainResult } from '@erstt/client';
+import type { RuleContext, TransactionAnalysis } from '@erstt/core';
 import { useEffect, useState } from 'react';
 
 export type AsyncState<T> = { status: 'idle' } | { status: 'loading' } | { status: 'done'; data: T } | { status: 'error'; error: Error };

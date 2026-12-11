@@ -1,7 +1,7 @@
 {
-  "name": "@erst/client",
+  "name": "@erstt/client",
   "version": "0.1.0",
-  "description": "Fetch and simulate Stellar transactions over Soroban RPC and analyze them with @erst/core.",
+  "description": "Fetch and simulate Stellar transactions over Soroban RPC and analyze them with @erstt/core.",
   "license": "Apache-2.0",
   "type": "module",
   "main": "./dist/index.js",
@@ -24,7 +24,7 @@
     "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
-    "@erst/core": "0.1.0",
+    "@erstt/core": "0.1.0",
     "@stellar/stellar-sdk": "^17.5.0"
   },
   "devDependencies": {

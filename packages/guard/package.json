@@ -1,5 +1,5 @@
 {
-  "name": "@erst/guard",
+  "name": "@erstt/guard",
   "version": "0.1.0",
   "private": true,
   "description": "Erst Guard: understand any Stellar transaction, before and after you sign.",
@@ -10,13 +10,13 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@erst/client": "0.1.0",
-    "@erst/core": "0.1.0",
+    "@erstt/client": "0.1.0",
+    "@erstt/core": "0.1.0",
     "next": "16.5.1",
     "react": "^18",
     "react-dom": "^18",
     "@stellar/stellar-sdk": "^17.5.0",
-    "@erst/react": "0.1.0"
+    "@erstt/react": "0.1.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

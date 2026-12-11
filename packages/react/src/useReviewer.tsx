@@ -1,12 +1,12 @@
 // Copyright 2026 Erst Users
 // SPDX-License-Identifier: Apache-2.0
 
-import type { TransactionAnalysis } from '@erst/core';
+import type { TransactionAnalysis } from '@erstt/core';
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { ReviewSheet } from './SigningReview.js';
 
 /**
- * The `review` function for withErstReview (from @erst/client), shown as a
+ * The `review` function for withErstReview (from @erstt/client), shown as a
  * modal dialog. Render `dialog` once; call `review(analysis)` and await the
  * user's answer.
  *

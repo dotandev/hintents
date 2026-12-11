@@ -53,7 +53,7 @@
 }
 
 :root {
-  /* @erst/react follows Guard's tokens, in both themes. */
+  /* @erstt/react follows Guard's tokens, in both themes. */
   --erst-surface: var(--surface);
   --erst-surface-2: var(--surface-2);
   --erst-text: var(--text);

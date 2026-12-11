@@ -1,9 +1,9 @@
 // Copyright 2026 Erst Users
 // SPDX-License-Identifier: Apache-2.0
 
-// @erst/client: the network side of the Erst SDK. Fetches transactions,
+// @erstt/client: the network side of the Erst SDK. Fetches transactions,
 // simulates envelopes and looks up contract metadata over Soroban RPC, then
-// hands everything to @erst/core for analysis.
+// hands everything to @erstt/core for analysis.
 
 import {
   analyzeEnvelope,
@@ -19,7 +19,7 @@ import {
   type SimulationResponse,
   type TokenDirectory,
   type TransactionAnalysis,
-} from '@erst/core';
+} from '@erstt/core';
 import { contract, xdr } from '@stellar/stellar-sdk';
 import { proposeFix, type FixProposal } from './fixes.js';
 
@@ -144,7 +144,7 @@ export class ErstClient {
 
   /* ------------------------------------------------------ transactions */
 
-  /** Fetches a transaction in the shape @erst/core analyzes, or null when the RPC does not have it. */
+  /** Fetches a transaction in the shape @erstt/core analyzes, or null when the RPC does not have it. */
   async getTransaction(hash: string): Promise<{ tx: ConfirmedTransaction | null; raw: RawTransaction }> {
     const raw = await this.rpc<RawTransaction>('getTransaction', { hash: hash.toLowerCase() });
     if (raw.status === 'NOT_FOUND' || !raw.envelopeXdr || !raw.resultXdr) return { tx: null, raw };
@@ -345,4 +345,4 @@ function hexBytes(hex: string): Uint8Array {
   return out;
 }
 
-export type { TransactionAnalysis } from '@erst/core';
+export type { TransactionAnalysis } from '@erstt/core';

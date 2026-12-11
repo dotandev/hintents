@@ -3,11 +3,11 @@
 
 'use client';
 
-import type { TransactionAnalysis } from '@erst/core';
+import type { TransactionAnalysis } from '@erstt/core';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
-import { FixPanel, TransactionView } from '@erst/react';
+import { FixPanel, TransactionView } from '@erstt/react';
 import LookupForm, { ENVELOPE_KEY } from '@/components/LookupForm';
 import Skeleton from '@/components/Skeleton';
 import styles from '@/components/states.module.css';

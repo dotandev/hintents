@@ -188,11 +188,11 @@ collected; see section 7.
 
 ## 4. Product surfaces
 
-- `@erst/core`: analysis, decoding and explanation. Pure TypeScript, no
+- `@erstt/core`: analysis, decoding and explanation. Pure TypeScript, no
   network, runs in browsers, React Native, Node and workers.
-- `@erst/client`: the network layer (Soroban RPC, Horizon where needed, the
+- `@erstt/client`: the network layer (Soroban RPC, Horizon where needed, the
   Erst engine API) with retries, caching and timeouts.
-- `@erst/react` and `@erst/react-native`: hooks (`useTransactionPreview`,
+- `@erstt/react` and `@erstt/react-native`: hooks (`useTransactionPreview`,
   `useExplainFailure`, `useArchivalWatch`) and accessible components (signing
   sheet, failure card, activity row). Themeable; text is localized.
 - **Wallet adapter**: wraps Stellar Wallets Kit's `signTransaction` so every
@@ -211,9 +211,9 @@ collected; see section 7.
 
 ```
 app or wallet
-  -> @erst/react | @erst/react-native | wallet adapter
-     -> @erst/core     analyze, classify, explain, rules (local, sync)
-     -> @erst/client   fetch state, simulate, replay (network, async)
+  -> @erstt/react | @erstt/react-native | wallet adapter
+     -> @erstt/core     analyze, classify, explain, rules (local, sync)
+     -> @erstt/client   fetch state, simulate, replay (network, async)
           -> Soroban RPC          fast path: simulateTransaction, getLedgerEntries
           -> Erst engine API      deep path: full replay in erst-sim, source mapping
                -> Go service (CLI internals) + erst-sim (soroban-env-host 30)
@@ -379,11 +379,11 @@ does not depend on this.
 
 | Path | Budget |
 | --- | --- |
-| `@erst/core` analysis of a simulated envelope | under 20 ms on a mid-range phone |
+| `@erstt/core` analysis of a simulated envelope | under 20 ms on a mid-range phone |
 | Fast pre-sign check (RPC simulation + analysis) | under 800 ms p95 |
 | Deep replay of a confirmed transaction (cache miss) | under 3 s p95 |
 | Cached analysis | under 100 ms p95 |
-| `@erst/core` bundle | under 60 KB gzipped, tree-shakeable; XDR decoding shared with stellar-sdk |
+| `@erstt/core` bundle | under 60 KB gzipped, tree-shakeable; XDR decoding shared with stellar-sdk |
 
 ## 6. Erst Guard (the consumer app)
 
@@ -404,7 +404,7 @@ does not depend on this.
 
 - The SDK never signs and never holds keys. Fix builders return unsigned
   transactions.
-- `@erst/core` runs locally. Network calls send only the envelope or hash and
+- `@erstt/core` runs locally. Network calls send only the envelope or hash and
   public ledger keys; no device identifiers, contacts or history leave the
   device. User history used by rules stays in the app.
 - Catalog bundles are signed; the SDK refuses unsigned or downgraded bundles.
@@ -421,7 +421,7 @@ does not depend on this.
 
 | Phase | Weeks | Ships | Done when |
 | --- | --- | --- | --- |
-| 1. Explain | 0-6 | `@erst/core` (analysis model, taxonomy, classifier, balance-diff), `@erst/client` fast path, engine API `/v1/explain` and `/v1/analyze`, Guard web: explain any transaction | 90% of the corpus gets a specific cause; Guard live on mainnet |
+| 1. Explain | 0-6 | `@erstt/core` (analysis model, taxonomy, classifier, balance-diff), `@erstt/client` fast path, engine API `/v1/explain` and `/v1/analyze`, Guard web: explain any transaction | 90% of the corpus gets a specific cause; Guard live on mainnet |
 | 2. Prevent | 6-12 | Pre-sign check, clear signing, rules engine with 15+ rules, fix builders for the top 6 failures, React components, wallet adapter, first catalog bundle (5 protocols) | One wallet integration in production; failures prevented measured |
 | 3. Protect | 12-18 | Archival watch, approvals manager, agent policy engine, React Native app, integrator dashboard, local-engine spike result | Three integrations; Guard mobile in stores |
 

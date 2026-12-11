@@ -4,7 +4,7 @@
 import type { Metadata } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import Link from 'next/link';
-import '@erst/react/styles.css';
+import '@erstt/react/styles.css';
 import './globals.css';
 import styles from './layout.module.css';
 
@@ -30,6 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </Link>
           <nav className={styles.nav} aria-label="Main">
             <Link href="/check/">Check before signing</Link>
+            <Link href="/demo/">Wallet demo</Link>
             <a href="https://docs.erstt.xyz">Docs</a>
             <a href="https://github.com/dotandev/hintents">GitHub</a>
           </nav>

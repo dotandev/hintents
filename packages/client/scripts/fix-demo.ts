@@ -7,7 +7,7 @@
 //
 // Usage: tsx scripts/fix-demo.ts
 
-import { analyzeTransaction } from '@erst/core';
+import { analyzeTransaction } from '@erstt/core';
 import { Account, Address, Asset, Keypair, Networks, Operation, TransactionBuilder, nativeToScVal, rpc } from '@stellar/stellar-sdk';
 import { ErstClient } from '../src/index.js';
 

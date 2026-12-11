@@ -1,7 +1,7 @@
 # Copyright 2026 Erst Users
 # SPDX-License-Identifier: Apache-2.0
 #
-# Type-checks and tests the JavaScript SDK packages (@erst/core, @erst/client)
+# Type-checks and tests the JavaScript SDK packages (@erstt/core, @erstt/client)
 # against the evaluation corpus of real transactions, and builds Erst Guard.
 
 name: SDK (JavaScript)
@@ -38,7 +38,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - name: Build Erst Guard
-        run: npm run build -w @erst/guard
+        run: npm run build -w @erstt/guard
         env:
           NEXT_TELEMETRY_DISABLED: '1'
       - name: Evaluation report

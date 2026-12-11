@@ -1,10 +1,10 @@
-# @erst/core
+# @erstt/core
 
 Explain any Stellar transaction, and check one before it is signed. Runs
 locally: no network, no keys.
 
 ```ts
-import { analyzeTransaction, analyzeSimulation, evaluateRisks, verdict } from '@erst/core';
+import { analyzeTransaction, analyzeSimulation, evaluateRisks, verdict } from '@erstt/core';
 
 const analysis = analyzeTransaction({ network: 'mainnet', envelopeXdr, resultXdr, resultMetaXdr });
 if (analysis.outcome.kind === 'failure') {
@@ -24,4 +24,4 @@ verdict(findings);       // 'block' | 'confirm' | 'proceed'
 Measured against a corpus of real mainnet and testnet transactions; see the
 [repository](https://github.com/dotandev/hintents/tree/main/packages). For
 fetching, simulating and one-tap fixes over Soroban RPC, use
-[`@erst/client`](https://www.npmjs.com/package/@erst/client).
+[`@erstt/client`](https://www.npmjs.com/package/@erstt/client).

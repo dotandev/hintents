@@ -3,7 +3,7 @@
 
 // XDR decoding. stellar-sdk decodes XDR into its JSON form (snake_case keys,
 // unions as single-key objects, 64- and 128-bit integers as strings); the rest
-// of @erst/core works on that JSON so it never depends on accessor APIs.
+// of @erstt/core works on that JSON so it never depends on accessor APIs.
 
 import { xdr } from '@stellar/stellar-sdk';
 

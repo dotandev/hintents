@@ -1,10 +1,10 @@
-# @erst/client
+# @erstt/client
 
 The network side of the Erst SDK: fetch, simulate, explain and fix Stellar
 transactions over Soroban RPC. Works in browsers and Node.
 
 ```ts
-import { ErstClient } from '@erst/client';
+import { ErstClient } from '@erstt/client';
 
 const erst = new ErstClient({ network: 'mainnet' });
 
@@ -23,5 +23,5 @@ first; see the [packages README](https://github.com/dotandev/hintents/tree/main/
 Contract errors are named from each contract's own spec, and token symbols
 come from SEP-41 metadata. The SDK never signs and never holds keys.
 
-Built on [`@erst/core`](https://www.npmjs.com/package/@erst/core).
+Built on [`@erstt/core`](https://www.npmjs.com/package/@erstt/core).
 Documentation: [docs.erstt.xyz](https://docs.erstt.xyz).

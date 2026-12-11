@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
-import { analyzeTransaction } from '@erst/core';
+import { analyzeTransaction } from '@erstt/core';
 import { ErstClient, RpcError } from '../src/index.js';
 
 const coreTest = join(import.meta.dirname, '..', '..', 'core', 'test');
@@ -150,7 +150,7 @@ test('checkTransaction does not simulate classic envelopes (RPC cannot) and stil
 
 async function fixCase(cause: string, opts: { op?: 'pay-credit' | 'path-to-self'; feeStats?: unknown } = {}) {
   const { Account, Asset, Keypair, Networks, Operation, TransactionBuilder, xdr } = await import('@stellar/stellar-sdk');
-  const { analyzeTransaction } = await import('@erst/core');
+  const { analyzeTransaction } = await import('@erstt/core');
   const me = Keypair.random().publicKey();
   const issuer = Keypair.random().publicKey();
   const usdc = new Asset('USDC', issuer);

@@ -1,8 +1,8 @@
 // Copyright 2026 Erst Users
 // SPDX-License-Identifier: Apache-2.0
 
-import { formatAmount, shortAddress, type AssetDelta, type AuthGrant, type Finding, type InvocationNode, type TransactionAnalysis, type Verdict } from '@erst/core';
-import type { EngineReplay } from '@erst/client';
+import { formatAmount, shortAddress, type AssetDelta, type AuthGrant, type Finding, type InvocationNode, type TransactionAnalysis, type Verdict } from '@erstt/core';
+import type { EngineReplay } from '@erstt/client';
 import { useState, type ReactNode } from 'react';
 
 const xlm = (stroops: string | null) => (stroops === null ? null : `${formatAmount(stroops, 7)} XLM`);
@@ -18,7 +18,7 @@ export interface TransactionViewProps {
 /**
  * Renders an analysis for the person signing or reading it: the outcome and
  * next step first, then findings, what moves, steps, approvals, fees, and
- * developer details last. Style with @erst/react/styles.css.
+ * developer details last. Style with @erstt/react/styles.css.
  */
 export function TransactionView({ analysis, replay, hideDeveloperDetails }: TransactionViewProps) {
   const preview = analysis.source !== 'result';
