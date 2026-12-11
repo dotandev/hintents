@@ -1,8 +1,8 @@
 {
   "installCommand": "cd .. && npm ci --ignore-scripts --no-audit --no-fund",
-  "buildCommand": "cd .. && npm run build -w @erstt/core && npm run build -w @erstt/client && npm run build -w @erstt/guard",
+  "buildCommand": "cd .. && npm run build",
   "outputDirectory": "out",
-  "ignoreCommand": "[ \"$VERCEL_GIT_COMMIT_REF\" != \"main\" ] || git diff --quiet HEAD^ HEAD -- . ../core ../client",
+  "ignoreCommand": "[ \"$VERCEL_GIT_COMMIT_REF\" != \"main\" ] || git diff --quiet HEAD^ HEAD -- . ../core ../client ../react ../package.json ../package-lock.json",
   "git": {
     "deploymentEnabled": {
       "**": false,
