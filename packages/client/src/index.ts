@@ -24,6 +24,7 @@ import { contract, xdr } from '@stellar/stellar-sdk';
 import { proposeFix, type FixProposal } from './fixes.js';
 
 export type { FixProposal, FixStep } from './fixes.js';
+export { ErstBlockedError, ErstRejectedError, withErstReview, type ErstReviewOptions, type SignOptions, type TransactionSigner } from './signer.js';
 
 export const DEFAULT_RPC: Record<string, string> = {
   mainnet: 'https://mainnet.sorobanrpc.com',

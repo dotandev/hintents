@@ -3,5 +3,6 @@
 
 export { TransactionView, Findings, type TransactionViewProps } from './TransactionView.js';
 export { FixPanel, sep7Link, type FixPanelProps } from './FixPanel.js';
-export { SigningReview, canApprove, type SigningReviewProps } from './SigningReview.js';
+export { ReviewSheet, SigningReview, canApprove, type ReviewSheetProps, type SigningReviewProps } from './SigningReview.js';
+export { useReviewer } from './useReviewer.js';
 export { useTransactionCheck, useExplanation, type AsyncState } from './hooks.js';

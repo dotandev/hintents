@@ -71,3 +71,24 @@ test('sep7Link: testnet carries its passphrase, mainnet does not', () => {
   assert.match(sep7Link('AAAA', 'testnet'), /^web\+stellar:tx\?xdr=AAAA&network_passphrase=Test%20SDF%20Network/);
   assert.equal(sep7Link('AA+/', 'mainnet'), 'web+stellar:tx?xdr=AA%2B%2F');
 });
+
+test('ReviewSheet: "confirm" asks for an acknowledgement before signing', async () => {
+  const { ReviewSheet } = await import('../src/index.js');
+  const { Account, Keypair, Networks, Operation, TransactionBuilder } = await import('@stellar/stellar-sdk');
+  const { analyzeEnvelope } = await import('@erst/core');
+  const me = Keypair.random().publicKey();
+  const xdr = new TransactionBuilder(new Account(me, '0'), { fee: '100', networkPassphrase: Networks.TESTNET })
+    .addOperation(Operation.accountMerge({ destination: Keypair.random().publicKey() })).setTimeout(0).build().toXDR();
+  const a = analyzeEnvelope({ network: 'testnet', envelopeXdr: xdr });
+  const findings = evaluateRisks(a, { account: me });
+  const html = renderToStaticMarkup(<ReviewSheet analysis={{ ...a, findings, verdict: verdict(findings) }} onApprove={() => {}} onReject={() => {}} />);
+  assert.match(text(html), /I have read the points above and want to sign/);
+  assert.match(html, /<button[^>]*disabled[^>]*>Sign anyway<\/button>/);
+});
+
+test('ReviewSheet: "block" offers only Close', async () => {
+  const { ReviewSheet } = await import('../src/index.js');
+  const html = text(renderToStaticMarkup(<ReviewSheet analysis={analysis('simulation-transfer-insufficient')} onApprove={() => {}} onReject={() => {}} />));
+  assert.match(html, /Close/);
+  assert.doesNotMatch(html, /Sign anyway| Sign /);
+});

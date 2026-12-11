@@ -38,7 +38,6 @@ export interface SigningReviewProps {
  */
 export function SigningReview({ client, envelopeXdr, context, onApprove, onReject, failMode = 'closed' }: SigningReviewProps) {
   const check = useTransactionCheck(client, envelopeXdr, context);
-  const [acknowledged, setAcknowledged] = useState(false);
 
   if (check.status === 'idle' || check.status === 'loading') {
     return (
@@ -78,10 +77,23 @@ export function SigningReview({ client, envelopeXdr, context, onApprove, onRejec
     );
   }
 
-  const analysis = check.data;
+  return <ReviewSheet analysis={check.data} onApprove={() => onApprove(check.data)} onReject={onReject} />;
+}
+
+export interface ReviewSheetProps {
+  analysis: TransactionAnalysis;
+  onApprove: () => void;
+  onReject: () => void;
+}
+
+/**
+ * The review for an analysis you already have, enforcing its verdict: "block"
+ * offers only Close, "confirm" needs an acknowledgement, "proceed" signs.
+ */
+export function ReviewSheet({ analysis, onApprove, onReject }: ReviewSheetProps) {
+  const [acknowledged, setAcknowledged] = useState(false);
   const verdict = analysis.verdict ?? 'proceed';
   const approvable = canApprove(verdict, acknowledged);
-
   return (
     <div className="erst-review">
       <TransactionView analysis={analysis} hideDeveloperDetails />
@@ -96,7 +108,7 @@ export function SigningReview({ client, envelopeXdr, context, onApprove, onRejec
           {verdict === 'block' ? 'Close' : 'Reject'}
         </button>
         {verdict !== 'block' && (
-          <button type="button" className="erst-primary" disabled={!approvable} onClick={() => onApprove(analysis)}>
+          <button type="button" className="erst-primary" disabled={!approvable} onClick={onApprove}>
             {verdict === 'confirm' ? 'Sign anyway' : 'Sign'}
           </button>
         )}

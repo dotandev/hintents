@@ -16,6 +16,10 @@ check.findings;  // risk findings with evidence
 const fix = await erst.fixTransaction(failedXdr, analysis);       // one-tap fix, unsigned
 ```
 
+Wrap a Stellar Wallets Kit (or any signer with its `signTransaction` shape)
+with `withErstReview(kit, { client, review })` and every signature is checked
+first; see the [packages README](https://github.com/dotandev/hintents/tree/main/packages).
+
 Contract errors are named from each contract's own spec, and token symbols
 come from SEP-41 metadata. The SDK never signs and never holds keys.
 
