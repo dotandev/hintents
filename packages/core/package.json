@@ -1,6 +1,6 @@
 {
   "name": "@erstt/core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Explain and analyze Stellar transactions: failure causes, asset movements and authorizations. Runs locally, no network.",
   "license": "Apache-2.0",
   "type": "module",
