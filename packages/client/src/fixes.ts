@@ -60,6 +60,8 @@ const NOT_FIXABLE: Partial<Record<CauseCode, string>> = {
   fee_unaffordable: 'Add XLM to the account that pays the fee.',
   offer_not_found: 'Refresh your open offers in the app.',
   auth_already_used: 'Ask the app for a fresh authorization request.',
+  auth_expired: 'Ask the app for a fresh authorization request, and sign and submit it promptly.',
+  auth_bad_signature: 'Sign the request again with the right account, on the right network.',
 };
 
 /** Proposes a fix for a failed analysis of `envelopeXdr`, or explains why there is none. */
@@ -75,7 +77,7 @@ export async function proposeFix(runtime: FixRuntime, envelopeXdr: string, analy
   const toSelf = failedOp?.destination !== undefined && failedOp.destination === failedOp.source;
   const missingOwnTrustline =
     cause.code === 'no_trustline' &&
-    (toSelf || cause.message.includes('sending') || cause.resultCodes.some((c) => /src_no_trust|sell_no_trust|Error\(contract, 13\)/.test(c)));
+    (toSelf || cause.message.includes('sending') || cause.resultCodes.some((c) => /src_no_trust|sell_no_trust|buy_no_trust|Error\(contract, 13\)/.test(c)));
   if (cause.code === 'no_trustline' && !missingOwnTrustline) {
     return { fixable: false, cause: cause.code, reason: 'The recipient has not added this asset. They have to add it (a trustline) before they can receive it.' };
   }

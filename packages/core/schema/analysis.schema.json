@@ -208,6 +208,8 @@
             "fee_unaffordable",
             "auth_missing_signature",
             "auth_already_used",
+            "auth_expired",
+            "auth_bad_signature",
             "allowance_too_low",
             "auth_failed",
             "resource_limit_exceeded",
