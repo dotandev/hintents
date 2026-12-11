@@ -1,6 +1,6 @@
 {
   "name": "@erstt/react",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "React components for the Erst SDK: a pre-sign review, findings, failure explanations and one-tap fixes for Stellar transactions.",
   "license": "Apache-2.0",
   "type": "module",
@@ -31,8 +31,8 @@
     "react": ">=18"
   },
   "dependencies": {
-    "@erstt/client": "0.1.0",
-    "@erstt/core": "0.1.0",
+    "@erstt/client": "0.1.1",
+    "@erstt/core": "0.1.1",
     "@stellar/stellar-sdk": "^17.5.0"
   },
   "devDependencies": {
