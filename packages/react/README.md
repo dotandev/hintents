@@ -30,6 +30,8 @@ signs directly. If the check cannot run, signing is disabled unless you pass
 | `TransactionView` | Any analysis: outcome and next step, findings, what moves, steps, approvals, fees, developer details |
 | `Findings` | The rules engine's findings with evidence |
 | `FixPanel` | "Fix it": builds corrected transactions; pass `onSign` to sign in your wallet, or it offers SEP-7 links |
+| `ReviewSheet` | The review for an analysis you already have, with verdict-aware buttons |
+| `useReviewer` | The `review` function for `withErstReview` (Stellar Wallets Kit), shown as a modal dialog |
 | `useTransactionCheck`, `useExplanation` | The hooks behind them |
 
 Theme with the `--erst-*` custom properties in `styles.css` (colours, radius,

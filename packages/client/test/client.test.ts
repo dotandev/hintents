@@ -206,3 +206,78 @@ test('fix: failures no transaction can fix say who has to act', async () => {
   assert.equal(funds.fix.fixable, false);
   assert.match(!funds.fix.fixable ? funds.fix.reason : '', /Add funds/);
 });
+
+/* ---------------------------------------------------- wallet adapter */
+
+async function reviewCase(fixtureName: string, opts: { approve?: boolean; autoApprove?: boolean; rpcDown?: boolean; failMode?: 'open' | 'closed' } = {}) {
+  const { withErstReview } = await import('../src/index.js');
+  const f = JSON.parse(readFileSync(join(coreTest, 'fixtures', `${fixtureName}.json`), 'utf8'));
+  const { fetchImpl } = scripted(
+    opts.rpcDown ? {} : { simulateTransaction: () => f.simulation, getLatestLedger: () => ({ sequence: 1000 }), getLedgerEntries: () => ({ entries: [] }) },
+  );
+  const client = new ErstClient({ network: 'testnet', rpcUrl: 'http://localhost:8000', fetch: fetchImpl });
+  const signed: string[] = [];
+  const reviewed: string[] = [];
+  // Shaped like StellarWalletsKit v2: static-style object with other members.
+  const kit = {
+    name: 'kit',
+    getAddress: async () => ({ address: f.from }),
+    signTransaction: async (xdr: string, _opts?: Record<string, unknown>) => {
+      signed.push(xdr);
+      return { signedTxXdr: `signed:${xdr.slice(0, 8)}` };
+    },
+  };
+  const guarded = withErstReview(kit, {
+    client,
+    review: async (a) => {
+      reviewed.push(a.verdict ?? '?');
+      return opts.approve ?? true;
+    },
+    autoApprove: opts.autoApprove,
+    failMode: opts.failMode,
+  });
+  let error: Error | null = null;
+  let result: { signedTxXdr: string } | null = null;
+  try {
+    result = await guarded.signTransaction(f.envelopeXdr, { networkPassphrase: 'Test SDF Network ; September 2015', address: f.from });
+  } catch (e) {
+    error = e as Error;
+  }
+  return { guarded, signed, reviewed, error, result, f };
+}
+
+test('wallet adapter: a transaction that would succeed is reviewed, then signed', async () => {
+  const r = await reviewCase('simulation-transfer-ok');
+  assert.deepEqual(r.reviewed, ['proceed']);
+  assert.equal(r.signed.length, 1);
+  assert.match(r.result?.signedTxXdr ?? '', /^signed:/);
+  assert.equal((await r.guarded.getAddress()).address, r.f.from, 'other kit members pass through');
+});
+
+test('wallet adapter: autoApprove skips the review only for "proceed"', async () => {
+  const r = await reviewCase('simulation-transfer-ok', { autoApprove: true });
+  assert.deepEqual(r.reviewed, []);
+  assert.equal(r.signed.length, 1);
+});
+
+test('wallet adapter: "block" never reaches the wallet, even if the review says yes', async () => {
+  const r = await reviewCase('simulation-transfer-insufficient', { approve: true, autoApprove: true });
+  assert.deepEqual(r.reviewed, ['block'], 'the user is shown why');
+  assert.equal(r.signed.length, 0);
+  assert.equal(r.error?.name, 'ErstBlockedError');
+  assert.match(r.error?.message ?? '', /will fail/);
+});
+
+test('wallet adapter: declining in the review stops signing', async () => {
+  const r = await reviewCase('simulation-transfer-ok', { approve: false });
+  assert.equal(r.signed.length, 0);
+  assert.equal(r.error?.name, 'ErstRejectedError');
+});
+
+test('wallet adapter: when the check cannot run, it fails closed by default', async () => {
+  const closed = await reviewCase('simulation-transfer-ok', { rpcDown: true });
+  assert.equal(closed.signed.length, 0);
+  assert.match(closed.error?.message ?? '', /could not check/);
+  const open = await reviewCase('simulation-transfer-ok', { rpcDown: true, failMode: 'open' });
+  assert.equal(open.signed.length, 1);
+});

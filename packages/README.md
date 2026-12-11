@@ -55,6 +55,35 @@ unrecognized events and high fee limits. A rule that lacks the facts it needs
 stays silent. Only predicted failures and denylist hits block; on the
 corpus, no real successful transaction asks for confirmation.
 
+### Stellar Wallets Kit (and any compatible signer)
+
+`withErstReview` puts the pre-sign check in front of anything with the Wallets
+Kit shape, `signTransaction(xdr, { networkPassphrase, address })`. That covers
+the kit's static v2 class, a v1 kit instance, or a wallet adapter of your own.
+Erst does not depend on the kit.
+
+```tsx
+import { StellarWalletsKit } from '@creit-tech/stellar-wallets-kit/sdk';
+import { ErstClient, withErstReview } from '@erst/client';
+import { useReviewer } from '@erst/react';
+
+const erst = new ErstClient({ network: 'mainnet' });
+
+function App() {
+  const { review, dialog } = useReviewer(); // a modal with the review sheet
+  const kit = useMemo(() => withErstReview(StellarWalletsKit, { client: erst, review }), [review]);
+  // Use kit exactly like StellarWalletsKit: every signTransaction is checked first.
+  return <>{dialog}<Wallet kit={kit} /></>;
+}
+```
+
+The check runs for the signing `address`. A **block** verdict never reaches the
+wallet (`ErstBlockedError`), even if the review approves. **confirm** needs the
+user's acknowledgement, and declining throws `ErstRejectedError`. **proceed**
+can skip the review with `autoApprove: true`. If the check cannot run, signing
+is refused unless `failMode: 'open'`. All other kit methods pass through
+unchanged.
+
 ### One-tap fixes
 
 ```ts

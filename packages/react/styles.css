@@ -127,3 +127,6 @@ li[data-severity='warn'] .erst-sev { background: var(--erst-warn); color: var(--
 .erst-review-actions { display: flex; justify-content: flex-end; gap: 0.6rem; }
 .erst-ack { display: flex; gap: 0.6rem; align-items: flex-start; font-weight: 600; }
 .erst-ack input { margin-top: 0.3rem; }
+
+.erst-dialog { width: min(40rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); padding: 1rem; border: 1px solid var(--erst-border); border-radius: var(--erst-radius); background: var(--erst-surface-2); color: var(--erst-text); overflow: auto; }
+.erst-dialog::backdrop { background: rgb(0 0 0 / 0.45); }
