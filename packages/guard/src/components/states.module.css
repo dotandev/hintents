@@ -10,15 +10,30 @@
 .panel p { margin: 0.3rem 0; color: var(--text-2); }
 .skeleton { display: grid; gap: 1rem; }
 .bar {
+  position: relative;
   height: 5.5rem;
+  border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: linear-gradient(90deg, var(--surface-2), var(--surface), var(--surface-2));
-  background-size: 200% 100%;
-  animation: shimmer 1.4s ease-in-out infinite;
+  background: var(--surface);
+  overflow: hidden;
 }
 .bar:nth-child(2) { height: 8rem; }
 .bar:nth-child(3) { height: 4rem; }
-@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+/* Waiting looks like reading: the guard beam passes over each panel in turn. */
+.bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent calc(100% - 140px), color-mix(in srgb, var(--signal) 14%, transparent) calc(100% - 2px), color-mix(in srgb, var(--signal) 70%, transparent) calc(100% - 1px), transparent);
+  animation: read 1.6s linear infinite;
+}
+.bar:nth-child(2)::after { animation-delay: 180ms; }
+.bar:nth-child(3)::after { animation-delay: 360ms; }
+@keyframes read {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+.status { margin: 0; color: var(--muted); font-size: 0.88rem; }
 .again { margin-top: 1rem; }
 .link {
   display: inline-block;

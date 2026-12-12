@@ -11,6 +11,7 @@
   background: var(--surface-2);
 }
 .network {
+  transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
   padding: 0.3rem 0.8rem;
   border: 0;
   border-radius: 7px;
@@ -30,7 +31,11 @@
   border-radius: var(--radius);
   background: var(--surface);
 }
-.inputRow:focus-within { border-color: var(--focus); }
+.inputRow { transition: border-color 200ms ease, box-shadow 240ms var(--ease-out); }
+.inputRow:focus-within {
+  border-color: color-mix(in srgb, var(--signal) 70%, var(--border-strong));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--signal) 14%, transparent), 0 10px 30px -12px color-mix(in srgb, var(--signal) 45%, transparent);
+}
 .input {
   border: 0;
   resize: vertical;
@@ -52,8 +57,11 @@
   font-weight: 650;
   cursor: pointer;
 }
-.submit:hover { opacity: 0.9; }
-.error { margin: 0; color: var(--bad); font-size: 0.9rem; }
+.submit { transition: transform 120ms var(--ease-out), opacity 160ms ease; }
+.submit:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .submit:hover { opacity: 0.9; } }
+.error { margin: 0; color: var(--bad); font-size: 0.9rem; animation: nudge 240ms var(--ease-out) both; }
+@keyframes nudge { from { opacity: 0; translate: 0 -4px; } }
 .examples { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.88rem; color: var(--muted); }
 .chip {
   padding: 0.3rem 0.75rem;
@@ -64,7 +72,9 @@
   cursor: pointer;
   font-size: 0.85rem;
 }
-.chip:hover:not(:disabled) { border-color: var(--text-2); }
+.chip { transition: border-color 160ms ease, transform 120ms var(--ease-out); }
+.chip:active:not(:disabled) { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .chip:hover:not(:disabled) { border-color: var(--signal); } }
 .chip:disabled { opacity: 0.6; cursor: progress; }
 @media (max-width: 480px) {
   .inputRow { grid-template-columns: minmax(0, 1fr); }

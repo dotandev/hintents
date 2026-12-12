@@ -22,6 +22,10 @@
   --in: #15803d;
   --out: #b42318;
   --radius: 14px;
+  --signal: #0f766e;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --font-display: var(--font-display-face), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: var(--font-mono-face), ui-monospace, 'SF Mono', Menlo, monospace;
   color-scheme: light;
@@ -48,6 +52,7 @@
     --warn-bg: #2a2110;
     --in: #4ade80;
     --out: #ff7b72;
+    --signal: #2dd4bf;
     color-scheme: dark;
   }
 }
@@ -86,6 +91,56 @@ a { color: inherit; }
 code, .mono { font-family: var(--font-mono); font-size: 0.92em; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
 button { font: inherit; }
+
+/* Results arrive: the outcome is scanned once by the guard beam, then each
+   section settles in, 50 ms apart. Seen occasionally, so kept under 300 ms each. */
+.erst-stack > *, .erst-fix {
+  animation: settle 280ms var(--ease-out) both;
+}
+.erst-stack > :nth-child(2) { animation-delay: 160ms; }
+.erst-stack > :nth-child(3) { animation-delay: 210ms; }
+.erst-stack > :nth-child(4) { animation-delay: 260ms; }
+.erst-stack > :nth-child(5) { animation-delay: 310ms; }
+.erst-stack > :nth-child(6) { animation-delay: 360ms; }
+.erst-stack > :nth-child(n + 7) { animation-delay: 410ms; }
+.erst-fix { animation-delay: 460ms; }
+@keyframes settle {
+  from { opacity: 0; translate: 0 8px; }
+}
+.erst-outcome { position: relative; overflow: hidden; isolation: isolate; }
+.erst-outcome::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent calc(100% - 120px), color-mix(in srgb, var(--signal) 22%, transparent) calc(100% - 2px), var(--signal) calc(100% - 1px), transparent);
+  transform: translateX(-100%);
+  animation: scan 900ms var(--ease-in-out) 60ms both;
+}
+.erst-outcome[data-state='bad']::after {
+  background: linear-gradient(90deg, transparent calc(100% - 120px), color-mix(in srgb, var(--bad) 22%, transparent) calc(100% - 2px), var(--bad) calc(100% - 1px), transparent);
+}
+@keyframes scan {
+  from { transform: translateX(-100%); opacity: 1; }
+  80% { opacity: 1; }
+  to { transform: translateX(100%); opacity: 0; }
+}
+.erst-outcome .erst-dot { box-shadow: 0 0 0 0 currentColor; animation: beat 1.8s var(--ease-out) 700ms 2; }
+@keyframes beat {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent); }
+  to { box-shadow: 0 0 0 10px transparent; }
+}
+
+/* Press feedback on every button-like control. */
+.erst-primary, .erst-ghost { transition: transform 120ms var(--ease-out), opacity 160ms ease; }
+.erst-primary:active, .erst-ghost:active { transform: scale(0.97); }
+
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .erst-outcome::after { display: none; }
 }
