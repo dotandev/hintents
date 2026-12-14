@@ -45,7 +45,7 @@ jobs:
           IMAGE="ghcr.io/$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')/erst-playground-api"
           echo "tags=${IMAGE}:latest,${IMAGE}:sha-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
 
-      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: playground-api
           platforms: linux/amd64
