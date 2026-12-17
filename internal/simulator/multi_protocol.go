@@ -199,6 +199,11 @@ func cloneRequest(req *SimulationRequest) *SimulationRequest {
 		reqCopy.MockBaseFee = &baseFee
 	}
 
+	if req.ResourceFeeConfig != nil {
+		feeCfg := *req.ResourceFeeConfig
+		reqCopy.ResourceFeeConfig = &feeCfg
+	}
+
 	if req.MockGasPrice != nil {
 		gasPrice := *req.MockGasPrice
 		reqCopy.MockGasPrice = &gasPrice

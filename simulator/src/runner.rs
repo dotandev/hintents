@@ -225,6 +225,17 @@ impl SimHost {
         Ok(self.ledger_snapshot.fork())
     }
 
+    /// Finishes the current host and returns its final storage.
+    ///
+    /// The inner host is replaced with a fresh, empty one, so this should only
+    /// be called once execution is over (e.g. to compute rent changes).
+    pub fn take_final_storage(&mut self) -> Result<Storage, SimHostError> {
+        let fresh = Host::with_storage_and_budget(Storage::default(), Budget::default());
+        let host = std::mem::replace(&mut self.inner, fresh);
+        let (storage, _events) = host.try_finish()?;
+        Ok(storage)
+    }
+
     /// Returns the host events that have been emitted so far.
     #[instrument(level = "debug", skip(self))]
     pub fn events(&self) -> Result<Events, SimHostError> {

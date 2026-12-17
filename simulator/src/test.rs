@@ -523,8 +523,17 @@ mod contract_execution_tests {
             include_linear_memory: false,
             enable_asset_safety: false,
             pprof_output_path: None,
+            ledger_sequence: None,
+            resource_fee_config: None,
         };
-        let result = execute_operations(&sim_host, &operations, &request, &mut coverage);
+        let mut return_values_size = 0u32;
+        let result = execute_operations(
+            &sim_host,
+            &operations,
+            &request,
+            &mut coverage,
+            &mut return_values_size,
+        );
         assert!(result.is_ok());
 
         let logs = result.unwrap();

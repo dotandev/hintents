@@ -4,6 +4,7 @@
 #![allow(dead_code)]
 
 use crate::asset_tracker::AssetAnomaly;
+use crate::fees::{ResourceFeeConfig, ResourceFeeReport};
 use crate::gas_optimizer::OptimizationReport;
 use crate::source_mapper::SourceLocation;
 use crate::stack_trace::WasmStackTrace;
@@ -62,6 +63,14 @@ pub struct SimulationRequest {
     /// to this path as a `.pb` file viewable with `go tool pprof`.
     #[serde(default)]
     pub pprof_output_path: Option<String>,
+    /// Ledger sequence the transaction was applied in (sent by the Go bridge).
+    #[serde(default)]
+    pub ledger_sequence: Option<u32>,
+    /// Optional network fee configuration. When present, the simulator
+    /// computes the Soroban resource fee after execution and compares it with
+    /// the declared `SorobanTransactionData.resource_fee`.
+    #[serde(default)]
+    pub resource_fee_config: Option<ResourceFeeConfig>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone)]
@@ -109,6 +118,10 @@ pub struct SimulationResponse {
     /// Base64-encoded pprof protobuf data when `pprof_output_path` is set.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pprof_profile: Option<String>,
+    /// Resource fee breakdown, present when `resource_fee_config` was supplied
+    /// and the transaction is a Soroban transaction.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub resource_fee: Option<ResourceFeeReport>,
 }
 
 #[derive(Debug, Serialize)]

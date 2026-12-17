@@ -93,6 +93,80 @@
       "type": "integer",
       "minimum": 0,
       "description": "Optional byte offset in the WASM module"
+    },
+    "resource_fee": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Soroban resource fee breakdown compared with the declared resourceFee",
+      "required": ["non_refundable", "refundable", "required", "declared", "sufficient", "resources"],
+      "properties": {
+        "non_refundable": {
+          "type": "integer"
+        },
+        "refundable": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["rent", "events", "total"],
+          "properties": {
+            "rent": {
+              "type": "integer"
+            },
+            "events": {
+              "type": "integer"
+            },
+            "total": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": {
+          "type": "integer"
+        },
+        "declared": {
+          "type": "integer"
+        },
+        "sufficient": {
+          "type": "boolean"
+        },
+        "resources": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "instructions": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "disk_read_entries": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "write_entries": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "disk_read_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "write_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "transaction_size_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "contract_events_size_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "rent_changes": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
     }
   },
   "allOf": [
