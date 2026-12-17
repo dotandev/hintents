@@ -53,7 +53,7 @@ erst generate-bindings contract.wasm \
 output-directory/
 ├── types.ts              # Type definitions
 ├── client.ts             # Main client class
-├── erst-integration.ts   # Erst simulator
+├── erst-integration.ts   # Erstt simulator
 ├── index.ts              # Exports
 ├── package.json          # NPM config
 └── README.md             # Usage docs
@@ -84,7 +84,7 @@ const result = await client.transfer(
 ```
 
 
-### Simulation with Erst
+### Simulation with Erstt
 
 ```typescript
 // Simulate before executing
@@ -215,7 +215,7 @@ const result = await client.someMethod(
 );
 ```
 
-### Custom Erst Path
+### Custom Erstt Path
 
 ```typescript
 const simulator = new ErstSimulator({
@@ -393,7 +393,7 @@ Build with spec:
 soroban contract build
 ```
 
-### Erst Not Found
+### Erstt Not Found
 
 **Problem:** `erst: command not found`
 

@@ -1,0 +1,355 @@
+/* Copyright 2026 Erst Users
+   SPDX-License-Identifier: Apache-2.0 */
+
+/* Design tokens copied from erst-ui/src/app/globals.css so the docs match the
+   landing page. Keep the two blocks in sync. */
+
+:root {
+  /* Surfaces */
+  --bg: #08090a;
+  --bg-elevated: #0d0e10;
+  --surface: #141518;
+  --surface-hover: #1b1d21;
+  --border: #212327;
+  --border-strong: #2e3137;
+
+  /* Text */
+  --text: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #7d8592; /* 4.9:1 or better on every dark surface */
+
+  /* Brand accent — signal lime on near-black. Reserved for CTAs, links, active states. */
+  --accent: #a3e635;
+  --accent-strong: #bef264;
+  --accent-dim: rgba(163, 230, 53, 0.12);
+  --accent-foreground: #0e1a02;
+
+  /* Semantic */
+  --success: #4ade80;
+  --success-dim: rgba(74, 222, 128, 0.12);
+  --warning: #fbbf24;
+  --warning-dim: rgba(251, 191, 36, 0.12);
+  --error: #f87171;
+  --error-dim: rgba(248, 113, 113, 0.12);
+  --info: #60a5fa;
+
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  --font-sans: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+}
+
+/* ---------- Light theme ----------
+   Applies when explicitly chosen ([data-theme="light"]), or under "auto"
+   (no data-theme attribute at all) when the OS prefers light. */
+
+:root[data-theme='light'] {
+  --bg: #ffffff;
+  --bg-elevated: #fafafa;
+  --surface: #f4f4f5;
+  --surface-hover: #e4e4e7;
+  --border: #e4e4e7;
+  --border-strong: #d4d4d8;
+  --text: #18181b;
+  --text-secondary: #52525b;
+  --text-muted: #71717a;
+  --accent: #65a30d;
+  --accent-strong: #4d7c0f;
+  --accent-dim: rgba(101, 163, 13, 0.1);
+  --accent-foreground: #ffffff;
+  --success: #15803d;
+  --success-dim: rgba(22, 163, 74, 0.1);
+  --warning: #d97706;
+  --warning-dim: rgba(217, 119, 6, 0.1);
+  --error: #dc2626;
+  --error-dim: rgba(220, 38, 38, 0.1);
+  --info: #2563eb;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']):not([data-theme='light']) {
+    --bg: #ffffff;
+    --bg-elevated: #fafafa;
+    --surface: #f4f4f5;
+    --surface-hover: #e4e4e7;
+    --border: #e4e4e7;
+    --border-strong: #d4d4d8;
+    --text: #18181b;
+    --text-secondary: #52525b;
+    --text-muted: #71717a;
+    --accent: #65a30d;
+    --accent-strong: #4d7c0f;
+    --accent-dim: rgba(101, 163, 13, 0.1);
+    --accent-foreground: #ffffff;
+    --success: #15803d;
+    --success-dim: rgba(22, 163, 74, 0.1);
+    --warning: #d97706;
+    --warning-dim: rgba(217, 119, 6, 0.1);
+    --error: #dc2626;
+    --error-dim: rgba(220, 38, 38, 0.1);
+    --info: #2563eb;
+  }
+}
+
+/* Docs-only tokens */
+:root {
+  --info-dim: rgba(96, 165, 250, 0.12);
+  --topbar-h: 3.5rem;
+  --sidebar-w: 16.5rem;
+  --toc-w: 14rem;
+  --measure: 70ch;
+  --radius: 8px;
+}
+:root[data-theme='light'] {
+  --info-dim: rgba(37, 99, 235, 0.08);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']):not([data-theme='light']) {
+    --info-dim: rgba(37, 99, 235, 0.08);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+  scroll-padding-top: calc(var(--topbar-h) + 1.25rem);
+  -webkit-text-size-adjust: 100%;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) {
+    color-scheme: light;
+  }
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+body {
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+}
+
+::selection {
+  background-color: var(--accent-dim);
+  color: var(--accent-strong);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Prose ---------- */
+
+.prose {
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--text-secondary);
+  max-width: var(--measure);
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.prose > :first-child {
+  margin-top: 0;
+}
+
+.prose p,
+.prose ul,
+.prose ol {
+  margin: 0 0 1.1em;
+}
+
+.prose strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.prose h2,
+.prose h3,
+.prose h4 {
+  color: var(--text);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  position: relative;
+}
+
+.prose h2 {
+  font-size: 1.4rem;
+  margin: 2em 0 0.7em;
+  padding-top: 1.2em;
+  border-top: 1px solid var(--border);
+}
+
+.prose h3 {
+  font-size: 1.1rem;
+  margin: 1.9em 0 0.5em;
+}
+
+.prose h4 {
+  font-size: 1rem;
+  margin: 1.5em 0 0.4em;
+}
+
+.prose .heading-anchor {
+  margin-left: 0.4em;
+  color: var(--text-muted);
+  text-decoration: none;
+  font-weight: 400;
+  opacity: 0;
+  transition: opacity 150ms var(--ease-out);
+}
+
+.prose h2:hover .heading-anchor,
+.prose h3:hover .heading-anchor,
+.prose h4:hover .heading-anchor {
+  opacity: 1;
+}
+
+.prose a:not([class]) {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: color 150ms var(--ease-out), text-decoration-color 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .prose a:not([class]):hover {
+    color: var(--accent-strong);
+    text-decoration-thickness: 2px;
+  }
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 1.4em;
+}
+
+.prose li {
+  margin: 0.3em 0;
+}
+
+.prose li::marker {
+  color: var(--text-muted);
+}
+
+.prose :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  padding: 0.12em 0.38em;
+  border-radius: 5px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  overflow-wrap: break-word;
+}
+
+.prose td code,
+.prose th code {
+  white-space: nowrap;
+}
+
+.prose td:last-child {
+  min-width: 13rem;
+}
+
+.prose blockquote {
+  margin: 1.2em 0;
+  padding: 0.2em 0 0.2em 1em;
+  border-left: 2px solid var(--border-strong);
+  color: var(--text-secondary);
+}
+
+.prose hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 2em 0;
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.prose th,
+.prose td {
+  text-align: left;
+  padding: 0.55em 0.8em;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.prose th {
+  color: var(--text);
+  font-weight: 600;
+  background: var(--bg-elevated);
+  white-space: nowrap;
+}
+
+.prose img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* ---------- Shiki (dual theme via CSS variables) ---------- */
+
+.shiki span {
+  color: var(--shiki-dark);
+}
+:root[data-theme='light'] .shiki span {
+  color: var(--shiki-light);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']):not([data-theme='light']) .shiki span {
+    color: var(--shiki-light);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,338 @@
+.frame {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.7;
+}
+
+@media (min-width: 900px) {
+  .frame {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}
+
+.panel {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.panelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  height: 2.25rem;
+  padding: 0 0.9rem;
+  border-bottom: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text-secondary);
+}
+
+.status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--info);
+}
+
+.status[data-state='err'] {
+  color: var(--error);
+}
+
+.status[data-state='err']::before {
+  background-color: var(--error);
+}
+
+.log {
+  padding: 0.85rem 0.9rem 1rem;
+  min-height: 10.5rem;
+}
+
+.command {
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 0.35rem;
+}
+
+.prompt {
+  color: var(--text-muted);
+  margin-right: 0.6rem;
+  user-select: none;
+}
+
+.caret {
+  display: inline-block;
+  width: 0.5em;
+  height: 1.05em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background-color: var(--text-secondary);
+  animation: blink 1s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.mark {
+  width: 1ch;
+  flex-shrink: 0;
+  text-align: center;
+}
+
+.step[data-kind='ok'] .mark {
+  color: var(--success);
+}
+
+.step[data-kind='run'] .mark {
+  color: var(--info);
+}
+
+.step[data-kind='err'] {
+  color: var(--error);
+}
+
+.step[data-kind='hint'] {
+  color: var(--text);
+}
+
+.step[data-kind='hint'] .mark {
+  color: var(--accent-strong);
+}
+
+.detail {
+  margin-left: auto;
+  padding-left: 0.75rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.step[data-kind='err'] .detail {
+  color: var(--error);
+  opacity: 0.8;
+}
+
+.bar {
+  position: relative;
+  flex: 1 1 4rem;
+  max-width: 7rem;
+  height: 4px;
+  border-radius: 2px;
+  background-color: var(--border);
+  overflow: hidden;
+}
+
+.barFill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  background-color: var(--info);
+}
+
+.step[data-kind='ok'] .barFill {
+  background-color: var(--success);
+}
+
+.source {
+  position: relative;
+  margin: 0;
+  padding: 0.6rem 0;
+  overflow-x: auto;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.srcLine {
+  position: relative;
+  display: flex;
+  white-space: pre;
+  padding-right: 0.9rem;
+}
+
+.srcLine code {
+  font-family: inherit;
+}
+
+.gutter {
+  position: relative;
+  flex-shrink: 0;
+  width: 3.4rem;
+  padding-right: 0.9rem;
+  text-align: right;
+  color: var(--text-muted);
+  user-select: none;
+}
+
+.srcLine[data-trap] {
+  background-color: var(--error-dim);
+  color: var(--text);
+  box-shadow: inset 2px 0 0 var(--error);
+}
+
+.srcLine[data-trap] .gutter {
+  color: var(--error);
+}
+
+.trapMark {
+  position: absolute;
+  left: 0.55rem;
+  color: var(--error);
+}
+
+.trapFlash {
+  position: absolute;
+  inset: 0;
+  background-color: var(--error);
+  pointer-events: none;
+}
+
+.hint {
+  margin: 0 0.9rem 0.9rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  line-height: 1.6;
+  white-space: normal;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 300ms var(--ease-out), transform 300ms var(--ease-out);
+}
+
+.hint[data-visible] {
+  opacity: 1;
+  transform: none;
+}
+
+.hint code {
+  font-family: inherit;
+  color: var(--text);
+}
+
+.replay {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 1.6rem;
+  padding: 0 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+  transition: color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+}
+
+.replay:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.replay:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caret {
+    animation: none;
+  }
+}
+
+/* Cursor spotlight across both panels (mouse only; see lib/spotlight). */
+.frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 10px;
+  opacity: 0;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--accent) 7%, transparent),
+    transparent 60%
+  );
+  transition: opacity 300ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .frame:hover::after {
+    opacity: 1;
+  }
+}
+
+/* Scan beam that runs down the source while erst-sim replays. */
+.scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  /* y is animated to the trapped line's offsetTop, which includes padding. */
+  top: 0;
+  height: 1.7em;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--info) 18%, transparent) 20%,
+    color-mix(in srgb, var(--info) 18%, transparent) 80%,
+    transparent
+  );
+  border-top: 1px solid color-mix(in srgb, var(--info) 55%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--info) 55%, transparent);
+}
+
+/* Drawn link from the mapped log line to the trapped source line. */
+.link {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 2;
+}
+
+.linkPath {
+  stroke: var(--error);
+  stroke-width: 1.5;
+  stroke-dasharray: 1 0;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--error) 50%, transparent));
+}
+
+.linkDot {
+  fill: var(--error);
+}
+
+.linkDotEnd {
+  fill: var(--error);
+}

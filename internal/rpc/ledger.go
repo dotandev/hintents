@@ -5,9 +5,9 @@ package rpc
 
 import (
 	"encoding/base64"
-	"time"
 
 	"github.com/dotandev/hintents/internal/errors"
+	"github.com/dotandev/hintents/internal/state"
 	hProtocol "github.com/stellar/go-stellar-sdk/protocols/horizon"
 	"github.com/stellar/go-stellar-sdk/xdr"
 )
@@ -18,37 +18,16 @@ type LedgerEntryPair struct {
 	EntryXDR string
 }
 
+// LedgerHeaderResponse contains essential ledger header information needed
+// for transaction replay simulation. The type lives in internal/types so that
+// packages such as internal/state can use it without importing this package
+// (which would create an import cycle through the cache layer).
+
 // LedgerHeaderResponse contains essential ledger header information
 // needed for transaction replay simulation. This structure provides
 // all the metadata required to recreate the blockchain state at the
 // time a transaction was executed.
-type LedgerHeaderResponse struct {
-	// Core ledger identifiers
-	Sequence uint32 // Ledger sequence number
-	Hash     string // Ledger hash (hex-encoded SHA-256)
-	PrevHash string // Previous ledger hash
-
-	// Timing information
-	CloseTime time.Time // When the ledger closed
-
-	// Protocol and network parameters
-	ProtocolVersion uint32 // Stellar protocol version
-	BaseFee         int32  // Base fee in stroops (1 stroop = 0.0000001 XLM)
-	BaseReserve     int32  // Base reserve in stroops
-	MaxTxSetSize    int32  // Maximum transaction set size
-
-	// Network state
-	TotalCoins string // Total lumens in circulation
-	FeePool    string // Fee pool amount
-
-	// XDR data
-	HeaderXDR string // Base64-encoded LedgerHeader XDR
-
-	// Transaction statistics
-	SuccessfulTxCount int32 // Number of successful transactions
-	FailedTxCount     int32 // Number of failed transactions
-	OperationCount    int32 // Total operations in ledger
-}
+type LedgerHeaderResponse = state.LedgerHeaderResponse
 
 // FromHorizonLedger converts a Horizon ledger response to our internal structure.
 // This provides a clean abstraction layer between the Horizon API and our
@@ -96,79 +75,206 @@ func EncodeLedgerEntry(entry xdr.LedgerEntry) (string, error) {
 	return base64.StdEncoding.EncodeToString(xdrBytes), nil
 }
 
-// ExtractLedgerEntriesFromMeta extracts ledger entries from TransactionResultMeta
-// This provides the state that was present when the transaction executed
-func ExtractLedgerEntriesFromMeta(resultMetaXDR string) (map[string]string, error) {
-	// Decode the result meta XDR
+// decodeTransactionMeta decodes a base64 result_meta_xdr field. Soroban RPC and
+// Horizon both return a TransactionMeta directly; the TransactionResultMeta
+// wrapper belongs to stellar-core's ledger-close-meta stream and is accepted
+// here only so callers holding that shape still work.
+func decodeTransactionMeta(resultMetaXDR string) (*xdr.TransactionMeta, error) {
 	metaBytes, err := base64.StdEncoding.DecodeString(resultMetaXDR)
 	if err != nil {
 		return nil, errors.WrapUnmarshalFailed(err, "result meta")
 	}
 
-	var resultMeta xdr.TransactionResultMeta
-	if err := resultMeta.UnmarshalBinary(metaBytes); err != nil {
+	var meta xdr.TransactionMeta
+	if err := meta.UnmarshalBinary(metaBytes); err != nil {
+		var resultMeta xdr.TransactionResultMeta
+		if errRM := resultMeta.UnmarshalBinary(metaBytes); errRM == nil {
+			return &resultMeta.TxApplyProcessing, nil
+		}
 		return nil, errors.WrapUnmarshalFailed(err, "result meta binary")
 	}
 
-	entries := make(map[string]string)
-
-	// Extract entries from TransactionMeta
-	switch resultMeta.TxApplyProcessing.V {
-	case 0:
-		if resultMeta.TxApplyProcessing.Operations != nil {
-			extractFromLedgerEntryChanges(*resultMeta.TxApplyProcessing.Operations, entries)
-		}
-
-	case 1:
-		if resultMeta.TxApplyProcessing.V1 != nil {
-			extractFromLedgerEntryChanges(resultMeta.TxApplyProcessing.V1.Operations, entries)
-		}
-
-	case 2:
-		if v2 := resultMeta.TxApplyProcessing.V2; v2 != nil {
-			extractFromLedgerEntryChanges(v2.Operations, entries)
-			// Also extract from TxChangesBefore and TxChangesAfter
-			extractFromChanges(v2.TxChangesBefore, entries)
-			extractFromChanges(v2.TxChangesAfter, entries)
-		}
-
-	case 3:
-		if v3 := resultMeta.TxApplyProcessing.V3; v3 != nil {
-			extractFromLedgerEntryChanges(v3.Operations, entries)
-			// Also extract from TxChangesBefore and TxChangesAfter
-			extractFromChanges(v3.TxChangesBefore, entries)
-			extractFromChanges(v3.TxChangesAfter, entries)
-		}
-	}
-
-	return entries, nil
+	return &meta, nil
 }
 
-// extractFromLedgerEntryChanges processes operation-level changes
-func extractFromLedgerEntryChanges(operations []xdr.OperationMeta, entries map[string]string) {
+// PreTxLedgerState is the ledger state as it stood immediately BEFORE a
+// transaction was applied — the state a faithful replay has to start from.
+//
+// KnownAbsent holds keys the metadata proves did not exist yet, because they
+// appear only as Created changes. Those are not gaps to go and fill: a replay
+// must leave them unset, or a contract branching on absence takes the opposite
+// branch to the one it originally took.
+type PreTxLedgerState struct {
+	Entries     map[string]string
+	KnownAbsent map[string]struct{}
+}
+
+// preTxAccumulator collects pre-transaction state while walking changes.
+//
+// Ledger entry changes are emitted in chronological order, so the FIRST thing
+// said about a key is the truth about it before the transaction ran. Every
+// branch below therefore refuses to overwrite a key already resolved.
+type preTxAccumulator struct {
+	entries map[string]string
+	created map[string]struct{}
+}
+
+func newPreTxAccumulator() *preTxAccumulator {
+	return &preTxAccumulator{
+		entries: make(map[string]string),
+		created: make(map[string]struct{}),
+	}
+}
+
+// resolved reports whether the pre-transaction truth for key is already known,
+// either as a value or as proven absence.
+func (a *preTxAccumulator) resolved(key string) bool {
+	if _, ok := a.entries[key]; ok {
+		return true
+	}
+	_, ok := a.created[key]
+	return ok
+}
+
+func (a *preTxAccumulator) collectOperations(operations []xdr.OperationMeta) {
 	for _, op := range operations {
-		extractFromChanges(op.Changes, entries)
+		a.collectChanges(op.Changes)
 	}
 }
 
-// extractFromChanges processes individual ledger entry changes
-func extractFromChanges(changes xdr.LedgerEntryChanges, entries map[string]string) {
+// collectChanges records what each key held before this transaction ran.
+//
+// stellar-core emits the pre-image (State) immediately followed by the
+// post-image (Updated) for the same key, so a plain last-write-wins map ends up
+// holding post-state — the exact opposite of what a replay needs. Taking the
+// first observation instead makes State win naturally, while still falling back
+// to Updated for metadata that omits the pre-image.
+func (a *preTxAccumulator) collectChanges(changes xdr.LedgerEntryChanges) {
 	for _, change := range changes {
 		switch change.Type {
-		case xdr.LedgerEntryChangeTypeLedgerEntryCreated:
-			if change.Created != nil {
-				addEntry(*change.Created, entries)
-			}
-		case xdr.LedgerEntryChangeTypeLedgerEntryUpdated:
-			if change.Updated != nil {
-				addEntry(*change.Updated, entries)
-			}
 		case xdr.LedgerEntryChangeTypeLedgerEntryState:
-			if change.State != nil {
-				addEntry(*change.State, entries)
+			if change.State == nil {
+				continue
+			}
+			if key, entry, ok := encodeKeyedEntry(*change.State); ok && !a.resolved(key) {
+				a.entries[key] = entry
+			}
+
+		case xdr.LedgerEntryChangeTypeLedgerEntryUpdated:
+			if change.Updated == nil {
+				continue
+			}
+			if key, entry, ok := encodeKeyedEntry(*change.Updated); ok && !a.resolved(key) {
+				a.entries[key] = entry
+			}
+
+		case xdr.LedgerEntryChangeTypeLedgerEntryCreated:
+			if change.Created == nil {
+				continue
+			}
+			// A creation says the entry was absent beforehand. Record that as a
+			// fact about the pre-state rather than seeding the replay with a
+			// value that did not exist yet.
+			if key, _, ok := encodeKeyedEntry(*change.Created); ok && !a.resolved(key) {
+				a.created[key] = struct{}{}
+			}
+
+		case xdr.LedgerEntryChangeTypeLedgerEntryRemoved:
+			// A removal is preceded by its State pre-image, which is what the
+			// replay needs; the key alone carries no value to record.
+		}
+	}
+}
+
+// ExtractPreTxLedgerState reconstructs the pre-transaction ledger state from a
+// base64 result_meta_xdr field.
+//
+// The result is only ever as complete as the metadata. Soroban RPC reports
+// contract state under SorobanMeta rather than as operation-level ledger entry
+// changes, so for a Soroban transaction this routinely comes back EMPTY — a
+// legitimate outcome, not an error. Callers replaying a transaction must not
+// treat it as the whole read set; resolve the envelope's declared footprint
+// with Client.ResolveReplayState instead.
+//
+// Changes recorded after the operations ran (TxChangesAfter, e.g. fee refunds)
+// describe state the transaction had already modified, so they are not a source
+// of pre-transaction values and are skipped.
+func ExtractPreTxLedgerState(resultMetaXDR string) (*PreTxLedgerState, error) {
+	meta, err := decodeTransactionMeta(resultMetaXDR)
+	if err != nil {
+		return nil, err
+	}
+
+	acc := newPreTxAccumulator()
+
+	switch meta.V {
+	case 0:
+		if meta.Operations != nil {
+			acc.collectOperations(*meta.Operations)
+		}
+	case 1:
+		if v1 := meta.V1; v1 != nil {
+			acc.collectChanges(v1.TxChanges)
+			acc.collectOperations(v1.Operations)
+		}
+	case 2:
+		if v2 := meta.V2; v2 != nil {
+			acc.collectChanges(v2.TxChangesBefore)
+			acc.collectOperations(v2.Operations)
+		}
+	case 3:
+		if v3 := meta.V3; v3 != nil {
+			acc.collectChanges(v3.TxChangesBefore)
+			acc.collectOperations(v3.Operations)
+		}
+	case 4:
+		// Protocol 23+ metadata. Without this case every pre-image was
+		// dropped, so ResolveReplayState fetched read-write entries as they
+		// stand now (post-transaction) and treated entries the transaction
+		// created, nonces included, as already present.
+		if v4 := meta.V4; v4 != nil {
+			acc.collectChanges(v4.TxChangesBefore)
+			for _, op := range v4.Operations {
+				acc.collectChanges(op.Changes)
 			}
 		}
 	}
+
+	return &PreTxLedgerState{Entries: acc.entries, KnownAbsent: acc.created}, nil
+}
+
+// ExtractLedgerEntriesFromMeta returns the pre-transaction value of every ledger
+// entry the metadata accounts for.
+//
+// Note for replay callers: the metadata is not the transaction's read set, and
+// for Soroban transactions it is frequently empty. Prefer
+// Client.ResolveReplayState, which starts from the declared footprint.
+func ExtractLedgerEntriesFromMeta(resultMetaXDR string) (map[string]string, error) {
+	state, err := ExtractPreTxLedgerState(resultMetaXDR)
+	if err != nil {
+		return nil, err
+	}
+	return state.Entries, nil
+}
+
+// encodeKeyedEntry encodes a ledger entry and its derived key as base64 XDR.
+func encodeKeyedEntry(entry xdr.LedgerEntry) (key string, value string, ok bool) {
+	derived := ledgerKeyFromEntry(entry)
+	if derived == nil {
+		return "", "", false
+	}
+
+	keyXDR, err := EncodeLedgerKey(*derived)
+	if err != nil {
+		return "", "", false
+	}
+
+	entryXDR, err := EncodeLedgerEntry(entry)
+	if err != nil {
+		return "", "", false
+	}
+
+	return keyXDR, entryXDR, true
 }
 
 // addEntry adds a ledger entry to the map
@@ -318,31 +424,43 @@ func ExtractPostStateLedgerEntries(resultMetaXDR string) (map[string]string, err
 		return nil, errors.WrapUnmarshalFailed(err, "result meta")
 	}
 
-	var resultMeta xdr.TransactionResultMeta
-	if err := resultMeta.UnmarshalBinary(metaBytes); err != nil {
-		return nil, errors.WrapUnmarshalFailed(err, "result meta binary")
+	var meta xdr.TransactionMeta
+	if err := meta.UnmarshalBinary(metaBytes); err != nil {
+		var resultMeta xdr.TransactionResultMeta
+		if errRM := resultMeta.UnmarshalBinary(metaBytes); errRM == nil {
+			meta = resultMeta.TxApplyProcessing
+		} else {
+			return nil, errors.WrapUnmarshalFailed(err, "result meta binary")
+		}
 	}
 
 	after := make(map[string]string)
 
-	switch resultMeta.TxApplyProcessing.V {
+	switch meta.V {
 	case 0:
-		if resultMeta.TxApplyProcessing.Operations != nil {
-			extractPostStateFromOperations(*resultMeta.TxApplyProcessing.Operations, after)
+		if meta.Operations != nil {
+			extractPostStateFromOperations(*meta.Operations, after)
 		}
 	case 1:
-		if v1 := resultMeta.TxApplyProcessing.V1; v1 != nil {
+		if v1 := meta.V1; v1 != nil {
 			extractPostStateFromOperations(v1.Operations, after)
 		}
 	case 2:
-		if v2 := resultMeta.TxApplyProcessing.V2; v2 != nil {
+		if v2 := meta.V2; v2 != nil {
 			extractPostStateFromOperations(v2.Operations, after)
 			extractPostStateFromChanges(v2.TxChangesAfter, after)
 		}
 	case 3:
-		if v3 := resultMeta.TxApplyProcessing.V3; v3 != nil {
+		if v3 := meta.V3; v3 != nil {
 			extractPostStateFromOperations(v3.Operations, after)
 			extractPostStateFromChanges(v3.TxChangesAfter, after)
+		}
+	case 4:
+		if v4 := meta.V4; v4 != nil {
+			for _, op := range v4.Operations {
+				extractPostStateFromChanges(op.Changes, after)
+			}
+			extractPostStateFromChanges(v4.TxChangesAfter, after)
 		}
 	}
 

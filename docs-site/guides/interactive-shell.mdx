@@ -1,0 +1,58 @@
+---
+title: "Interactive shell"
+description: "Invoke contracts one after another against a ledger state that persists between calls."
+---
+
+`erst shell` opens a prompt where each contract invocation runs in the local simulator and its ledger changes carry over to the next one. Use it to walk through multi-step flows, such as approve then transfer, without deploying anything.
+
+```bash
+erst shell --init-state ./state.json
+```
+
+| Flag | Default | Meaning |
+| --- | --- | --- |
+| `--init-state` | none | JSON ledger state file to start from |
+| `-n`, `--network` | `testnet` | Network the session is labelled with |
+| `--rpc-url` | none | Custom RPC endpoint |
+| `--rpc-token` | none | RPC token |
+
+<Note>
+  In v0.1.0 the shell does not fetch anything from the network. Contracts you invoke must already be in the starting state, so in practice you start from `--init-state` (or `state load`). The network flags are validated and stored for later use.
+</Note>
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `invoke <contract-id> <function> [args...]` | Builds an invocation envelope, runs it against the current state, and prints status, events and logs |
+| `state` | Shows the number of ledger entries, sequence, timestamp and invocation count |
+| `state save <file>` | Writes the current state to a JSON file |
+| `state load <file>` | Replaces the current state with a saved one |
+| `state reset` | Returns to the state the shell started with |
+| `clear` | Clears the screen |
+| `help`, `?` | Lists commands |
+| `exit`, `quit` | Leaves the shell |
+
+## Example
+
+```text
+erst> state
+erst> invoke CABC... initialize admin
+erst> state save after-init.json
+erst> invoke CABC... set_name hello
+erst> state reset
+```
+
+<Warning>
+  Arguments are passed to the contract as Soroban strings (`ScVal::String`). Functions that take integers, addresses or symbols will reject them until typed argument parsing is added.
+</Warning>
+
+## Checkpoints
+
+Save state at the points you want to return to, then load them to try a different path:
+
+```text
+erst> state save checkpoint.json
+erst> invoke CABC... risky_call x
+erst> state load checkpoint.json
+```

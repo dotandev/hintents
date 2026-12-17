@@ -1,4 +1,4 @@
-# Proposal 1: Erst - Soroban Error Decoder & Debugger
+# Proposal 1: Erstt - Soroban Error Decoder & Debugger
 
 **Targeting**: Infrastructure / Developer Tooling
 **Problem**: "Subpar Error Reporting" is the #1 developer pain point on Stellar.

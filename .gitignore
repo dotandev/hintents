@@ -12,7 +12,6 @@ bin/
 .env.example
 .cursorrules
 Thumbs.db
-*.exe
 *.dll
 *.dylib
 *.so
@@ -43,7 +42,6 @@ create_phase9.py
 .vscode/
 .next/
 
-ishus.py
 # Temporary docs/notes
 *_SUMMARY.md
 PR_MESSAGE*.md
@@ -53,8 +51,6 @@ CHECKLIST.md
 MAINTAINER_NEXT_STEPS.md
 XDR_GENERATOR_PR_SUMMARY.md
 
-node_modules
-out
 # --- Documentation (User specific settings) ---
 # /external/
 # /*.md
@@ -71,18 +67,18 @@ commit_309*.next
 !package.json
 !package-lock.json
 !tsconfig*.json
+!vercel.json
+!docs-site/docs.json
+!erst-docs/src/app/search-index.json/
+!packages/core/schema/*.json
+!packages/core/test/corpus/expected.json
+!packages/core/test/fixtures/*.json
 !perf_baseline.json
 
 .gocache
 
-ishus.py
-
 ishus-t.py
-
 ishust.py
-
-create_phase9.py
-
 create_phase10.py
 
 # --- Windows build artifacts & debug symbols (#1184) ---
@@ -100,7 +96,10 @@ create_phase10.py
 *.vcxproj.user
 *.vcxproj.filters
 # MSBuild / VS generated folders
-[Dd]ebug/
+# NOTE: a bare "[Dd]ebug/" pattern was removed here — it recursively matched
+# every directory named "debug" anywhere in the repo (internal/debug,
+# src/debug, erst-ui/src/app/debug, erst-ui/src/app/api/debug), silently
+# keeping new files under erst-ui's debug route out of version control.
 [Rr]elease/
 x64/
 x86/
@@ -130,3 +129,43 @@ Resource.rc
 *.trace.json
 *.flamegraph.svg
 *.flamegraph.html
+.npm-cache/
+
+# --- One-off working artifacts committed by mistake ---
+# Saved PR diffs, captured tool output and ad-hoc reports. These are produced
+# while debugging and have no business in history.
+/pr_*_diff.txt
+/macos-failed.log
+clippy_output.txt
+/dummy.wasm
+/dummy.xdr
+
+# --- Build outputs not covered above ---
+/erst-sim
+/bin/erst-sim
+*.test
+__debug_bin*
+.next/
+out/
+/playground-api/dist/
+
+# --- Coverage / profiling output ---
+*.lcov
+*.cover
+coverage.html
+*.prof
+*.pprof
+.nyc_output/
+
+# --- Re-include real source files hidden by the blanket rules above ---
+# `*.json` and `*.py` further up are deliberately broad, but they also keep
+# NEW files under these paths out of version control without any warning —
+# the same trap the "[Dd]ebug/" pattern caused. Everything the repo actually
+# tracks under these paths must be negated explicitly, or `git add` silently
+# does nothing. Add a line here whenever a new tracked .json/.py appears.
+!docs/schema/*.json
+!examples/*.json
+!erst_extension/.eslintrc.json
+!internal/simulator/perf_baseline.json
+!testdata/golden/*.json
+!scripts/*.py

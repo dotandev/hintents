@@ -46,7 +46,7 @@ Use --fix to skip the interactive prompt and repair automatically.`,
 func runStatus(cmd *cobra.Command, args []string) error {
 	out := cmd.OutOrStdout()
 
-	fmt.Fprintln(out, "Erst Protocol Registration Status")
+	fmt.Fprintln(out, "Erstt Protocol Registration Status")
 	fmt.Fprintln(out, "==================================")
 	fmt.Fprintln(out)
 

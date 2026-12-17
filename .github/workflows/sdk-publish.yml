@@ -1,0 +1,115 @@
+# Copyright 2026 Erst Users
+# SPDX-License-Identifier: Apache-2.0
+#
+# Publishes @erstt/core, @erstt/client and @erstt/react to npm with provenance, so each
+# published version links to the run and commit that built it.
+#
+# Release: bump "version" in packages/core, client and react (and their
+# dependencies on each other), merge, then push a tag sdk-vX.Y.Z.
+#
+# Authentication: npm trusted publishing. Each package on npmjs.com trusts
+# this repository's sdk-publish.yml, and npm 11.5.1+ exchanges the job's
+# OIDC token (id-token: write) for a short-lived publish credential, so no
+# npm token is stored anywhere. NPM_TOKEN is only a fallback for a package
+# that has no trusted publisher yet; delete the secret once all three do.
+
+name: SDK publish
+
+on:
+  push:
+    tags: ['sdk-v*']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Build and pack without publishing'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    name: Test and publish
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+          cache: npm
+          cache-dependency-path: packages/package-lock.json
+      - name: npm 11 (trusted publishing needs 11.5.1 or later)
+        run: npm install -g npm@^11.5.1 && npm --version
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+
+      - name: Check the tag matches the package versions
+        if: startsWith(github.ref, 'refs/tags/sdk-v')
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          want="${TAG#sdk-v}"
+          for p in core client react; do
+            have=$(node -p "require('./$p/package.json').version")
+            if [ "$have" != "$want" ]; then
+              echo "::error::packages/$p is $have, tag is $want"
+              exit 1
+            fi
+          done
+          for pair in client:core react:core react:client; do
+            pkg=${pair%%:*}; dep=${pair##*:}
+            have=$(node -p "require('./$pkg/package.json').dependencies['@erstt/$dep']")
+            if [ "$have" != "$want" ]; then
+              echo "::error::@erstt/$pkg depends on @erstt/$dep $have, expected $want"
+              exit 1
+            fi
+          done
+
+      - name: Pack (dry run)
+        run: |
+          npm pack -w @erstt/core --dry-run
+          npm pack -w @erstt/client --dry-run
+          npm run build -w @erstt/react
+          npm pack -w @erstt/react --dry-run
+
+      - name: Publish
+        if: startsWith(github.ref, 'refs/tags/sdk-v') || inputs.dry_run == false
+        env:
+          # Only used for packages without a trusted publisher; see the header.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          # In dependency order. Safe to re-run: a version already on the
+          # registry is skipped. The Sigstore transparency log sometimes
+          # answers 500 after npm has accepted the upload; a retry that npm
+          # refuses with "cannot publish over" means the first attempt landed.
+          publish() {
+            ws="$1"
+            name=$(node -p "require('./$2/package.json').name")
+            version=$(node -p "require('./$2/package.json').version")
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version is already published; skipping."
+              return 0
+            fi
+            for attempt in 1 2 3; do
+              if npm publish -w "$ws" --provenance --access public 2>publish.err; then
+                return 0
+              fi
+              cat publish.err
+              if grep -q "cannot publish over" publish.err; then
+                echo "$name@$version was accepted by an earlier attempt."
+                return 0
+              fi
+              echo "Attempt $attempt failed; retrying in 30 s."
+              sleep 30
+            done
+            return 1
+          }
+          publish @erstt/core core
+          publish @erstt/client client
+          publish @erstt/react react

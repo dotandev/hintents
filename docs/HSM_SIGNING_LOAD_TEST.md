@@ -6,7 +6,7 @@
 
 ## Overview
 
-The HSM signing load test suite provides comprehensive performance analysis of the Erst audit signing pipeline under sustained high-volume transaction signing scenarios. It measures throughput, latency percentiles, memory consumption, and error rates to validate enterprise readiness.
+The HSM signing load test suite provides comprehensive performance analysis of the Erstt audit signing pipeline under sustained high-volume transaction signing scenarios. It measures throughput, latency percentiles, memory consumption, and error rates to validate enterprise readiness.
 
 ### Success Criteria
 

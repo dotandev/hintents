@@ -21,8 +21,6 @@ fn test_signature_verification_mock_true() {
         no_cache: false,
         enable_optimization_advisor: false,
         profile: None,
-        _timestamp: None,
-        timestamp: String::new(),
         mock_base_fee: None,
         mock_gas_price: None,
         mock_signature_verification: Some(true),
@@ -34,7 +32,11 @@ fn test_signature_verification_mock_true() {
         include_linear_memory: false,
         enable_asset_safety: false,
         pprof_output_path: None,
+        ledger_timestamp: None,
+        clock_advance_seconds: None,
         ledger_sequence: None,
+        protocol_version: None,
+        network_passphrase: None,
         resource_fee_config: None,
     };
 
@@ -58,8 +60,6 @@ fn test_signature_verification_mock_false() {
         no_cache: false,
         enable_optimization_advisor: false,
         profile: None,
-        _timestamp: None,
-        timestamp: String::new(),
         mock_base_fee: None,
         mock_gas_price: None,
         mock_signature_verification: Some(false),
@@ -71,7 +71,11 @@ fn test_signature_verification_mock_false() {
         include_linear_memory: false,
         enable_asset_safety: false,
         pprof_output_path: None,
+        ledger_timestamp: None,
+        clock_advance_seconds: None,
         ledger_sequence: None,
+        protocol_version: None,
+        network_passphrase: None,
         resource_fee_config: None,
     };
 
@@ -95,8 +99,6 @@ fn test_signature_verification_mock_disabled() {
         no_cache: false,
         enable_optimization_advisor: false,
         profile: None,
-        _timestamp: None,
-        timestamp: String::new(),
         mock_base_fee: None,
         mock_gas_price: None,
         mock_signature_verification: None,
@@ -108,7 +110,11 @@ fn test_signature_verification_mock_disabled() {
         include_linear_memory: false,
         enable_asset_safety: false,
         pprof_output_path: None,
+        ledger_timestamp: None,
+        clock_advance_seconds: None,
         ledger_sequence: None,
+        protocol_version: None,
+        network_passphrase: None,
         resource_fee_config: None,
     };
 

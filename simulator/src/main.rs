@@ -10,14 +10,20 @@ mod events;
 mod fees;
 mod gas_optimizer;
 mod git_detector;
+mod host;
+mod indexer;
 mod ipc;
 mod memory;
 mod profiler;
+mod replay;
 mod runner;
 mod snapshot;
 mod source_map_cache;
 mod source_mapper;
 mod stack_trace;
+#[allow(dead_code)]
+mod state;
+mod time;
 mod types;
 mod vm;
 mod wasm;
@@ -34,7 +40,8 @@ use std::any::Any;
 use std::collections::HashMap;
 use std::env;
 use std::fs;
-use std::io::{self, Read};
+use std::io::{self, Read, Write};
+use std::time::Duration;
 use tracing_subscriber::{fmt, EnvFilter};
 
 // Use types::SimulationRequest directly
@@ -82,13 +89,38 @@ fn send_error(msg: String) {
         pprof_profile: None,
         resource_fee: None,
     };
-    if let Ok(json) = serde_json::to_string(&res) {
-        println!("{}", json);
-    } else {
-        eprintln!("Failed to serialize error response");
-        println!("{{\"status\": \"error\", \"error\": \"Internal serialization error\"}}");
-    }
+    ipc::response::emit_response(&res);
     std::process::exit(1);
+}
+
+fn emit_runner_error(error: runner::SimHostError) {
+    let error_code = if matches!(error, runner::SimHostError::Timeout { .. }) {
+        "TIMEOUT"
+    } else {
+        "RUNNER_ERROR"
+    };
+    let response = SimulationResponse {
+        status: "error".to_string(),
+        error: Some(error.to_string()),
+        error_code: Some(error_code.to_string()),
+        lcov_report: None,
+        lcov_report_path: None,
+        events: vec![],
+        diagnostic_events: vec![],
+        categorized_events: vec![],
+        logs: vec![],
+        flamegraph: None,
+        optimization_report: None,
+        budget_usage: None,
+        source_location: None,
+        stack_trace: None,
+        wasm_offset: None,
+        linear_memory_dump: None,
+        asset_anomalies: vec![],
+        pprof_profile: None,
+        resource_fee: None,
+    };
+    ipc::response::emit_response(&response);
 }
 
 fn panic_info_to_string(panic_info: &(dyn Any + Send)) -> String {
@@ -166,12 +198,7 @@ fn emit_panic_response(
         pprof_profile: None,
         resource_fee: None,
     };
-    if let Ok(json) = serde_json::to_string(&response) {
-        println!("{}", json);
-    } else {
-        eprintln!("Failed to serialize panic response");
-        println!("{{\"status\": \"error\", \"error\": \"Internal serialization error\"}}");
-    }
+    ipc::response::emit_response(&response);
 }
 
 #[derive(Default)]
@@ -231,28 +258,23 @@ fn generate_lcov_report(coverage: &CoverageTracker, source_file: &str) -> String
 fn load_ledger_entries(
     sim_host: &mut runner::SimHost,
     entries: &HashMap<String, String>,
+    replay_sequence: Option<u32>,
 ) -> Result<usize, String> {
-    let mut loaded_entries = 0usize;
-    for (key_xdr, entry_xdr) in entries {
-        let key = snapshot::decode_ledger_key(key_xdr)
-            .map_err(|e| format!("Failed to parse LedgerKey XDR: {e}"))?;
-        let entry = snapshot::decode_ledger_entry(entry_xdr)
-            .map_err(|e| format!("Failed to parse LedgerEntry XDR: {e}"))?;
-        sim_host
-            .set_ledger_entry(key, entry)
-            .map_err(|e| format!("Failed to inject ledger entry: {e:?}"))?;
-        loaded_entries += 1;
-    }
-    Ok(loaded_entries)
+    crate::state::load_ledger_entries(sim_host, entries, replay_sequence).map_err(|e| e.to_string())
 }
 
 fn execute_operations(
     sim_host: &runner::SimHost,
     operations: &[Operation],
+    tx_source: &soroban_env_host::xdr::AccountId,
     request: &SimulationRequest,
     coverage: &mut CoverageTracker,
     return_values_size: &mut u32,
 ) -> Result<Vec<String>, crate::runner::SimHostError> {
+    // Signatures can only be checked against the real network id; without
+    // the passphrase, record authorization instead of failing every
+    // address-credential entry on its signature.
+    let enforce_auth = request.network_passphrase.is_some();
     let mut logs = Vec::new();
     sim_host.check_memory_limit();
     for op in operations {
@@ -260,6 +282,10 @@ fn execute_operations(
         match &op.body {
             OperationBody::InvokeHostFunction(invoke_op) => {
                 logs.push("Executing InvokeHostFunction...".to_string());
+
+                // Reject over-deep authorization trees before executing anything.
+                host::verify_contract_auth(&invoke_op.auth)
+                    .map_err(crate::runner::SimHostError::from)?;
 
                 // Check for signature verification mock
                 if let Some(mock_result) =
@@ -276,6 +302,11 @@ fn execute_operations(
                     }
                 }
 
+                sim_host.prepare_invocation(
+                    replay::operation_source_account(op.source_account.as_ref(), tx_source),
+                    invoke_op.auth.to_vec(),
+                    enforce_auth,
+                )?;
                 let val = sim_host.invoke_function(invoke_op.host_function.clone())?;
                 // The return value counts towards the contract events size
                 // charged by the network's refundable events fee.
@@ -297,6 +328,17 @@ fn execute_operations(
         }
     }
     Ok(logs)
+}
+
+fn rollback_failed_execution(
+    sim_host: &mut runner::SimHost,
+    before: &snapshot::LedgerSnapshot,
+    failed: bool,
+) -> Result<(), runner::SimHostError> {
+    if failed {
+        sim_host.restore_from_snapshot(before)?;
+    }
+    Ok(())
 }
 
 /// Encode an ScVal to base64-encoded XDR, matching Soroban CLI output format.
@@ -439,18 +481,63 @@ fn categorize_events(
 ///
 /// May panic if JSON serialization of the response fails (should not happen
 /// with valid `SimulationResponse` structures).
+/// Folded stacks for the `--profile` flamegraph: CPU instructions charged to
+/// each host cost type (Wasm execution, memory, crypto, serialization, host
+/// objects), grouped into broad areas, so the graph shows where the budget
+/// went. Cost types that charged nothing are left out. Falls back to a single
+/// total when the host's per-type trackers are unavailable.
+fn budget_folded_stacks(budget: &soroban_env_host::budget::Budget, cpu_insns: u64) -> String {
+    use soroban_env_host::xdr::ContractCostType;
+
+    let mut folded = String::new();
+    for ty in ContractCostType::VARIANTS {
+        let Ok(tracker) = budget.get_tracker(ty) else {
+            continue;
+        };
+        if tracker.cpu == 0 {
+            continue;
+        }
+        let name = ty.name();
+        let area = cost_type_area(name);
+        let cpu = tracker.cpu;
+        folded.push_str(&format!("budget;{area};{name} {cpu}\n"));
+    }
+    if folded.is_empty() {
+        folded = format!("budget;total {cpu_insns}\n");
+    }
+    folded
+}
+
+/// Broad area a host cost type belongs to, from its XDR name.
+fn cost_type_area(name: &str) -> &'static str {
+    const CRYPTO: [&str; 12] = [
+        "Sha256", "Keccak", "Ed25519", "Ecdsa", "Secp256", "Bls12", "Bn254", "Poseidon", "Recover",
+        "Verify", "Sec1", "MlDsa",
+    ];
+    if name.starts_with("Wasm")
+        || name.starts_with("Vm")
+        || name.starts_with("Parse")
+        || name.starts_with("Instantiate")
+    {
+        "wasm"
+    } else if name.starts_with("Mem") {
+        "memory"
+    } else if CRYPTO.iter().any(|k| name.contains(k)) {
+        "crypto"
+    } else if name.starts_with("Val") {
+        "serialization"
+    } else {
+        "host"
+    }
+}
+
 fn main() {
     init_logger();
 
     tracing::info!(event = "simulator_started", "Simulator initializing...");
 
-    let mut pprof_guard = profiler::PprofGuard::start(99);
-
     let mut buffer = String::new();
     if let Err(e) = io::stdin().read_to_string(&mut buffer) {
-        let pprof_b64 = pprof_guard
-            .stop()
-            .map(|bytes| base64::engine::general_purpose::STANDARD.encode(&bytes));
         let res = SimulationResponse {
             status: "error".to_string(),
             error: Some(format!("Failed to read stdin: {e}")),
@@ -469,18 +556,41 @@ fn main() {
             wasm_offset: None,
             linear_memory_dump: None,
             asset_anomalies: vec![],
-            pprof_profile: pprof_b64,
+            pprof_profile: None,
             resource_fee: None,
         };
         tracing::error!("Failed to read stdin: {}", e);
-        if let Ok(json) = serde_json::to_string(&res) {
-            println!("{}", json);
-        } else {
-            eprintln!("Failed to serialize error response");
-            println!("{{\"status\": \"error\", \"error\": \"Internal serialization error\"}}");
+        ipc::response::emit_response(&res);
+        return;
+    }
+
+    if !runner::is_timeout_worker() {
+        let timeout = env::var("ERST_SIM_TIMEOUT_MS")
+            .ok()
+            .and_then(|value| value.parse::<u64>().ok())
+            .map(Duration::from_millis)
+            .unwrap_or_else(|| runner::RunnerConfig::default().timeout());
+        let config = runner::RunnerConfig::default().with_timeout(timeout);
+
+        match runner::run_request_with_timeout(&buffer, config) {
+            Ok(output) => {
+                if let Err(error) = io::stdout().lock().write_all(&output.stdout) {
+                    eprintln!("failed to forward simulator response: {error}");
+                    std::process::exit(1);
+                }
+                if !output.status.success() {
+                    std::process::exit(output.status.code().unwrap_or(1));
+                }
+            }
+            Err(error) => {
+                emit_runner_error(error);
+                std::process::exit(1);
+            }
         }
         return;
     }
+
+    let mut pprof_guard = profiler::PprofGuard::start(99);
 
     let request: SimulationRequest = match serde_json::from_str(&buffer) {
         Ok(req) => req,
@@ -509,10 +619,7 @@ fn main() {
                 pprof_profile: pprof_b64,
                 resource_fee: None,
             };
-            println!(
-                "{}",
-                serde_json::to_string(&res).expect("Failed to serialize error response")
-            );
+            ipc::response::emit_response(&res);
             return;
         }
     };
@@ -529,7 +636,9 @@ fn main() {
     let envelope = match base64::engine::general_purpose::STANDARD.decode(&request.envelope_xdr) {
         Ok(bytes) => match soroban_env_host::xdr::TransactionEnvelope::from_xdr(
             bytes,
-            soroban_env_host::xdr::Limits::none(),
+            // Depth-bounded: a crafted, deeply nested authorization tree must
+            // fail to parse rather than overflow the stack during decoding.
+            host::untrusted_xdr_limits(),
         ) {
             Ok(env) => env,
             Err(e) => {
@@ -543,38 +652,21 @@ fn main() {
         }
     };
 
-    // Decode ResultMeta XDR
-    let _result_meta = if request.result_meta_xdr.is_empty() {
+    // Validate ResultMeta XDR is well-formed base64. Ledger-entry extraction
+    // from it already happens on the Go side (rpc.ExtractPostStateLedgerEntries,
+    // ResolveReplayState) before the request reaches here, so this is a
+    // diagnostic check only — nothing in this process consumes the decoded
+    // TransactionMeta.
+    if request.result_meta_xdr.is_empty() {
         tracing::warn!("ResultMetaXdr is empty; host storage will be empty");
-        None
-    } else {
-        match base64::engine::general_purpose::STANDARD.decode(&request.result_meta_xdr) {
-            Ok(bytes) => {
-                if bytes.is_empty() {
-                    tracing::warn!("ResultMeta decoded to 0 bytes");
-                    None
-                } else {
-                    match soroban_env_host::xdr::TransactionResultMeta::from_xdr(
-                        &bytes,
-                        soroban_env_host::xdr::Limits::none(),
-                    ) {
-                        Ok(meta) => Some(meta),
-                        Err(e) => {
-                            tracing::warn!("Failed to parse ResultMeta XDR: {}", e);
-                            None
-                        }
-                    }
-                }
-            }
-            Err(e) => {
-                tracing::warn!(
-                    "Failed to decode ResultMeta base64, proceeding with empty storage: {}",
-                    e
-                );
-                None
-            }
-        }
-    };
+    } else if let Err(e) =
+        base64::engine::general_purpose::STANDARD.decode(&request.result_meta_xdr)
+    {
+        tracing::warn!(
+            "Failed to decode ResultMeta base64, proceeding with empty storage: {}",
+            e
+        );
+    }
 
     // Initialize source mapper if WASM is provided
     let source_mapper = if let Some(wasm_base64) = &request.contract_wasm {
@@ -606,6 +698,10 @@ fn main() {
         .with_calibration(request.resource_calibration.clone())
         .with_memory_limit(request.memory_limit);
     let mut sim_host = runner::SimHost::new(host_config);
+    if let Err(e) = sim_host.apply_request_ledger_context(&request) {
+        send_error(format!("Failed to set ledger context: {e}"));
+        return;
+    }
 
     // --- START: Local WASM Loading Integration (Issue #70) ---
     if let Some(path) = &request.wasm_path {
@@ -637,7 +733,7 @@ fn main() {
 
     let mut loaded_entries_count = 0;
     if let Some(entries) = &resolved_entries {
-        match load_ledger_entries(&mut sim_host, entries) {
+        match load_ledger_entries(&mut sim_host, entries, request.ledger_sequence) {
             Ok(count) => {
                 loaded_entries_count = count;
             }
@@ -647,7 +743,16 @@ fn main() {
             }
         }
     }
-    let host = &sim_host.inner;
+    // Enforce the transaction's declared footprint (read-only vs read-write,
+    // keys it was about to create) the way stellar-core does.
+    let declared_footprint = replay::declared_footprint(&envelope);
+    if !declared_footprint.is_empty() {
+        if let Err(e) = sim_host.set_declared_footprint(declared_footprint) {
+            send_error(format!("Failed to apply the transaction footprint: {e}"));
+            return;
+        }
+    }
+    let tx_source = replay::transaction_source_account(&envelope);
 
     let operations = match &envelope {
         soroban_env_host::xdr::TransactionEnvelope::Tx(tx_v1) => &tx_v1.tx.operations,
@@ -657,7 +762,6 @@ fn main() {
         },
     };
 
-    // Wrap the operation execution in panic protection
     // Keep the pre-execution entries around to compute rent changes later.
     let initial_entries: HashMap<
         soroban_env_host::xdr::LedgerKey,
@@ -681,12 +785,24 @@ fn main() {
         HashMap::new()
     };
 
+    // A multi-operation transaction must be atomic even if a later operation
+    // fails after an earlier one has changed the host's storage.
+    let transaction_snapshot = match sim_host.capture_snapshot() {
+        Ok(snapshot) => snapshot,
+        Err(error) => {
+            send_error(format!("Failed to snapshot transaction state: {error}"));
+            return;
+        }
+    };
+
+    // Wrap the operation execution in panic protection.
     let mut coverage = CoverageTracker::default();
     let mut return_values_size = 0u32;
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         execute_operations(
             &sim_host,
             operations,
+            &tx_source,
             &request,
             &mut coverage,
             &mut return_values_size,
@@ -696,12 +812,25 @@ fn main() {
     let mut lcov_report = None;
     let mut lcov_report_path = None;
 
-    let (budget, cpu_insns, mem_bytes) = match catch_unwind_safe(|| {
-        let budget = host.budget_cloned();
+    let budget_result = catch_unwind_safe(|| {
+        let budget = sim_host.inner.budget_cloned();
         let cpu_insns = budget.get_cpu_insns_consumed().unwrap_or(0);
         let mem_bytes = budget.get_mem_bytes_consumed().unwrap_or(0);
         (budget, cpu_insns, mem_bytes)
-    }) {
+    });
+
+    // Capture resource use before discarding the failed host. This also runs
+    // when budget inspection panics, so no error path leaves mutated state.
+    if let Err(error) = rollback_failed_execution(
+        &mut sim_host,
+        &transaction_snapshot,
+        !matches!(&result, Ok(Ok(_))) || budget_result.is_err(),
+    ) {
+        send_error(format!("Failed to roll back transaction state: {error}"));
+        return;
+    }
+
+    let (budget, cpu_insns, mem_bytes) = match budget_result {
         Ok(values) => values,
         Err(panic_msg) => {
             emit_panic_response(
@@ -754,10 +883,11 @@ fn main() {
 
     let mut flamegraph_svg = None;
     if request.profile.unwrap_or(false) {
-        let folded_data = format!("Total;CPU {}\nTotal;Memory {}\n", cpu_insns, mem_bytes);
+        let folded_data = budget_folded_stacks(&budget, cpu_insns);
         let mut result_vec = Vec::new();
         let mut options = inferno::flamegraph::Options::default();
-        options.title = "Soroban Resource Consumption".to_string();
+        options.title = "CPU instructions by host cost type".to_string();
+        options.count_name = "instructions".to_string();
 
         if let Err(e) =
             inferno::flamegraph::from_reader(&mut options, folded_data.as_bytes(), &mut result_vec)
@@ -991,12 +1121,7 @@ fn main() {
                         resource_fee: None,
                     };
 
-                    if let Ok(json) = serde_json::to_string(&response) {
-                        println!("{}", json);
-                    } else {
-                        eprintln!("Failed to serialize simulation response");
-                        println!("{{\"status\": \"error\", \"error\": \"Internal serialization error\"}}");
-                    }
+                    ipc::response::emit_response(&response);
                     return;
                 }
             }
@@ -1009,9 +1134,9 @@ fn main() {
                 };
                 let rent_budget = soroban_env_host::budget::Budget::default();
                 let _ = rent_budget.reset_unlimited();
-                let rent_changes = match sim_host.take_final_storage() {
-                    Ok(storage) => {
-                        let finals = fees::final_entries_from_storage(&storage.map, &rent_budget);
+                let rent_changes = match sim_host.final_stored_entries() {
+                    Ok(stored) => {
+                        let finals = fees::final_entries_from_storage(&stored);
                         fees::rent_changes(&initial_entries, &finals, &rent_budget)
                     }
                     Err(e) => {
@@ -1081,12 +1206,7 @@ fn main() {
                 resource_fee: resource_fee_report,
             };
 
-            if let Ok(json) = serde_json::to_string(&response) {
-                println!("{}", json);
-            } else {
-                eprintln!("Failed to serialize simulation response");
-                println!("{{\"status\": \"error\", \"error\": \"Internal serialization error\"}}");
-            }
+            ipc::response::emit_response(&response);
         }
         Ok(Err(host_error)) => {
             // Host error during execution (e.g., contract trap, validation failure)
@@ -1251,12 +1371,7 @@ fn main() {
                 pprof_profile: pprof_profile_b64.clone(),
                 resource_fee: None,
             };
-            if let Ok(json) = serde_json::to_string(&response) {
-                println!("{}", json);
-            } else {
-                eprintln!("Failed to serialize host error response");
-                println!("{{\"status\": \"error\", \"error\": \"Internal serialization error\"}}");
-            }
+            ipc::response::emit_response(&response);
         }
         Err(panic_info) => {
             let panic_msg = if let Some(s) = panic_info.downcast_ref::<&str>() {
@@ -1316,12 +1431,7 @@ fn main() {
                 pprof_profile: pprof_profile_b64.clone(),
                 resource_fee: None,
             };
-            if let Ok(json) = serde_json::to_string(&response) {
-                println!("{}", json);
-            } else {
-                eprintln!("Failed to serialize panic response");
-                println!("{{\"status\": \"error\", \"error\": \"Internal serialization error\"}}");
-            }
+            ipc::response::emit_response(&response);
         }
     }
 }
@@ -1764,10 +1874,281 @@ mod tests {
         );
 
         let mut sim_host = runner::SimHost::new(HostConfig::default());
-        let count = load_ledger_entries(&mut sim_host, &entries).expect("failed to load entries");
+        let count =
+            load_ledger_entries(&mut sim_host, &entries, None).expect("failed to load entries");
         assert_eq!(count, 1);
+    }
+
+    #[test]
+    fn test_load_ledger_entries_archived_entry_fails() {
+        use base64::engine::general_purpose::STANDARD;
+        use base64::Engine;
+        use sha2::Digest;
+        use soroban_env_host::xdr::{
+            ContractDataDurability, ContractDataEntry, ContractId, Hash, LedgerEntry,
+            LedgerEntryData, LedgerEntryExt, LedgerKey, LedgerKeyContractData, LedgerKeyTtl,
+            Limits, ScAddress, ScVal, TtlEntry, WriteXdr,
+        };
+
+        let contract_id = Hash([12u8; 32]);
+        let instance_key = LedgerKey::ContractData(LedgerKeyContractData {
+            contract: ScAddress::Contract(ContractId(contract_id.clone())),
+            key: ScVal::LedgerKeyContractInstance,
+            durability: ContractDataDurability::Persistent,
+        });
+        let instance_entry = LedgerEntry {
+            last_modified_ledger_seq: 100,
+            data: LedgerEntryData::ContractData(ContractDataEntry {
+                ext: soroban_env_host::xdr::ExtensionPoint::V0,
+                contract: ScAddress::Contract(ContractId(contract_id)),
+                key: ScVal::LedgerKeyContractInstance,
+                durability: ContractDataDurability::Persistent,
+                val: ScVal::U32(1),
+            }),
+            ext: LedgerEntryExt::V0,
+        };
+
+        let instance_key_xdr = instance_key.to_xdr(Limits::none()).unwrap();
+        let key_hash: [u8; 32] = sha2::Sha256::digest(&instance_key_xdr).into();
+        let ttl_key = LedgerKey::Ttl(LedgerKeyTtl {
+            key_hash: Hash(key_hash),
+        });
+        let ttl_entry = LedgerEntry {
+            last_modified_ledger_seq: 100,
+            data: LedgerEntryData::Ttl(TtlEntry {
+                key_hash: Hash(key_hash),
+                live_until_ledger_seq: 150,
+            }),
+            ext: LedgerEntryExt::V0,
+        };
+
+        let mut entries = HashMap::new();
+        entries.insert(
+            STANDARD.encode(instance_key_xdr),
+            STANDARD.encode(instance_entry.to_xdr(Limits::none()).unwrap()),
+        );
+        entries.insert(
+            STANDARD.encode(ttl_key.to_xdr(Limits::none()).unwrap()),
+            STANDARD.encode(ttl_entry.to_xdr(Limits::none()).unwrap()),
+        );
+
+        let mut sim_host = runner::SimHost::new(HostConfig::default());
+        let result = load_ledger_entries(&mut sim_host, &entries, Some(200));
+        assert!(result.is_err());
+        let err = result.unwrap_err();
+        assert!(err.contains(crate::state::INVOKE_HOST_FUNCTION_ENTRY_ARCHIVED));
+    }
+
+    #[test]
+    fn failed_transaction_restores_prior_ledger_and_discards_partial_writes() {
+        use soroban_env_host::xdr::{
+            ContractDataDurability, ContractDataEntry, ContractId, Hash, LedgerEntry,
+            LedgerEntryData, LedgerEntryExt, LedgerKey, LedgerKeyContractData, Limits, ScAddress,
+            ScVal, WriteXdr,
+        };
+
+        let entry = |id: u8| {
+            let contract = ScAddress::Contract(ContractId(Hash([id; 32])));
+            let key = LedgerKey::ContractData(LedgerKeyContractData {
+                contract: contract.clone(),
+                key: ScVal::U32(id as u32),
+                durability: ContractDataDurability::Persistent,
+            });
+            let value = LedgerEntry {
+                last_modified_ledger_seq: 1,
+                data: LedgerEntryData::ContractData(ContractDataEntry {
+                    ext: soroban_env_host::xdr::ExtensionPoint::V0,
+                    contract,
+                    key: ScVal::U32(id as u32),
+                    durability: ContractDataDurability::Persistent,
+                    val: ScVal::U32(id as u32),
+                }),
+                ext: LedgerEntryExt::V0,
+            };
+            (key, value)
+        };
+
+        let mut host = runner::SimHost::new(HostConfig::default());
+        let (original_key, original_entry) = entry(1);
+        host.set_ledger_entry(original_key.clone(), original_entry)
+            .expect("initial state should load");
+        let before = host.capture_snapshot().expect("snapshot should succeed");
+
+        let (partial_key, partial_entry) = entry(2);
+        host.set_ledger_entry(partial_key.clone(), partial_entry)
+            .expect("first operation should write");
+        host.push_event("partial event".to_string());
+        rollback_failed_execution(&mut host, &before, true).expect("rollback should succeed");
+
+        let restored = host
+            .capture_snapshot()
+            .expect("restored state should capture");
+        assert!(restored
+            .get(&original_key.to_xdr(Limits::none()).unwrap())
+            .is_some());
+        assert!(restored
+            .get(&partial_key.to_xdr(Limits::none()).unwrap())
+            .is_none());
+        assert!(host.drain_events_for_snapshot().is_empty());
+
+        let (_, successful_entry) = entry(2);
+        host.set_ledger_entry(partial_key.clone(), successful_entry)
+            .expect("successful operation should write");
+        rollback_failed_execution(&mut host, &before, false)
+            .expect("successful transaction should keep its changes");
+        assert!(host
+            .capture_snapshot()
+            .unwrap()
+            .get(&partial_key.to_xdr(Limits::none()).unwrap())
+            .is_some());
     }
 }
 
 #[cfg(test)]
 mod test;
+
+#[cfg(test)]
+mod auth_depth_tests {
+    use super::*;
+    use crate::host::test_support::{chain, entry};
+    use crate::host::MAX_AUTH_DEPTH;
+    use crate::runner::SimHostError;
+    use soroban_env_host::xdr::{
+        ContractId, Hash, HostFunction, InvokeContractArgs, InvokeHostFunctionOp, ScAddress,
+        ScSymbol, SorobanAuthorizationEntry, VecM,
+    };
+
+    fn request() -> SimulationRequest {
+        serde_json::from_value(serde_json::json!({
+            "envelope_xdr": "",
+            "result_meta_xdr": "",
+            "enable_optimization_advisor": false,
+        }))
+        .expect("minimal request should deserialize")
+    }
+
+    fn invoke_op(auth: Vec<SorobanAuthorizationEntry>) -> Operation {
+        Operation {
+            source_account: None,
+            body: OperationBody::InvokeHostFunction(InvokeHostFunctionOp {
+                host_function: HostFunction::InvokeContract(InvokeContractArgs {
+                    contract_address: ScAddress::Contract(ContractId(Hash([1u8; 32]))),
+                    function_name: ScSymbol("f".try_into().unwrap()),
+                    args: VecM::default(),
+                }),
+                auth: auth.try_into().unwrap(),
+            }),
+        }
+    }
+
+    fn run(op: Operation) -> Result<Vec<String>, SimHostError> {
+        let sim_host = runner::SimHost::new(HostConfig::default());
+        execute_operations(
+            &sim_host,
+            &[op],
+            &soroban_env_host::xdr::AccountId(
+                soroban_env_host::xdr::PublicKey::PublicKeyTypeEd25519(
+                    soroban_env_host::xdr::Uint256([0u8; 32]),
+                ),
+            ),
+            &request(),
+            &mut CoverageTracker::default(),
+            &mut 0u32,
+        )
+    }
+
+    #[test]
+    fn over_depth_auth_is_rejected_before_execution() {
+        let err = run(invoke_op(vec![entry(chain(MAX_AUTH_DEPTH + 1))]))
+            .expect_err("over-depth tree must fail");
+        // The target contract does not exist, so reaching the host would yield
+        // SimHostError::Host; getting this variant proves the check ran first.
+        assert!(
+            matches!(err, SimHostError::AuthDepthExceeded(_)),
+            "unexpected error: {err:?}"
+        );
+        assert!(err.to_string().contains("maximum of 4 levels"));
+    }
+
+    #[test]
+    fn max_depth_auth_is_not_rejected_by_the_depth_check() {
+        // The missing contract still makes execution fail, but with a host
+        // error rather than an auth-depth error.
+        let err = run(invoke_op(vec![entry(chain(MAX_AUTH_DEPTH))]))
+            .expect_err("nonexistent contract should fail in the host");
+        assert!(
+            !matches!(err, SimHostError::AuthDepthExceeded(_)),
+            "valid-depth tree was rejected: {err:?}"
+        );
+    }
+}
+
+#[cfg(test)]
+mod budget_flamegraph_tests {
+    use super::{budget_folded_stacks, cost_type_area};
+    use soroban_env_host::budget::Budget;
+    use soroban_env_host::xdr::ContractCostType;
+
+    #[test]
+    fn folded_stacks_attribute_cpu_to_cost_types() {
+        let budget = Budget::default();
+        budget.charge(ContractCostType::WasmInsnExec, None).unwrap();
+        budget
+            .charge(ContractCostType::VerifyEd25519Sig, Some(64))
+            .unwrap();
+        budget
+            .charge(ContractCostType::MemAlloc, Some(256))
+            .unwrap();
+
+        let folded = budget_folded_stacks(&budget, 0);
+        let wasm = budget
+            .get_tracker(ContractCostType::WasmInsnExec)
+            .unwrap()
+            .cpu;
+        assert!(wasm > 0);
+        assert!(folded.contains(&format!("budget;wasm;WasmInsnExec {wasm}\n")));
+        assert!(folded
+            .lines()
+            .any(|l| l.starts_with("budget;crypto;VerifyEd25519Sig ")));
+        assert!(folded
+            .lines()
+            .any(|l| l.starts_with("budget;memory;MemAlloc ")));
+        assert!(
+            !folded.contains("Bls12381Pairing"),
+            "uncharged types are left out"
+        );
+    }
+
+    #[test]
+    fn empty_budget_falls_back_to_total() {
+        assert_eq!(
+            budget_folded_stacks(&Budget::default(), 42),
+            "budget;total 42\n"
+        );
+    }
+
+    #[test]
+    fn folded_stacks_render_as_svg() {
+        let budget = Budget::default();
+        budget.charge(ContractCostType::WasmInsnExec, None).unwrap();
+        let folded = budget_folded_stacks(&budget, 0);
+        let mut svg = Vec::new();
+        let mut options = inferno::flamegraph::Options::default();
+        inferno::flamegraph::from_reader(&mut options, folded.as_bytes(), &mut svg).unwrap();
+        let svg = String::from_utf8(svg).unwrap();
+        assert!(svg.contains("<svg") && svg.contains("WasmInsnExec"));
+    }
+
+    #[test]
+    fn cost_types_map_to_areas() {
+        assert_eq!(cost_type_area("WasmInsnExec"), "wasm");
+        assert_eq!(cost_type_area("ParseWasmFunctions"), "wasm");
+        assert_eq!(cost_type_area("VmInstantiation"), "wasm");
+        assert_eq!(cost_type_area("MemCpy"), "memory");
+        assert_eq!(cost_type_area("ComputeSha256Hash"), "crypto");
+        assert_eq!(cost_type_area("RecoverEcdsaSecp256k1Key"), "crypto");
+        assert_eq!(cost_type_area("Bn254Pairing"), "crypto");
+        assert_eq!(cost_type_area("ValSer"), "serialization");
+        assert_eq!(cost_type_area("Int256Mul"), "host");
+    }
+}

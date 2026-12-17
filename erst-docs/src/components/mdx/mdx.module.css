@@ -1,0 +1,577 @@
+/* Copyright 2026 Erst Users
+   SPDX-License-Identifier: Apache-2.0 */
+
+/* ---------- Code blocks ---------- */
+
+.code {
+  margin: 1.25em 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-elevated);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.codeInGroup {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.codeHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.25rem;
+  padding: 0 0.4rem 0 0.9rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.codeTitle,
+.codeLang {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.codeLang {
+  color: var(--text-muted);
+  text-transform: lowercase;
+}
+
+/* In a code group the copy button sits at the right end of the tab row. */
+.codeFloatingCopy {
+  position: absolute;
+  top: 0.28rem;
+  right: 0.4rem;
+  z-index: 1;
+}
+
+.pre {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.65;
+  background: transparent;
+  color: var(--text);
+  tab-size: 2;
+}
+
+.pre code {
+  font-family: inherit;
+  display: block;
+  width: max-content;
+  min-width: 100%;
+}
+
+.copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 1.7rem;
+  padding: 0 0.55rem;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+}
+
+
+@media (hover: hover) and (pointer: fine) {
+  .copy:hover {
+    color: var(--text);
+    background: var(--surface-hover);
+  }
+}
+
+.copy[data-copied] {
+  color: var(--accent);
+}
+
+.copyIcons {
+  position: relative;
+  width: 13px;
+  height: 13px;
+  display: inline-block;
+}
+
+.copyIconIdle,
+.copyIconDone {
+  position: absolute;
+  inset: 0;
+  transition: opacity 150ms var(--ease-out), transform 200ms var(--ease-out);
+}
+
+.copyIconDone {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.copy[data-copied] .copyIconIdle {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.copy[data-copied] .copyIconDone {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.copyLabel {
+  min-width: 3.2em;
+  text-align: left;
+}
+
+/* ---------- Tabs and code groups ---------- */
+
+.tabs,
+.codeGroup {
+  margin: 1.25em 0;
+  min-width: 0;
+}
+
+.codeGroup {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-elevated);
+  overflow: hidden;
+}
+
+.tabList {
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--border);
+}
+
+.codeGroup .tabList {
+  background: var(--surface);
+  padding: 0 6rem 0 0.4rem;
+}
+
+.tab {
+  position: relative;
+  flex-shrink: 0;
+  padding: 0.6rem 0.7rem;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 150ms var(--ease-out);
+}
+
+.codeGroup .tab {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  padding: 0.55rem 0.6rem;
+}
+
+.tab::after {
+  content: '';
+  position: absolute;
+  left: 0.5rem;
+  right: 0.5rem;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transition: transform 200ms var(--ease-out);
+}
+
+.tab[aria-selected='true'] {
+  color: var(--text);
+}
+
+.tab[aria-selected='true']::after {
+  transform: scaleX(1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tab:hover {
+    color: var(--text);
+  }
+}
+
+.tabPanel {
+  padding-top: 1rem;
+  min-width: 0;
+}
+
+.tabPanel > :first-child {
+  margin-top: 0;
+}
+
+.codePanel {
+  min-width: 0;
+}
+
+/* ---------- Callouts ---------- */
+
+.callout {
+  --c: var(--info);
+  --c-dim: var(--info-dim);
+  display: flex;
+  gap: 0.75rem;
+  margin: 1.25em 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--c) 30%, transparent);
+  border-left: 3px solid var(--c);
+  border-radius: var(--radius);
+  background: var(--c-dim);
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  min-width: 0;
+}
+
+.callout_warning {
+  --c: var(--warning);
+  --c-dim: var(--warning-dim);
+}
+
+.callout_tip,
+.callout_check {
+  --c: var(--success);
+  --c-dim: var(--success-dim);
+}
+
+.callout_danger {
+  --c: var(--error);
+  --c-dim: var(--error-dim);
+}
+
+.calloutIcon {
+  flex-shrink: 0;
+  margin-top: 0.22rem;
+  color: var(--c);
+}
+
+.calloutBody {
+  min-width: 0;
+  flex: 1;
+}
+
+.calloutBody > :first-child {
+  margin-top: 0;
+}
+
+.calloutBody > :last-child {
+  margin-bottom: 0;
+}
+
+.calloutTitle {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ---------- Steps ---------- */
+
+.steps {
+  list-style: none;
+  counter-reset: step;
+  margin: 1.5em 0 !important;
+  padding: 0 !important;
+}
+
+.step {
+  counter-increment: step;
+  position: relative;
+  padding: 0 0 1.4rem 2.75rem !important;
+  margin: 0 !important;
+}
+
+.step::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.step::after {
+  content: '';
+  position: absolute;
+  left: calc(0.875rem - 0.5px);
+  top: 2.1rem;
+  bottom: 0.35rem;
+  width: 1px;
+  background: var(--border);
+}
+
+.step:last-child {
+  padding-bottom: 0.25rem !important;
+}
+
+.step:last-child::after {
+  display: none;
+}
+
+.stepTitle {
+  margin: 0.1rem 0 0.35rem !important;
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.stepBody > :first-child {
+  margin-top: 0;
+}
+
+.stepBody > :last-child {
+  margin-bottom: 0;
+}
+
+/* ---------- Cards ---------- */
+
+.cardGroup {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1.5em 0;
+}
+
+@media (max-width: 640px) {
+  .cardGroup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-elevated);
+  text-decoration: none;
+  color: var(--text-secondary);
+  min-width: 0;
+}
+
+.cardLink {
+  transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cardLink:hover {
+    border-color: var(--border-strong);
+    background: var(--surface);
+  }
+  .cardLink:hover .cardIcon {
+    color: var(--accent);
+  }
+}
+
+.cardIcon {
+  display: inline-flex;
+  width: 2rem;
+  height: 2rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  margin-bottom: 0.35rem;
+  transition: color 150ms var(--ease-out);
+}
+
+.cardTitle {
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.cardBody {
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+/* ---------- Accordions ---------- */
+
+.accordionGroup {
+  margin: 1.5em 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.accordion {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin: 1em 0;
+  background: var(--bg-elevated);
+}
+
+.accordionGroup .accordion {
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+}
+
+.accordionGroup .accordion + .accordion {
+  border-top: 1px solid var(--border);
+}
+
+.accordionSummary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.8rem 1rem;
+  cursor: pointer;
+  list-style: none;
+  color: var(--text);
+  font-weight: 500;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.accordionSummary::-webkit-details-marker {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .accordionSummary:hover {
+    background: var(--surface);
+  }
+}
+
+.accordionChevron {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition: transform 200ms var(--ease-out);
+}
+
+.accordion[open] > .accordionSummary .accordionChevron {
+  transform: rotate(90deg);
+}
+
+.accordionBody {
+  padding: 0.1rem 1rem 0.9rem 2.35rem;
+  font-size: 0.94rem;
+  min-width: 0;
+}
+
+.accordionBody > :last-child {
+  margin-bottom: 0;
+}
+
+.expandable .accordionSummary {
+  font-size: 0.85rem;
+  padding: 0.5rem 0.8rem;
+}
+
+/* ---------- Fields ---------- */
+
+.field {
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.fieldHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.fieldName {
+  color: var(--accent) !important;
+  font-weight: 600;
+}
+
+.fieldType {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.fieldRequired {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--error);
+}
+
+.fieldBody {
+  margin-top: 0.4rem;
+  font-size: 0.94rem;
+}
+
+.fieldBody > :last-child {
+  margin-bottom: 0;
+}
+
+/* ---------- Misc ---------- */
+
+.frame {
+  margin: 1.5em 0;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-elevated);
+}
+
+.frameCaption {
+  padding: 0.5rem 0.25rem 0.1rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.inlineIcon {
+  display: inline-block;
+  vertical-align: -0.15em;
+}
+
+.tableWrap {
+  margin: 1.25em 0;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  max-width: 100%;
+}
+
+.tableWrap table {
+  margin: 0;
+}
+
+.tableWrap tr:last-child td {
+  border-bottom: 0;
+}
+
+.cardBody > :first-child {
+  margin-top: 0;
+}
+
+.cardBody > :last-child {
+  margin-bottom: 0;
+}

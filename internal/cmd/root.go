@@ -34,7 +34,7 @@ var (
 var rootCmd = &cobra.Command{
 	Use:   "erst",
 	Short: "Soroban smart contract debugger and transaction analyzer",
-	Long: `Erst is a specialized developer tool for the Stellar network that helps you
+	Long: `Erstt is a specialized developer tool for the Stellar network that helps you
 debug failed Soroban transactions and analyze smart contract execution.
 
 Key features:
@@ -202,14 +202,14 @@ func init() {
 		&ProfileFlag,
 		"profile",
 		false,
-		"Enable CPU/Memory profiling and generate a flamegraph",
+		"Write a flamegraph of CPU instructions per host cost type (debug)",
 	)
 
 	rootCmd.PersistentFlags().StringVar(
 		&ProfileFormatFlag,
 		"profile-format",
 		"html",
-		"Flamegraph export format: 'html' (interactive) or 'svg' (raw)",
+		"Flamegraph format: 'html' (page with run totals) or 'svg' (click to zoom)",
 	)
 
 	rootCmd.PersistentFlags().StringVar(

@@ -17,7 +17,7 @@ import (
 func NewRegistryCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "registry",
-		Short: "Manage Erst smart contract packages",
+		Short: "Manage Erstt smart contract packages",
 		Long:  `Discover, install, and manage pre-compiled Soroban smart contracts from the decentralized registry.`,
 	}
 

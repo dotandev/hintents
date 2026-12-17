@@ -1,4 +1,4 @@
-# Copyright (c) Hintents Authors.
+# Copyright 2026 Erst Users
 # SPDX-License-Identifier: Apache-2.0
 
 #!/usr/bin/env bash
@@ -101,7 +101,7 @@ assert_file_contains() {
 # --check is what CI runs. If this fails, the CI would be broken for clean files.
 # ---------------------------------------------------------------------------
 T=$(tmp_dir); make_git_repo "$T"
-printf '// Copyright (c) Hintents Authors.\n// SPDX-License-Identifier: Apache-2.0\n\npackage main\n' > "$T/main.go"
+printf '// Copyright 2026 Erst Users\n// SPDX-License-Identifier: Apache-2.0\n\npackage main\n' > "$T/main.go"
 add_tracked "$T" main.go
 assert_exit_zero "Go file with correct header passes --check" run_audit "$T" --check
 rm -rf "$T"
@@ -126,7 +126,7 @@ T=$(tmp_dir); make_git_repo "$T"
 printf 'package main\n' > "$T/fixme.go"
 add_tracked "$T" fixme.go
 run_audit "$T" > /dev/null 2>&1 || true
-assert_file_contains "Fix mode prepends header to Go file" "$T/fixme.go" "// Copyright (c) Hintents Authors."
+assert_file_contains "Fix mode prepends header to Go file" "$T/fixme.go" "// Copyright 2026 Erst Users"
 rm -rf "$T"
 
 # ---------------------------------------------------------------------------
@@ -160,7 +160,7 @@ T=$(tmp_dir); make_git_repo "$T"
 printf 'fn main() {}\n' > "$T/lib.rs"
 add_tracked "$T" lib.rs
 run_audit "$T" > /dev/null 2>&1 || true
-assert_file_contains "Fix mode prepends header to Rust file" "$T/lib.rs" "// Copyright (c) Hintents Authors."
+assert_file_contains "Fix mode prepends header to Rust file" "$T/lib.rs" "// Copyright 2026 Erst Users"
 rm -rf "$T"
 
 # ---------------------------------------------------------------------------
@@ -181,7 +181,7 @@ rm -rf "$T"
 # We check this by comparing the md5 checksum before and after.
 # ---------------------------------------------------------------------------
 T=$(tmp_dir); make_git_repo "$T"
-printf '// Copyright (c) Hintents Authors.\n// SPDX-License-Identifier: Apache-2.0\n\npackage main\n' > "$T/clean.go"
+printf '// Copyright 2026 Erst Users\n// SPDX-License-Identifier: Apache-2.0\n\npackage main\n' > "$T/clean.go"
 add_tracked "$T" clean.go
 BEFORE=$(md5sum "$T/clean.go")
 run_audit "$T" > /dev/null 2>&1 || true

@@ -4,11 +4,11 @@ This document provides a reference for the `erst` command-line interface.
 
 ## erst
 
-Erst is a specialized developer tool for the Stellar network, designed to solve the "black box" debugging experience on Soroban.
+Erstt is a specialized developer tool for the Stellar network, designed to solve the "black box" debugging experience on Soroban.
 
 ### Synopsis
 
-Erst is a Soroban Error Decoder & Debugger.
+Erstt is a Soroban Error Decoder & Debugger.
 
 ```bash
 erst [command]

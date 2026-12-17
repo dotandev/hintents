@@ -15,7 +15,7 @@ services:
     image: erst:local
     container_name: erst
     volumes:
-      - ./erst.example.toml:/app/erst.toml:ro
+      - ./erst.example.toml:/etc/erst/config.toml:ro
     command: ["--help"]
     restart: "no"
 

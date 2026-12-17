@@ -88,14 +88,20 @@ func splitAndTrim(s string) []string {
 	return parts
 }
 
-func (c *Config) loadFromFile() error {
-	paths := []string{
+// SearchPaths lists the config files Erst reads, in order; the first one
+// that exists wins. erst.toml is what `erst init` writes; .erst.toml is the
+// older hidden name and is still honoured.
+func SearchPaths() []string {
+	return []string{
+		"erst.toml",
 		".erst.toml",
 		filepath.Join(os.ExpandEnv("$HOME"), ".erst.toml"),
 		"/etc/erst/config.toml",
 	}
+}
 
-	for _, path := range paths {
+func (c *Config) loadFromFile() error {
+	for _, path := range SearchPaths() {
 		if err := c.loadTOML(path); err == nil {
 			return nil
 		}

@@ -143,7 +143,7 @@ func runShell(cmd *cobra.Command, args []string) error {
 
 func printWelcome() {
 	fmt.Println("╔═══════════════════════════════════════════════════════════════╗")
-	fmt.Println("║  Erst Interactive Shell                                       ║")
+	fmt.Println("║  Erstt Interactive Shell                                      ║")
 	fmt.Println("║  Persistent ledger state for multi-step contract testing     ║")
 	fmt.Println("╚═══════════════════════════════════════════════════════════════╝")
 	fmt.Println()

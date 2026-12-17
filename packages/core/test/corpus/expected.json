@@ -1,0 +1,3887 @@
+{
+ "mainnet:8315a9bc32dd96091b638c66813dc9614aa3f74a1a7fe0d718f4889d7e78e2a4": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:6136b96de5c854e7204141eb959e251aaf81100c8fdfdce6315af19a84778c81": {
+  "cause": "insufficient_balance",
+  "operationIndex": 1
+ },
+ "mainnet:6c77e4224c643aaedaeb5ba7c13d93ab215d873da02b178886e639a96462026b": {
+  "cause": "insufficient_balance",
+  "operationIndex": 1
+ },
+ "mainnet:2585f21cac9835ea9f3d671fdac98878617ffa5bc16519467cb79ecb33bed895": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:56417d7faa046645203939657c3e07a0825aad25afcc90eaac7090c38c392039": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:c1c1257fff0b4c5be04696b4bf23c216a8a69d5673b80628cd2bed4e6d9e0aa5": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:9bd2c99dd6c31d1fcd0e686058ec40482ac3d5aedc6017b5ba8cbbbe095652e7": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:bfac1dffbfb1f35beecc701e5025cd71aa0d890e8ce3c0d3985b47bbea065f57": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:60780c948677d586b6daadc64c4754075fc89a43a01372e5042f090a7f1ce623": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:bda59ad801dfc2022f373ae004d500fc99707e7fc87c47b73583b0c1e7fc7672": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:d6d7cfb9ae247afd7a8ba2358587a3cc305da1aaadf632d95e30609dae41c68c": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:8243bf24aa355028ea427728e9868bdf6830bc96d7f6ad4de50b0c5a34e14590": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:f0087f6d6a7ea642554bf981732e93e072e1a1e68dde4ed50263c5dabc81cebe": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:dd694b63ddf26dcac748940c979abd3bbb5681c797efd97b08a73d0c26836dae": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:9f25f83b3bc13e5664dfa34fa3fd3d1141633ce50701a91b194a8cf90bb7a156": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:6f1b5063bc47f679b302d50a2d788f144554fa3522b8715e943fb39133cf0a38": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:3635be5403a0af5c0830c81ff88a1426e2226456c5fffee94e9b0af06a207fc2": {
+  "cause": "below_min_reserve",
+  "operationIndex": 0
+ },
+ "mainnet:f42db01be129fceb943bdf55353a3144c39a58577863989fc34bb484f76ebe57": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:71ff858f2a045b4d58aac29b824128832db8a883283cdcdccbc680b07cc1e3ff": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:994eadcee1bd7b662bad713549c39a05f811f804a1ddca397af4605fc2f86c80": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:0cdd8a5dab1b3d100dbea0f6de93795813646694cb4c8db31a9cc641f5197197": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:130a8e1eda4c29c5707eac8fa652320e19813fbeb183dfda0f213db2e48af613": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:01b49c3b14fa24604649cb665842b9e655d2951e4241ed8613fb3254b6719817": {
+  "cause": "insufficient_balance",
+  "operationIndex": 1
+ },
+ "mainnet:bb86b63b4a8335452fd012f404ea0a87035042db3e432e1681099682f77446f3": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:346d7858196b292151fa352ed41a8845826ceee337b0f36ae9388e05024d87ab": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:2f1525173b9f129748d1da9c845238326be54000eccebc820faa0143d368b74f": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:8a09f5844d0081e8b2aee9ccf9a329ac319f9699d3d1dafd6cfbb3a79686db20": {
+  "cause": "below_min_reserve",
+  "operationIndex": 0
+ },
+ "mainnet:460a9c9f311ef3c1a209200901a69581b777979ef55623a06c8a835baa0ba97d": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:e3b67bac69090ac4f1578f98c5164cce30b574894f9c4b4c0ca92eb4420e204b": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:38ba95d586d0edc75b6c4f25b425dfedbc318f26d9e136d67415c0149b12bd2f": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:a6a2f00151dd360b3bbda6bd1f0ab6a788543b69cfa8760f969e76c6b07a35d7": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:8a081ac0a4f543c0989dedbd235aa1d54fc682c7edad4a4c588870aa9138e3f3": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:63d014841f2e7dc54e00af6f0df47ba8e1e3279cc5242055e7f3f368b350c344": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:17faeaa0ce36c8e65f23af87493d08dd9763a3ef0d73d6022d1b8ce53528cd96": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:784a1ff70d6e30f46c94b96afb4b5698020e5a09273af0d0d4ec3b96aec96898": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:66d6215e93538d8294a0172807d2e0c3ff12064ff14705126afccdd24ea2d45d": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:12d47693d41be931c288e7bea704cdc2091a9fb024b333e7399ad6726c3b2a64": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:87d551797c63b41dfdc97613a78e0831d4f625adc2862606b9ba247319f130c0": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:856d7ce7f033d18007b699aa2978651b84e890941ac5b55cda7a570187ad0de7": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:3051a5436333eb40a10f78de21ada772d2d666e3d735f76ea896685269ae13de": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:331ac7312b631757da3183722f1c1d5bcc3e2860470fd14b7de4e2e444f2c6cc": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:909c20f41bf543e2d88ea9e946bb0ef2e0c2ee4d8a625a60182e67103f91f75a": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:82e3a1ed6778e464418c125a00a02ed6be56c2d8dfab292462b4265c5c212676": {
+  "cause": "below_min_reserve",
+  "operationIndex": 0
+ },
+ "mainnet:06371527c0417b37bcb71a5b85d641866bbf29d900f65539ba13963ac01f99b8": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:eac14261fd38c4792d34a4d66d4f9b1a2a2a88a7a6998b9f190caf2d1259e3af": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:2dcadb583d959837940a08962b2d4fec832892569cca5b7c75068ce27500102d": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:89551f483c37b59f963ba1b56ce6f533033bf9814c083a671488ad0ac145fa89": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:f2d5be645ea0791dc1bc4b2630b9c94568f681269b2a1937a167d8f95ccf9793": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:43898c64e291c522299affc1b6fd6fa61069a5ec1e39b5490366553488a325b9": {
+  "cause": "insufficient_balance",
+  "operationIndex": 1
+ },
+ "mainnet:ed970e452c1cd8f3ddccc2e949daaebbfd32e57f504ba2ffefb212d9ab5f579a": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:abc5cfc02781b91fbbd59ce42bec3062df056bc331e3ce2e01dd7ebaaf644c55": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:4cbf8ba6b0f275955401fd3f497bcd62e790430db7eac086712de5f008b39428": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:cb65365b9d1c16a876e0d2b949c3a7108f95242cb145d2b1e1c0cd5d72460370": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:024c0d94a9fe40f7eb075480fdac9e6cc5fe6fee25a73f83ac671f7b96df09b4": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:65237144fc1dfd099431a80ce89a79387cf9b4081139a5e7ec808709d68a2440": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:f30bf413befd2634cdfcbd95a9285fbd9fabe6d3f4680338e90d0b6d8b248bd0": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:9aa935e1e7b29469ce1c1539e27919bbf017d600e08b6fc22cbb8112c0a3ee79": {
+  "cause": "below_min_reserve",
+  "operationIndex": 0
+ },
+ "mainnet:f461410cebe53805453a4b99eec1b1bf7cee1a39cebf4ef6a0de91c70f6d6940": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:b488dc8d4cb3b8d6b8401efa308cd21a2bcdde4dc684317cfab83a1f6b49672e": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:46561e1fb3283cb874c1bd30d866b34622311bbf4b393d65427bdba6b1a47695": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:ab3af4279f384eeb71215c6da3e94300ee427e6ab92b9eb7eb6b677e0dac4b93": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:05ff5a118c163fdf8827c6a4d0e6e972e8ae81318ead7632f2232816d342d142": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:21bac0dd1b0a1ba56b362bb94e3af680114d2635c7fa913c5340f6ecd8b3364e": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:0597e47f4a35d1cfdf4640c0032ffabe0ae13813895ffd5a35f75d76fc3da72c": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:17824524b7791c42af71764b751507401d4aabebc958b3f0552e8f17e4f2abb0": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:503cea48e93c6bf495c63fe5483f372a9da5477d87900c78b9d492120eb533ca": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:8a67378ddfe64f8cc57e521ea90a018ef397179594b5ab2f8f220f3dd74a211d": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:1ad2f07b3841104443a106ee10694fa759048db1433cb555f11c069c94525817": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:47c64a2be9941927f9c9ddeeab800a732122a7fd4ac2d20fb02d59bee90b667d": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:258fa894263a8ff98f49d2ad3373f69eee6cba2a4f66e3d9bc7cbdf411b7f26a": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:3ad2e40642cdeba144a8c19f9a169becb9679c6d4950dffa9da7834312c8b454": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 32712
+ },
+ "mainnet:ca1f50070830959d51583b6b1c31e3cec00fb8d24ef97a134f543570f9af7aeb": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 5
+ },
+ "mainnet:f93ca483e28a2c1a1a12a923a48d12f77df3929a4aa703f651d606982449c879": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 32712
+ },
+ "mainnet:90dff8c3698bb019a77ba1a69849e16d79a9cbe9e06b94a93a3adcbb6c108d39": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:23bb6e29db1efc3484f4bcded646e5bbd56ca02121b0b79ed7beffc59adf4483": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 5
+ },
+ "mainnet:7d3e844347263b7ef016480e02f8a429c76e4c0236e916d1ff0fd521df5440d3": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 5
+ },
+ "mainnet:70af7c7811de200302ec878c6f0d1344b24f44c7585cf32cd5cbc827e2cbf878": {
+  "cause": "insufficient_balance",
+  "operationIndex": 1
+ },
+ "mainnet:55c0f37ce959eec34389336f2f4a6afd07f6ce954c5026b839cd48d942f134e5": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:fc4c365d7d71de324ef02fd9f6f4ae9b3ee3e917f48c7a46150301c06c0b3654": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:c71aa1fbc2ffe3de16c056eca81172044d526160501c319dee61ed64fb9406be": {
+  "cause": "offer_not_found",
+  "operationIndex": 3
+ },
+ "mainnet:55e56ddac9164dc0710bece837a806a7ed07aaf0a4cc0bd838dd027cfd46561c": {
+  "cause": "below_min_reserve",
+  "operationIndex": 0
+ },
+ "mainnet:a3b1681d9c445b7ce4adf500e548d66441fac8d2be2f47acfa096495e6f29199": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:4cd640f2f74e14e30299b5eada879a38651d6cfdbae52efed8de14067d68a81f": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:e70c201f94185f3cdf1cd0b30df31202ebba9c3d855fed6ee2dea5ed1cd59fd0": {
+  "cause": "insufficient_balance",
+  "operationIndex": 1
+ },
+ "mainnet:cfca89885ad1a439b12742601e480afaaf98ea86bace24c28375d23d0462e0df": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:4850a95c59af726e552d3a7d4a676afd8bd216d1866ceb1958857d7559269a46": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:c12a19c2c3cf3a277c30427a0483eb9c90909d519ea314be113254cdb48a143b": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:29b9c8d709152deb7e89270c510e1c102605d89d07ddbd856c0a5625c6771298": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:dedf9bdd85ec37988b4d845d0cc1eac98e0e518c5d4c844302b7d07055ca5c11": {
+  "cause": "below_min_reserve",
+  "operationIndex": 0
+ },
+ "mainnet:400ae1039ae1162a825e5c94c29df7fd4a400b08daeea84c4db613db9e556831": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:f23083acb0761d744da0b173ed3804d528261262adf66eca6cb801310c3d6db0": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:b01ea02042da61dd28ff9f01936ccf9f835869c45df835fc7d6e878f21d2b069": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:82bf85108251cbf8f286fc611549574176c9669dad5a332e660aed617c8b13d4": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:42a9f11164dcee1b793e481499841b65da0abb089a2f4d57f2953ecc97d1eaed": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:f6d05e59049e272028d573f0bd179c64b87bbbfa332db72800c18bea9be9dbf3": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:c8666dd2d7d611768bf76754fd8bd5f338dd3e3f0a03c3040f1d99df26acf984": {
+  "cause": "insufficient_balance",
+  "operationIndex": 1
+ },
+ "mainnet:a3a9e1ff3042e7837e261bb551eed08c098e3a6fb0067c091073120632acfc3c": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:0a74166fc8b8faa125417047dc31e2fa4c3e46aa9dad5a6a5ce7bf1c89e3e7d7": {
+  "cause": "insufficient_balance",
+  "operationIndex": 1
+ },
+ "mainnet:20949a15be367a66d59050e9531edc884366b8de9d904e347b6e6e043bcf1715": {
+  "cause": "trustline_limit",
+  "operationIndex": 0
+ },
+ "mainnet:be713f74a50b99d8f08b4ed9756d675f4d92868fdf6fdacdd8e9bd32b5cca343": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:be78ad84dd5d72770c17719a474680e901c7e231f626fa8fab5bb3138c8640d7": {
+  "cause": "insufficient_balance",
+  "operationIndex": 1
+ },
+ "mainnet:ef836007224d58fdaf911304b4d5f3388202b1663975fae990a3407919eb83db": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:79d952d4abffb4f348fbc12f2acefab25e3eed84e3c0377e868f9859c5862b90": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:9f433bb5b0f43080384b81c68525c787f055df28cf02c68c82322f8618d648d9": {
+  "cause": "insufficient_balance",
+  "operationIndex": 1
+ },
+ "mainnet:cf1eeb4454e07e863cfc28d1b39588c28c02c2e0f4e86dc551c47ede46db8cec": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:b05ff6c9fb642e8999592bc268db5dd259a5db7cbecb9c37e9d5dbcd0133e4e7": {
+  "cause": "insufficient_balance",
+  "operationIndex": 36
+ },
+ "mainnet:dd074c61cde3a300500ec32c96688fdcd1ec9337ce02268115577d89266d8695": {
+  "cause": "trustline_limit",
+  "operationIndex": 0
+ },
+ "mainnet:a75ba45a6d9a056e02803984eab76ea585bc98cf6755bfe93c8f5d60c25c6896": {
+  "cause": "starting_balance_too_low",
+  "operationIndex": 1
+ },
+ "mainnet:c8d07e04e9b256295098015f46c5de28816010679bd89bdf843c8c42f14b2d24": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:13d548869b5832308c08b60f8592f7e9aa9fda9d5c217564a35bee159b8814bd": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:4231eaabb55f9a299cab4121efc6f7ac71b6f10732ba60fbd3f45df859ade84d": {
+  "cause": "liquidity_insufficient",
+  "operationIndex": 0
+ },
+ "mainnet:7ad71e72c878bbe49ccf0b394f00cfcb639fb24c6f26b9a89b16a8f876ef4c75": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:63f5b64a07c3c2209a652928b082293d8b9b32722e4bc0bbae438cce923d007f": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 1
+ },
+ "mainnet:173e566b292d5664ce986723a93af8ec6830bf6e53620da16bd56bf8da4f5a33": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:f320c8fad8e6cd71d307dd05c43e7d01e0f7078cf0f8d97e56903dd86cd425d1": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 1
+ },
+ "mainnet:256ba1787a99bc0cb66361071496d0995cd10cafd2712f2b5fb276392a1a80ef": {
+  "cause": "insufficient_balance",
+  "operationIndex": 1
+ },
+ "mainnet:fb1c11107f5dd9afdee0565d6c53c3d340c75fa4f601754c9a858654141682f3": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 1
+ },
+ "mainnet:86b0a0afabf76d6584da099e6b94d4fc62a442ae9d01d4235d4bbcf42c63cc3c": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:451074d252dcad7bc728a20a57b99069acdaed07a76e2a1d16ef12bfc72bcc4e": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 1
+ },
+ "mainnet:a99fcdf8ed9cea2c39b294c6c50c901773893ab9aeca11ac8328a7110f52a9af": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:2ff6507c0e39e9f5760094ab4725e6d86b0bab15c96bc0467f726cb0431a76c8": {
+  "cause": null
+ },
+ "mainnet:3b60e6db197a745bcd47322a66fad8155160764584d630fd842d80a215cec005": {
+  "cause": null
+ },
+ "mainnet:13591b7f98e249862b5988030aa9bba600eb77dbe2d7b203267f004b7156eb77": {
+  "cause": null
+ },
+ "mainnet:5f80a8d02926e217430ff23ef57265402d18ee852cf46e6d58a892c4ef4d2145": {
+  "cause": null
+ },
+ "mainnet:cc1a8a7ad6056e98a1fb38af867ddb091c9131916153ca397891be243fe79519": {
+  "cause": null
+ },
+ "mainnet:faaa6e2fd70c442ba5b5dd6ae736dcd1c765ba806637ff4ea5866f324f5d1806": {
+  "cause": null
+ },
+ "mainnet:699987aed288b2372844639976aebff56ae82249f080bc81f4e81dfe53bdc617": {
+  "cause": null
+ },
+ "mainnet:b491c3afac8f20d243be58c5a1a056129217f0ca750346e2665e05adcc886db6": {
+  "cause": null
+ },
+ "mainnet:348e1fd1f7ee80fab7aa18c3ea4af20fe929537688ef9b3f86334b55bd98a008": {
+  "cause": null
+ },
+ "mainnet:4e19c0788a79a536bfe3b841bd5b23c8c0930f61de8080c98e92a836bd56d05a": {
+  "cause": null
+ },
+ "mainnet:a2e2ee826eb7e3ecc7b537060f5151d1a6b368b241f7b70a2a99948507937196": {
+  "cause": null
+ },
+ "mainnet:7b5bbe70b055dd23e8831cea6e3e8dc08de53cfcb4974c30bb28e7f39ba1e5af": {
+  "cause": null
+ },
+ "mainnet:498ac2aefbb8c3a061a4ca5ef9709b2725e6e7d3887064242c7826872765bc40": {
+  "cause": null
+ },
+ "mainnet:d4ec5e020529acda256a802598fb690b5cbe9318f3b2178fd1234660ad2a6ee1": {
+  "cause": null
+ },
+ "mainnet:7feca83547da44cdfb7dae5e2accf3350452242a8e30df4b5bb42dfcae7211fc": {
+  "cause": null
+ },
+ "mainnet:4ca53b2682c833dffbae2d3d9d8458209b063f0aa3a1dda0c7bb915d47c8345b": {
+  "cause": null
+ },
+ "mainnet:d231c6c0647710f24ab473f60f47e86e3b2a849ed7410f916c24efa82117e1df": {
+  "cause": null
+ },
+ "mainnet:421482d1a857959628931d904dba6247bd5066068c5d73543d77d144b0f9151b": {
+  "cause": null
+ },
+ "mainnet:d137fc045c3afaf2a873ef508490cf92b5be29eeb77a7d4ace5156727b0c4414": {
+  "cause": null
+ },
+ "mainnet:1d869653c73e979b51c24aeb50a313af77f4070b0ccfc5ab28d643cf8a032103": {
+  "cause": null
+ },
+ "mainnet:8dad56afd5a116f48b3b0eeaa8b7ef44f5bbba0ea3d06733fa3c6df76b9f2cf6": {
+  "cause": null
+ },
+ "mainnet:2e947c090db5c7bc277417a61873dc06025aaa398aea7e38ee2b7422dd485060": {
+  "cause": null
+ },
+ "mainnet:ef01839c9243b54408608fe77f44dd6b394a1e840266b6f85d1b18fa494f6699": {
+  "cause": null
+ },
+ "mainnet:79cf82f27833b173ec35be11d45336605f63d41e67ee3ea06a14b4dd14d16f42": {
+  "cause": null
+ },
+ "mainnet:490dadbbec6f040b257585a3b0c61ba7c96ad9c5d1352c95aadbffec9a71980b": {
+  "cause": null
+ },
+ "mainnet:dbfc543a07fedc4f1f89d163e104177dcf1133615d13ff8ca8318d432072f97c": {
+  "cause": null
+ },
+ "mainnet:144a4567b670388fd5eb577738b1a48a902a3e02ea43b01048cb44e9fb34f0f7": {
+  "cause": null
+ },
+ "mainnet:f22b2e8dd832c26a61767343dce7aeb164fbdea6208418a63d2f338f11fc745a": {
+  "cause": null
+ },
+ "mainnet:e92098eb01c56f53324a8d17be0229b15b0e6af09eb9a343774c75b943e51b8e": {
+  "cause": null
+ },
+ "mainnet:79c939fbb8d16bb269e7b14f9d8d51be65e2c0e242bda33fe7a6ae5c5766c071": {
+  "cause": null
+ },
+ "mainnet:5e182d5ea1d9fea8327c04f4163839678dfdf7f3c4c5a3e650f835cde8975d01": {
+  "cause": null
+ },
+ "mainnet:f60a0a9833e1cf8e91132af196a944a7ddaeafcc9e18022444e849a1ea7af187": {
+  "cause": null
+ },
+ "mainnet:388fdfd543cb254136e88e0c6c60029ea8b52a22130daa85eb227fdc157a882e": {
+  "cause": null
+ },
+ "mainnet:4d312e29db4f4157bef56023af8f68e445419cd484f989380e9af9d5487f9cc6": {
+  "cause": null
+ },
+ "mainnet:213e3678c3c631e85812bc889dc95c37addee391f1d96bfebf7cdcb8e4c6e756": {
+  "cause": null
+ },
+ "mainnet:0a3fa2bb5ba56e171f60675b48196af9c3e9d3c7a9591720edb09677e84c7dc8": {
+  "cause": null
+ },
+ "mainnet:e36510eeb45da7ba25d95dd682b69856e659b4a8147bcd2b504cd6cfddef5706": {
+  "cause": null
+ },
+ "mainnet:c8ec9f8dc5e812f154aedfbba11b6eefe3b5a20f6513f1aefbc996f475d22d37": {
+  "cause": null
+ },
+ "mainnet:a28fbcd5634c579d5cf92c7fab22c17099ea60ccfb8cefd6b021dfefec4912bc": {
+  "cause": null
+ },
+ "mainnet:d9635adc18b03a29a8c340fd32c40a6d76155577e4cc0f18f97bc49b3b51b4db": {
+  "cause": null
+ },
+ "mainnet:00b90577564a355b90dc1f414cbf4bf753189ad30c6801a75cf1a6549c3eb8a4": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:604d14f185ae51ca30182c6dba13763b89a5f8e263153f031a2320b0ab29b860": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:974d404e272e0765625cb1e2cf333bf6e9584ce662e63a675f79940c6854244d": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:200103c782e5dc5ed80df6e62396afedeb91a7937fc91516989c7625fb469d44": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:7771f86352dd0e4a776b7c8e90636159602a47fa475620d8467218d9ddff02c5": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:a5abc0ec3316fca1b060be7972db96b26f4116e5eff2c8c46b0d69d74143ec14": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:1a9483c148efabcd4b9b843b6ec533af55c666b8301fe930afcf155e44d3f746": {
+  "cause": "below_min_reserve",
+  "operationIndex": 0
+ },
+ "mainnet:583e67034ded29cbe0642e73a008a27aff770e540dac3fd7c02a944b283604ca": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:dacbd511473790467674cc72d5ebb032e314808f22262d8cc1543882eabd0561": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:7c49513f753314f729057e691581e51eaec210b3e9791de07896149b0f0d820e": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:b56b31d9bb2d7ed95b8c4bd6cc45ac05592b0348681ed44b58a8ece53e0b852b": {
+  "cause": "insufficient_balance",
+  "operationIndex": 1
+ },
+ "mainnet:8a02aef729a55060695e9c76cdfa45920cc4a3c11070fd280df7d0bdc4360e92": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:3fd169e35c7b859b76e3e29f4cd8ea5d28a7fd6c1d31376b47c33d8a8ced68e1": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:223262248650015f5de5951180854af229f52550d61022e63ead00c52e991cc1": {
+  "cause": "insufficient_balance",
+  "operationIndex": 1
+ },
+ "mainnet:743d8bfd13bd84eea861dc3d51ffa371c5b0bd02a8ad325629c30de8440d6fcc": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:27a349f69760768fd350639ec2e6d033bbf8bea7a009cddce7a897dc4837203d": {
+  "cause": "insufficient_balance",
+  "operationIndex": 2
+ },
+ "mainnet:619674d094f72deeda22e353d8393b6b1fa5e76271e9f537c017ff5262f14d8f": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:e5dfaf82ac8ada528cb02b4604f20511a3e0c75adc428eb06c41315d520f52ee": {
+  "cause": "insufficient_balance",
+  "operationIndex": 1
+ },
+ "mainnet:6a7da804683ef4e6523d9b9fd7bbe7aa50c237612fdbb083bcf1c03cc44101ed": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:8ca6695a495e4c10c9410f255f2ac281abfe748bb3988ac5ad36aacb2bc30483": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:df1c034bb9805bd947f6c1a4fdb8fbb7e2b0ce294d04a4823302e56dfe51163e": {
+  "cause": "insufficient_balance",
+  "operationIndex": 1
+ },
+ "mainnet:e0d580a218d0e91388bf83ca30b597bc3b296801b6e88b902e1563da4eddb984": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:d360769cbaa46ad00cd393617e9700a2d978dc2de0e57336ed787bae3f321b17": {
+  "cause": "insufficient_balance",
+  "operationIndex": 1
+ },
+ "mainnet:389c952ec43fb3d6c727979811deca5ed2088df7c7113c7536e2345d147df684": {
+  "cause": "below_min_reserve",
+  "operationIndex": 0
+ },
+ "mainnet:a534fea26668ab8f346f3620e8afb50e8110030a95fbbb74d083434187cf0b52": {
+  "cause": "insufficient_balance",
+  "operationIndex": 2
+ },
+ "mainnet:4474f61c1f9a2df025c99a2b9997c308737ef383a52d8c0cbc4dfa63be82a211": {
+  "cause": "insufficient_balance",
+  "operationIndex": 1
+ },
+ "mainnet:bb1d39c197888ae7a6ad0142ed7f64990d0dabf5afdc9e8fb28870caa8869012": {
+  "cause": "insufficient_balance",
+  "operationIndex": 1
+ },
+ "mainnet:88c4ce7c072236e74033b45865b2e68bef028c650d66221812f378ac2a7905aa": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:ea8489f5f996d856728b275f3a553ef4be481ab16220e603e1f9622b3db79db6": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:7446cedb64530b11eb7123e70f413befd65859143f66d10c75dcc64044aacc8c": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:66b4185b9159d556dd6248b319f984901d1f50511cb8f2119592064896db79a3": {
+  "cause": "insufficient_balance",
+  "operationIndex": 1
+ },
+ "mainnet:7fb79f554b262b3d264c95d77bb734748626bbbf2b29752d864d812f95c9ea9b": {
+  "cause": "insufficient_balance",
+  "operationIndex": 1
+ },
+ "mainnet:65d45344d9d35169791ec34bb3b69a81de998a6f339b1c9ad41607b52f473cc2": {
+  "cause": "below_min_reserve",
+  "operationIndex": 0
+ },
+ "mainnet:e812fc97ac78c2947ff4805b2eca8211e334b717a3e7fdf9b7e48ffc5bebdc70": {
+  "cause": "insufficient_balance",
+  "operationIndex": 2
+ },
+ "mainnet:8d6f1cb2925899708c70b9ae3ccc06ab3b7713f538afe0520bce8b61b433bb59": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:ae35ab365161058b6e6c604b01906a7a7784d3e7f6d815c408efdfe305516419": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:9646e2095b140dfd8da0e18ef238ab2b5b132928dfeda0fcce4cd6f23b70ff40": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:f958362d648babf2a4571bb570f7ce4099c12c818e72be2795b7db5e4865eae6": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:5b9c3a35a7637b3729cd8c13c940337c9614867c70e2e9873615961bf6e58768": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:52bc55d5b78af33156f6ef8caff4be32961cccd945ec9ec4f7d1be83fa75bc21": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:970fa94bc4488ad71e70f6b9360a0dad8058d3d9761c3467d246f8ce97192a63": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:36aff5fe6ddfeb11555ce11d951c04f02ad030e2896c7b42477fd6039e958a88": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:81a77bb5b6dad633440b4fb18ecbccd45497e84ca42f46c34732cc0b8c6fce76": {
+  "cause": "insufficient_balance",
+  "operationIndex": 2
+ },
+ "mainnet:fa6b2b16893d757e12450d18842bd6059e7ccc33ff0afb4484a17e1f6886e967": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:97da092072c240cfcd9c43d6aa9382ad64daae06042033c01d0bcc0019ec47ba": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:abda00c0f074c42b8e291aab23c5ff29a2c7cb46cdefa5c186e9885460a6d205": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:7279c3107c381208f3ffb710f33eb5bbf93c83bb9f2d9a52370b4cd4d76e7a49": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:5d0c19e0452d1a3a3629f7d4ef1e1a849ae6be23c28f686b7d5b94c8d5d1a3cf": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:5dd1a726092fe8464c105308c30dc762d396530db7fa018bc4de7426657576bf": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:6504df02c20d064c059ca97b4956c8c00f9099ce8c947c82fd31b8f02afc6077": {
+  "cause": "insufficient_balance",
+  "operationIndex": 2
+ },
+ "mainnet:4db95d41c0006a009fafd85f249f7619ad1509db261de90b4eab9863117429ca": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:0c3f1085b4117294d25619c1fda47179a77f79dc062a5aa5b1c85b56d0d03eb5": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:c354840f2ec22c8f3ad500ef12ae0a10836f27d5ab2af13153d70b9389a2740c": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:e0bca2fca53a181cb3aeebf596ca88ea8b7c8d271d83094180b3232b80f6be6d": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:4ce28680937b7211646187777ccb6083ca67dd0402105e65eb437cb4a1a87684": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:cbb031a0905a54ba5569e613ed03fd9f2f2ccff68c47516f405d857bae155d8f": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:152e3c552126546136f9afecddf15ba451bd8fe6ce8b39c1fb52970893524e44": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:4521e7789328e6f40a28aa83c938dd33f14e4e98364bfb09dfd9fec3179abaee": {
+  "cause": "insufficient_balance",
+  "operationIndex": 1
+ },
+ "mainnet:73bbb8dd4f313bde5659a5eb007822417d0b44106cd9d7d159e1111b02fb2ed0": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:0a2e7f6fef30af6e3837254442ed40fe95ca59eceba9acd6780ba28405c8715a": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:069e25a23dc7c137ea8c71367025911152ac350cbc758ae805870568b3177295": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:881cb9c1f091a4ea55dabf163ccecaab39a7ea95a9de00f01e61f8d1b8417487": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:60672484eb84b040e406e835b49a1791e210d5520a630d4bb13fbe417529bbb4": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 32714
+ },
+ "mainnet:3917a97576ac3aad19915fa0069021132ce0840038b56e4ce51f757b1eee1d7b": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:2aa6f52021a989ca9bd9f50f7943aba741b6e13cb90771262a3b20c871d109b9": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:4b66b66353e1aa5879902d4db2887b657d71f0038f0a71a3d9bd82955e9b65e5": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:430aafe47674badeb7554b9a72f4125ebafb47fcbaade6a88b5af3c06d7a3980": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2
+ },
+ "mainnet:830364c28e2e0ddb276856cc4cb2579d65ebdd17b955c0eb829926c71744bc07": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 32714
+ },
+ "mainnet:424de1122ac293b082f275a45d56fb58d2951c9681fe144a03896f8cab9ab0e4": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2
+ },
+ "mainnet:1ccb8b92ff5499f0fb89329abef3db179aef2db491a19561ff114999f4fde7a1": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 32714
+ },
+ "mainnet:095a0e1171d56d6ef42609cf8192b624f1f556cc63c4cf99b8681901e4caa4a8": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 32714
+ },
+ "mainnet:01c1a7a65613bcb9c9d5f8a1d9c320c7e2ddb9c9af7cc1d80fd7ed1eaf4c9e61": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2
+ },
+ "mainnet:45de99be72bc7667afc5b49de30913bf9cc49a3c1318c8921e423bfac91eada6": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:1fd1bb3e4d74b2cb96a6ae3b582f340b9dce3aca570dc86273d4c17f38ec4399": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:850b39494b3a4e45a14b5349a0719f15111e27eb6b52852e9d2c34d2c702a48b": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:68ad7254b9e0d2c13c405581bcd6bfd2eacf70342abbd3f440f3587f8951f14e": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:4e11ea2bec1a814f5949121670366142796759ab71d3d4799438268319e35189": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:9f34ca709ec9d29fd6f3b6549d7d4a4145e2da5edf789e8c9e6179673b58b8df": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:2947ae4a759b7d94deed974d8a437e17d9d86e87d8d1018086546aadbdb775dd": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:8b62bb144cca2953add8da927ee4e5bf68c2bb250d85f5b4d8dcd0a79e55693c": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:ea708d16818f5f4cc0bfa13fec4dd10d829801bada713a24227024c093f02036": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:b0d271f13579c28aad98093ddf483b4c5ed12f324c81d975f59d755d8f9e6c33": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "mainnet:656f036ca667abd85de3a52e04ccc79b423c981fc8d0716c6ed7913b232d180d": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "mainnet:2f6df9c6ed6d03fdb1a08b38acd9641b9831f738a1b4146000d646bd03b1abde": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:953f5532ec3d4cec6f73a8bea69c107bb70045d3559c0fb4a1752c8223f6ea84": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 32714
+ },
+ "mainnet:94bdb54b02492cd68433733b1543f9612ad8cb20bc20b4f3d652d54d28185436": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:a25f5e7d47327e2c04f2045d7904bf37c2e57a4eb8d1c6123515fdbcd36596c8": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 32714
+ },
+ "mainnet:c7fe20612e79c8efe65ede425635bf1c8237d0e29bd9717f299e67007cf234e5": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:6b388e3f3ab50452d64d62e08204dcfb1fb56cf4f9924dbc5ce5ddf323cc1acb": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:57c13d916497e298f180072111629ff12e3c1c4f762414b8ed233c5c6184d689": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 1
+ },
+ "mainnet:08670969e4b2c36d6edc366cf4da2825f115af85cf193e9d99f46c884dc674a5": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 1
+ },
+ "mainnet:8eb04bb439b69d3d84aaa9807d83e8defff87062a728ac26f755667f540244ee": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 1
+ },
+ "mainnet:02f785f5f1425bae4f95217c0f95193d7971f37adb2af113d97e9376b56cdf90": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 1
+ },
+ "mainnet:6560ac43010f769d546f5b4994927cd6ca12f990d50edbe09fdc56b6350dd17e": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:0da73b7481c090d75597010dfa76f18403975e5364b5f9625a2c9358cd6495fc": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:be2b4f2bf7544b29d4c64d6d9124f5718e3c83f66790a22b9db1ecc4c513b6d7": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:a875a55251643db4d8cd5ae97385745d9d5a2f0d0afd9de840625f258f2c5caa": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:cf4ebd59a929033236107d6f786f955a8aebb84aa246dd18a8962999a2535585": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:400f44bc1be95819b36ec9d6761a9f43d6fa94d8119528c2390bfbe44b4d386e": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:ed4f281b17bf31eaf9c9b7fabe850c3f64fcea4b12ed05c224c5b3e91f799847": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:5515f0270dd144cf29b2078b137daad851a750de8d854ee1fd42f4072abd1bd9": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:3f7db3592c90f39edba594192bbabbbc7c260aaf4d164d68b3ea5d5de54edd2a": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:0c034abe8ffe8ecf92cb4173c0dae481a06d167863e44331e637e141d0360fca": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:0714f01abe21c9f72c312e4146a233f9debdf5e79f2a62c2557f747799d29a43": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:05af7e0326420ae918f605b513d696374c7e9e9f9d6218d4854eb164a6c54181": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:acdf14d597c1d6b43a550231625b441fd490024097c59d8c1d180e656ff2009c": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:e4fc98515c41a0268acd09c077a4578ea5e662cf51fb3f6d831ec1e73295abda": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:a72185574118e345d7397519b8504722cbfdb4c3fe55c5ac3fc46bc85f44b317": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:9ed546ad98c9d0e24eeeb2a5aee16670734fe9b3cda9b1a80ea0cb1e89252097": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:bf47290f0540111c1e53aabc01d601cddd0ca3b8f7711644000deab1153ae29d": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:68e09325f653f0ccd973bf2c49e0ba69dcc0a559127f8bc5b9ace2c2b527e002": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:aceb747b24109e723e6669196878b253515074ecf4d2a2e0e031c252573f09c5": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:945a7ee3d52d60b02480dfadd362d62020086cec743d39b31acdde4885be722c": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 9
+ },
+ "mainnet:892a0dc8c3982eff62e19d5cd224e2def5b905ddff08db8eefdf16047efb5aeb": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 9
+ },
+ "mainnet:6b2f59c4732b469afc0d34c2ec4a6356043b3aee0acf783bd6a3b69afa2081cd": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 9
+ },
+ "mainnet:00913fba305f5fbaeb88f0fa3722f513dffac9a47670b3c5cfbf441060acdeb2": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 9
+ },
+ "mainnet:c0d8fb38ab3c91581205893986c14b230a400a6cf10e730d7d607da8754c37ac": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 9
+ },
+ "mainnet:c3dcba93c7273442ce1988f8282e0c85cd7f821ca715147ff2133838e1be485d": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 9
+ },
+ "mainnet:1768ea41b468d7069090fb94742d1544b7c946a188fe5ff7844950342c5d8cd5": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "mainnet:71d173346cc08725ec068d099992417507440e461ada22c90aeff7e65716941f": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "mainnet:8be5f8b30b7f12898d090366405baea3a90879807969588fb35f304c53b427cb": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:1e8d682da7fafe88a70e2421f8ac2a73b8bf049e1de5e0a9ca76b7af9d57dc27": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:b7eae511ad7b6e4392b46aaee962d3eefb43f9f7bc16204320fe6ed9378817a0": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:555948cf0d3687c56573b687eef0c60d32f91f703fde628a31e4301548bb85ce": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:23d818672b8472b0f841ca055e57b51cbcf78bc443631950259c914a2c4ce7e2": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:4cf76f699e46d2ed650872864b6661df928ee4e41967f5d7ba1a6ba46180f9cd": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:764e9a7daec13c676a832b873367c11e12a672ce3084443d293cb848e3845008": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:9776dd024116f37420f344369d10181be9dfd67c7d3b8ea95997458a61d63981": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:2c9f744db1c32c340ba496aacbd4e82dc55c1a87eb97761a23518be12f9ec75e": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:32b974d21b5d307d0bdd8ccc08f15e79dd9e75e1245e6e6f83796b94a812ae3a": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:c6aacba91dfe4ecd60bcabd2006c6b02906f5e01b6f3f96c5086658bca234cfa": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:22fd97906970458b59d5ff0622f3f180ea44b34a2a5ef6c710dcaa7f11c7788d": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:5318041750c43ec5726cf94f6813b044d81533f6873aa41bb5b41d2beb32a8ae": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:27d18de7ffa9ba9a10eaa3015ae4ffdd3a185ad15377ea6a23690aa2d4df37de": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:751b4033886fed9d27af4a262cf98836d484c7f783925fba0f33f981a6fc3be6": {
+  "cause": "liquidity_insufficient",
+  "operationIndex": 0
+ },
+ "mainnet:efdae53496d012d26aa103011eb4c9984a6a58010320b2ac87bd2c9fb595856c": {
+  "cause": "liquidity_insufficient",
+  "operationIndex": 0
+ },
+ "mainnet:71958e52401557b7480027121d4521ae26e805080804766a05e6455b5be316e2": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:a8c01892af12b35526f72b83236a6acb363239ce9080918e94d33a8eb3b0f18a": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:0c3a03fcebf01d52d90c0d48c4dde559120f0a9d2216f6782359e0cffcccefff": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:f07441a38aabcdc32d899e2e6114d9ae8c37dc9b119b763019d1c8dbd0248245": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:a3e490dd166014a06df8c3c79369d67bdbbf83075392c4e079efd53240a17bde": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:4f1a3286e318d5b48d0be52fb7a9b3b2655e16b3c70e76e97c06e8d675e9a631": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:63db8627aff1edeb4ea86dfc714764976111353edef9426f7b9c82d7cf42ff7b": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:a396b4472b3452a807f2a0940c0692d248c2c2acdb2f704cc72884ff89a3ad31": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:7a8376badda622bda9813244b241bcebf01a91a53404c6f93b03e4e4deab66b9": {
+  "cause": "liquidity_insufficient",
+  "operationIndex": 0
+ },
+ "mainnet:769776b7e7e0ad467eeb99bd0e6267cc7390d1fd265d5e087679ace14809b633": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:97932c85b3122f5cf7c9e878c484f81bd7ad16ec6f334e302288581f38e52f33": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:00577652e41e6deb96553ab9367a9e44f082ab8b8ccd3192c32bcff95de5b90a": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:07fccacf93dfe9f100e1167779596795d762c32d41fbe7fa5c03c5585624fffe": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:ec01a7083825e08c933bd2b2b84a9c9a4df4e9f7ed8d74037b89ff196d75cc57": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:feb4e395b55c000399a768e7bfb277ce8f43e769960efeb712e67816d11441d0": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:84c22b10cb9d097ffac26997982b73b062bd04b189386705b5b4425e2da122f7": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:d15b7adea9ed04b7758b2c900efd88721e71872b7082bca8ed97fa3553ded8ec": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:5d859a9fbe078573621cec2b9a29d554e543803bebe91a68bc9fa02b929f50cf": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:be47a4bf057afe76cacfe2ad9977b85df04fbdf44ad0d31b5eb985c172c72cdb": {
+  "cause": "below_min_reserve",
+  "operationIndex": 0
+ },
+ "mainnet:79521b91bc29d043d4e1ec4bebb82719ed2f4511f7961714d264d0fcdbd762bf": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 9
+ },
+ "mainnet:44c41130e3046905889ecb55d4e7afe265dec89add0454550b619aee04bbc0af": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 13
+ },
+ "mainnet:9de1d42c03c40f59ac873bc1dcfcb01b7ed1b4077bffd830069e8627e3fc9c8b": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 9
+ },
+ "mainnet:c65474db9ea0f3b1e59014abcd5d6653609ee9ee399f6341f3ed3aa6c29b01a7": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:4567503ca425cdabdf05acf8c093c9e3ac9ead7e1a81c3a1d433560f3ad26441": {
+  "cause": "no_trustline",
+  "operationIndex": 2
+ },
+ "mainnet:238693639c6b0c7b8f05941f14136587979c8ba135e412a72d306121e3a17b59": {
+  "cause": "liquidity_insufficient",
+  "operationIndex": 0
+ },
+ "mainnet:27262f6f99b179496f6fd827b727a5aab8f013f14d1e6215a1f205758ad21b9a": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:80034a1f65dd43324eaf2e2f980a42067983f9ef6005c97a0abb5419167398af": {
+  "cause": "liquidity_insufficient",
+  "operationIndex": 0
+ },
+ "mainnet:1d68995aee7702cacdc31a80c297146c7ca7d2e0092906e1a0454969957fb7e4": {
+  "cause": "liquidity_insufficient",
+  "operationIndex": 0
+ },
+ "mainnet:d188be82d625aeec28622e37d77cc09575af27f0e11eeb5dacd3d9ec9a9a25ab": {
+  "cause": "below_min_reserve",
+  "operationIndex": 0
+ },
+ "mainnet:a6a6cf5c8cc7441a360e34b9d7554b8ec97415dc5336b383f1aa30fe9908bc04": {
+  "cause": "offer_cross_self",
+  "operationIndex": 19
+ },
+ "mainnet:11e21646c992da842d1fd8464b92c34680c82222bf07f3e3263f0ef6d3030132": {
+  "cause": "liquidity_insufficient",
+  "operationIndex": 0
+ },
+ "mainnet:44850d4af92572fc6f2f07cfa34967659a942fcf4abce13079696dcbecf74133": {
+  "cause": "liquidity_insufficient",
+  "operationIndex": 0
+ },
+ "mainnet:171e01b5bcb8af795f417e8c967507c6b2cb031df73c35daec2be1be25676679": {
+  "cause": "liquidity_insufficient",
+  "operationIndex": 0
+ },
+ "mainnet:be6e534589fd8e32654aa3aaa46988c14b9427c3fdf1584a3bc33d322710b202": {
+  "cause": "liquidity_insufficient",
+  "operationIndex": 0
+ },
+ "mainnet:fd800473afcb1bd751b19478853919b465e12227b9e0f30b39f6705b0c9b8b17": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:15677fe71caf768b5845ad26fd227493ce2b29088233d0bac61396671dc7b301": {
+  "cause": "liquidity_insufficient",
+  "operationIndex": 0
+ },
+ "mainnet:38855f8560318f6548884fe3ada520e38c4996b1590fb081c39a54fa1005eb69": {
+  "cause": "not_authorized_asset",
+  "operationIndex": 0
+ },
+ "mainnet:7d027a7299bd951448c1ca299a8476e12ca6526143d827022b492258f901a73d": {
+  "cause": "insufficient_balance",
+  "operationIndex": 1
+ },
+ "mainnet:ee721149569de6cf72af41fd6e7f3695a82e5bcd4084cc2eb84892a4817ed159": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:094159b13d86671e659da6128b3824bc5a2560383dbb5c6d074a4959d7227085": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:4f1ec658de5a2ab6f5642e7f4e46043f0df70b20b2e8c8eb39add1fe0c1d988c": {
+  "cause": "account_missing",
+  "operationIndex": 0
+ },
+ "mainnet:d6527c1786e8c5a77939882a88eb937ed8cfc16d2db99e333f01ff9cdcd54b09": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 13
+ },
+ "mainnet:587fef1ac184deada13d07f6cbca038eb92e678af5073e478068c7a0342909b1": {
+  "cause": "insufficient_balance",
+  "operationIndex": 10
+ },
+ "mainnet:5c9e9c5d803d367dac882914884b09aca8aa02bc3388d1709f3c7257210a8500": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:180d9bd32e825e42e46bde96256a834252c9f5c83206ce2fd4d308bcf7d86ded": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:487c70f7a7010adec5377e614fd98bbe865a01fe4054217bc4aea030fcd3dee9": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:039fa4d27982edd692506e31f277490b8bfc83541f39ff3ee63fbff4eaaa1847": {
+  "cause": "below_min_reserve",
+  "operationIndex": 0
+ },
+ "mainnet:71c1932e529dcea626e277b337a940a4628f2c496a84fd670b89572b252e9118": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:aa6565a300ede9deec804f4aee399ad7213d17689b2c03c5ef6eb50961d6da69": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:8d5b10d2e5f147d035a628a145eb6973e657ed0d002944e2fa01f892a0aa1421": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:539f95d5fa8779da689c2dce8951a0a4aa351ba0e49c72a47c6af98e6bbb4390": {
+  "cause": "insufficient_balance",
+  "operationIndex": 1
+ },
+ "mainnet:b0c21790113ca6813da3d2a3bc13fbbf32cf896b5328fb4d8048311bd1365b94": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:94de03edfcf8389115cd2156891c1e0f346e93aedc8d3f4886325de0a107bc6f": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:1f8556a455b27586b1c767d1b27e3aacea28371364a8cf0cb63a38fe88dd30d0": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:6017dceced9b7073dd757086f5720fdbdf6725766c0135ca4d013d95fef70394": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:50c6afafc606baa183647cabde5b9fc6807f2a2e924ef4a88806fec73d3f5898": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:382bce94d6131caf7d72407a474ef4456f19f2748d0e09ef3e61880f228ccf19": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:39b0dedf6afeed46dc74c02a17bc2d32d6876881f960c39a544264a4d295097a": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:5c5eaf7a9a4b6ddd0000fc164316683decfb1801b7db6c3163bba98c4babcc1a": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:57fe9b18da0ef43f5fdc9e1b379b1e6e6461a545ced08a52dcb60b3029801475": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:6ae7cf3befe83a63dae9532eb29a4ddc146c8238461f9537170de03cd7c7adc1": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:9f21b4855a403108dc57fdf06276c9e0a4ac23dc0d15bb5071f02c4c07e4d636": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:7edb0c201d132c591f0fe6ff9fda28be5b4d167b875786d27f5fca95e4be9e3d": {
+  "cause": "liquidity_insufficient",
+  "operationIndex": 0
+ },
+ "mainnet:57b91273e06c4269aae4e7a105a857f0d23962ec515c965540ad715a025bdba2": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:1d9151a0657d6a0bbc78de1baa9a926346722eaacf9cb00c3c3feabf440b748d": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:c387c8ad81b4a899d6ed98a5ccd621aa3ec77371fdbaa4de851566ab78efd512": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:d5550b3a2312ab5fe4625f7a71eaff803b6eda18d34e68abad6b41317d8b3b79": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:f544c2dd5a2e0602f32e05964526f70e6d29556b98d08bafac0b4f7d523fe824": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:76bbd0a08e0cac7400acade2e2f9b8065cb8a3f60fd4e65f39ba563001bfd2f8": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:ab49379e9c1836a33e2d34d698f28d4a559d4d9438d844d8cd27234ad0083fbf": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:ef88a95679e3b3f5bd41e9e89ae0cbb9211938a96b9f1dd6ba15947d85be3b5d": {
+  "cause": "below_min_reserve",
+  "operationIndex": 0
+ },
+ "mainnet:c1290cb15114867c6c864068dbfdca8e9139655c7c4bc698ea5d243311dd4c05": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:2a4e830fc20f05768f62f9580b5b1404eac63aa60856c2680ffe22c326885851": {
+  "cause": "below_min_reserve",
+  "operationIndex": 0
+ },
+ "mainnet:fdca012a1527351e440a377d564c3267621663415ef72846f93abc24d098bb48": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:128c61c9fb1928f344309ca726b5018b65fd11f72cc8be2024b9f6bda50c9ee6": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:42cb263481407ba89ecc1e827af623b3b478ef5ada01a49c124919b7fe813088": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 1
+ },
+ "mainnet:f687a1db9570a8a73aa098531ce06599bca8900a86bbbdf28c5ce5cd468cf4e3": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 1
+ },
+ "mainnet:cc1f916a791cd83b7ac906b150facb8f01edeccd0be336f0efbbd8bae698114e": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 1
+ },
+ "mainnet:f4dd1883a70c26cce07b8b2d9f3f312409b789cdd6576b7065859b1bd804aba6": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 1
+ },
+ "mainnet:1943774a568dbe7a90ac819d17227ae44a1f3f6ac761d79946df7baaa2d4d721": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:b8400e6996309b06b3d16020b84ed280d47c30729cf03bac982a8025fc7cfe69": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:8f168d971fed9c96f531cc1744bd6a7a590f78c970df25309bc172a4fa8cf80a": {
+  "cause": "no_trustline",
+  "operationIndex": 2
+ },
+ "mainnet:17211907104a0eb257e68e97a76bfa82beabfe241f68bd32f50901cd33416ad3": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:91566cff658addb6c2a23edb450ce97c2826eeae3d6377561a7c82807c42d357": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:6f23002427d57631299bee477a84e4d8923c4a4ce8e5a32bfe371148beb59e0c": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:d0bab3428815792451a1b54a66558be6ccdbd863087299d9a55d015cc277d296": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:4b334ea340675ea5c3733d3810affcc2329eedbbcfc9fa56a0f84b0908ab24f3": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:21c71fd463a232b539b1be64f8225f84604407548d9516b66ae102357cc42474": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:8fe61f3573d4cacd41b28c822cbf885b227b8909dc8ccf4dd292b72ef551a1b5": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:a45930486ad64c55aa9471515086131bd874a7f761bf0ef2a3b1074ee1b07836": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:80b75e25204369079ce1c263248708adb4c6483ad1e4f55131c1ed86bae6679b": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:a50473365b2e89f26dda3b21e2ce3e0d53efe33a1935113adfadeaeab7998240": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:d62734d58396552d846fcca16ab2478dd25e0b95c73db5134b0b7149cb1405f4": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:5a15315a4c6fd616a6b4999125c61e8efac8309429e72f2c52bca6308d1da042": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:d481465dac044bcb6cf9563d990c1dd20a471869fbd508ed14538f37ecbce096": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:9aa9034a8db58df8777992cc39c12eb6900caabcbeace864e3159a9d311a73af": {
+  "cause": "liquidity_insufficient",
+  "operationIndex": 0
+ },
+ "mainnet:0f467d6023db8b3f0ad1e7a9ec1de2bb49db0c23c7bc95576b1e8a5d7c3e4043": {
+  "cause": "liquidity_insufficient",
+  "operationIndex": 0
+ },
+ "mainnet:18f4e771ae81f62f3e8eea5e43999d91a15f2ce2e5f0e841c5d77f885daca804": {
+  "cause": "liquidity_insufficient",
+  "operationIndex": 0
+ },
+ "mainnet:f97d3a4de5e215c0d02cf9c8eb53a87bb7cfa2be3695c330603cd230e92ec371": {
+  "cause": "liquidity_insufficient",
+  "operationIndex": 0
+ },
+ "mainnet:783840b161c3a8e1701ff1376f93d13a985a75af6eacd4f63c9bc6db11379c73": {
+  "cause": "liquidity_insufficient",
+  "operationIndex": 0
+ },
+ "mainnet:ad4a91962759f043869546fcb8cc35e35361af78aa3b2779ba156b8bca6ed18b": {
+  "cause": "liquidity_insufficient",
+  "operationIndex": 0
+ },
+ "mainnet:8f91039ceba34b86ed811477d6c6d987d7c8fdf8b4bda87546c946267e519641": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:4b6d85a5291b5d9a292c201c27197b64daea5d6b74dac298664e7c284e1e36da": {
+  "cause": "below_min_reserve",
+  "operationIndex": 0
+ },
+ "mainnet:9135a5168152ca82dc4831e4deea41b718ae9fd1f3b967d87017d036bfda3dee": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:ae0fb437030a0b6df33b36745fa1968c731dbcf4f4dea21a023a45cc1c4e08ae": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:4c9239443395a93257690363eccf5d4c197aa10fc3dd6232bc4759ef5923abb4": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:4e116899c5208e99625d52865c5d3ee294489facdce6a3821fe27e1af187fbc7": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:34ec63de27144f5b32168f0d2fde7dd6eb6666d67f7169b78069fa03e2e01a40": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "mainnet:c71316c7c62d448e7168b221c5154fa5a12772078e52fe7db8587afebc454702": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "mainnet:337f418d09372b09ba7fd6e70577aa9af1da03800b4ceaf90b365fa6fe875663": {
+  "cause": "insufficient_balance",
+  "operationIndex": 1
+ },
+ "mainnet:9319ae045af05f6b35ffaa0e8e85ad875826ff1287e2ee1d794060a5cd9fb522": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:64e548873724b8df0e85a6ae40604150aaec1fe74f326a6285e9a9da3b7e02c7": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:e6063cbb1dcb8d6e4b8fdb5cfe5148af60fe98d66b37268a04ab00e0f4e1a9c8": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "mainnet:9779fe201305d2ce6b46cbd849af47c707b3cb8fc3097945f68a8700143a2910": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:077f41ee6bc6552f7ab77dca521efd7e23673c4ee15cb868bcbfbb0ef77e109e": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:15dbecdd477115c1fe881e309beb9bda646547446de312f9842fd51f90ed8310": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:c471f4cb3819957ed7efac6c34847d84498ee8f9d9a1f9c692551936209349f6": {
+  "cause": "offer_not_found",
+  "operationIndex": 8
+ },
+ "mainnet:dc1a6c2fd7d0a73dc770f80c3673bff168c099cb91e5dfbff203a070aff79983": {
+  "cause": "offer_not_found",
+  "operationIndex": 8
+ },
+ "mainnet:20a6e432ab030db7d309ed61b07644a059e7726c9b8f2310a8aaf6ca670ff625": {
+  "cause": "offer_not_found",
+  "operationIndex": 8
+ },
+ "mainnet:a33b60c471aab3bd53f9dde51f65d0aa19f629aa9a1ad3825c217d88c17513b7": {
+  "cause": "offer_not_found",
+  "operationIndex": 8
+ },
+ "mainnet:94c650c1236cc949942dcd107e69869390d25519c6a85e3b6ac848993bd1b507": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:bf168097807036085ea840df0e5fc4564c0f9d03bed75b5e6be086cecfbbb02a": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:f1d46fd5e116fc38fc117fa558be73d61bc46d37e1f18582836cdc0303cfc9b8": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:36e28feebbfb0546badded88b82f614a2a9dfa9c7f085df8f737a7e9575d6cfc": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 1
+ },
+ "mainnet:4974b3004b20caa3fdfb059f5f7501dfe6f723ec06eb8c144b3c0b97ce706383": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 1
+ },
+ "mainnet:b68dece67e9b82e77c69244378b4994da797cc4f8ea900b8a3bf86feb80a4a94": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 1
+ },
+ "mainnet:c714806a0cfe5ff4af2003175cea22ca9707425bd5bff6dbbcc5122fe37e20ad": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 1
+ },
+ "mainnet:5e413dddd808bc75cd2345ad20ddfc589d74e486542164775572a1271f6fc128": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 1
+ },
+ "mainnet:e1bf0d7bc1a0fed6dcbcd57d9a5881bc79b7a1ffd1db4beeea7a5335517512a0": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 1
+ },
+ "mainnet:4e1b6ff9ee8312f3adb9624d6471ffdb8b31745661e916ab4657d225500939e5": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:0ec3a9ba14d09cf18e67f1f70284ab2f735369a8aebe412f94ebecb334e8646b": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:207c67fdb385ec7c993ecd72b3d7810651a22e22e79a80e355ca87dfed933bb7": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:fefa80ef735eda28d4b7e9808702daa7ac5000e81f253b8c417949a3dd54b07c": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:626af0a6f4dcf33b08bb7f5494f5c4ad1b3cd22c9798b630c0ab168436b34dd7": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:9c99fa9aafcea70db78e5fb78ad2498a324403aae7cfd6cd01e0a91cc3d98186": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:338e673fb2fdeb2a9f7e414a0385cdf85d0b0f45542a24fb7f6bd28dce2ff848": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:de451efcaa5da9bb5b7de293edd2616973c5b83e15d391aed676ec952c2d8fc8": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:bcf8d61fe3777947325e5a3283c93a439a24859ba9b0ffa0c84d57090f73c0b8": {
+  "cause": "insufficient_balance",
+  "operationIndex": 1
+ },
+ "mainnet:a521fe7887a38e02b56339559c86e0eeb4cd0dcfac499392622bd5458dcbb87b": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:20df1406942a5e38176651fac7af5ecd86e1be0d0b08f74d401f26f862203df9": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:5cc4759eae74dd9be16d7d9d8cd3d01550e85b83bd8bc82f4184c927474ba048": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:eada5fc323476d13674d0f4166e1ea4e66994df121d0d2eaf2f676e9c4e37331": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:83850d2edba74c7b0425014bca782c707e32ac7bcc04648aa485a356329cc1a4": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:e4cd42a0080ae814dda239a851be8a027d21909e37d1eeb96833330b3142ff2e": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:51ce7354a183722db2a4f4a0b93bd8cc18fb3dc64c3fb79335be0186db8d3af9": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:b25630ce07b7feea846b3092f66647c0c35f8b08f15a0142e9ba340d268fd9d6": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:d18b40dbd34a052d2b9cff42ef944cdee81896580dada7deb1bf7fef4c8e9efa": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:b35e1f7284787565e89ce37fb6f1ac38edfa45faf210b515f59d92034f9a607d": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:690dd7f139564b255ebd032201198bf2feea7ca2e6996ce132ae33b23dfc577a": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:aa3b6e12438e71f08ff36d9091a91ae79f624bf7b2757fb9579b32db26035dd5": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:687db2c286bb9ca738bb17d47227ed62e16b40b41407d05fb8a8a665d5d65668": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:fd4bf5b3d0e725980923068ace80f5a58129360a5f8d208289b13de8f5eb393e": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:b767bf6c32065e933273bc90ad801061304a16a0ed7ab87a32478d5d5249d4c0": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:3be6f940ab09334214da7cd30bbad239007b83569f1591a407d73b404ba66610": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 2
+ },
+ "mainnet:8a0627a076f3d562c8e8663e610c01a457519c172831488c48ed2ac72847d1f6": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 1
+ },
+ "mainnet:daaf0420ff8c496fafced0b7466a71a44500c324c8a2e2dc320f156d6e0c6e7c": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:ec7e1fae9a58a4ecdb47a656d7e03076b3e0061d503ece2aafae82436f857a77": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:3b630a496b0d79bf3f934c98ab3bc9d95ca6f7c806e8be9a4d65caf457df20d1": {
+  "cause": "offer_not_found",
+  "operationIndex": 0
+ },
+ "mainnet:2648c84d7860417b5890ebb128d2e4aa49cac06e62d95e4c110201cff0514ebd": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:0e28d02ce999c22c1fc1d56ed1d06b3491fae4b86be811d6de08a8f10a216f55": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:5ac92d9e992cf5e7a61ed0898419149dfe0b78499ca5098c45b36f807a5a9a55": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:95badbebc27f75563a547b9e5498bbbe2b1d2e5c225a3d17c5e0be79f5228ef6": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:377967599ae60d51444589296b54d094a0ac462d0116bc2df93f58e949a7dc4d": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:26f0f04ac57c120897b85fc7157a74a4c8241880908496bd667c40b64ba2774d": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:1d27c4187af6640756bd82e446c7847f3498c47982bc5add8e369ac3deac2985": {
+  "cause": "insufficient_balance",
+  "operationIndex": 4
+ },
+ "mainnet:5f6e911c64a517bf4061d05c310f2c3d442526169edb6f1ee11cf17265c6726c": {
+  "cause": "offer_not_found",
+  "operationIndex": 1
+ },
+ "mainnet:4cef195f2b059694a606d1ee67c62fefa33ac93e5b8b0812eef2a236f4c7040f": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "mainnet:03afb55bc155ecf27c66233e895543342b7261def9cacda3822c93bba98b2bd6": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:571f392ca652d64f209324c0bbd589b25d6a11e5455022ab3631acc87afb7bd2": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:8ba46b7defb7ed9154da79ef6d86961f1d6ef3cd9b23f08d2cb7eca828f9c277": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:d0ae510fad29d300501cd29ebf6635ae733866e99728c326b8849022264975a1": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:2f44aec81ed69da98079d2f111e7c3126d55182eb7595e39050418a26d809d0b": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:5334216f91d82bf41547d9ea0aba340d6b7ce12a406bfe592eb64aad3cc1f230": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:34595c9495e35b87f1f1cf00eadd35e2aef2860c19f4f1a8fa667a8e64d2cb82": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:2d845a0534bc012c3a98369ee337d19c082628480d7be7c9cd53d51b2242c152": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 1
+ },
+ "mainnet:960f1368f3c9c84d6a5fef228b62cc46b82f3644a6dc838d500f5f46032556a8": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:04b0b7a639fcc24e8e255f10bb8974fbc74a20e532ec5ca837f24d54ae4b8d6b": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 1
+ },
+ "mainnet:10d163bec8eee728e00c1e4ce7ce4b937abc62c1748cac2704e1eefd3707cf7f": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 1
+ },
+ "mainnet:130b556941f3dcb484981f17900bbb4a468e0b60893b99b7db3406ed501c1843": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 1
+ },
+ "mainnet:e49959ecf4198d1b35b5ccf5e7883b0e4f5d855caa62a7ea93a48668f93c781f": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 1
+ },
+ "mainnet:93e4b66b51e52b2ae235d86baa3cfc30b455a83567b7119831b8c7c278d0bc00": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:7f34417d92bf17a06283626d88264d3c7c4c13525ec94c7eef84ff05cbd25a37": {
+  "cause": "offer_cross_self",
+  "operationIndex": 0
+ },
+ "mainnet:7fa22ee6ff24380e282022d069484231d64be11179158b6fcb5f632f81c1f4f1": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 1
+ },
+ "mainnet:7f0b6a1c9d59c395bf9fc2a770760df60af85619dec194fb91d98c4cd6027bab": {
+  "cause": "slippage_exceeded",
+  "operationIndex": 2
+ },
+ "mainnet:c0c4ccb354b0c368c6bad8dcda31bee8805fe1de19f75a18993f8459267e013a": {
+  "cause": null
+ },
+ "mainnet:2db01059593da4ed4031a0b638d21edf50bd7e477671187a2d9759b723c1caa9": {
+  "cause": null
+ },
+ "mainnet:10172552d724af794c5c4f26bf7e103039187c30f491e3df402f17ba5c77ddcc": {
+  "cause": null
+ },
+ "mainnet:22f8c36d20e9b20a090be4876763bb3032712b33f781dff320fc93cec1b036f1": {
+  "cause": null
+ },
+ "mainnet:055f90599ac86e22d33ef4af4bafecbe7e32145dba388adcf6faf30e51cd639d": {
+  "cause": null
+ },
+ "mainnet:3349183e4ea00c79a957e41cb619937a01aee117ad21e3d1fd14f8e9269da256": {
+  "cause": null
+ },
+ "mainnet:75330978b40424362c9c3cc0a0500a1067e72ae9324a807fb81bfa00a5f98c63": {
+  "cause": null
+ },
+ "mainnet:28f3fefa6aa0438b48cb445bac2154f7ef8605390af438a87a2d4ed5b3496c0e": {
+  "cause": null
+ },
+ "mainnet:4a214f66035acb8525faa6b8f716de2dece72f4a64240852f0ff85f9584115f9": {
+  "cause": null
+ },
+ "mainnet:9fad9163425b76e17d04335df471601813deb0e74a1b09b2935b30c553d916c0": {
+  "cause": null
+ },
+ "mainnet:b662fbcaa8a9cc9cae8a000c22e66ce958bef1d66ba3e50c592022f714848582": {
+  "cause": null
+ },
+ "mainnet:6e6852727413113a00c67b4e343cf81aae7db75a81dbd06fd7725c7679f07980": {
+  "cause": null
+ },
+ "mainnet:ff61ea7570aec1e52b4951b135bd6929dac8f3a898ab64930f0f1fc3d0760cf9": {
+  "cause": null
+ },
+ "mainnet:8d905e73638255bb773b5c916003242a7668fcd66a4e19ca050eff9edf4e6d27": {
+  "cause": null
+ },
+ "mainnet:2aa9e2e1d5e44d837b659345e7bfef6a697fd5d8c9219fec127c284493c017d3": {
+  "cause": null
+ },
+ "mainnet:4089a21d49f5fab63747ef953f7be6a921206e23b3f255c2ae9cfcade8ac0825": {
+  "cause": null
+ },
+ "mainnet:7f7666c0523d8024f79af9bce461c6c63e7b062432b13e8d55af182fa19894f7": {
+  "cause": null
+ },
+ "mainnet:15502ed96885c58c3383f1c8fa10d76a5b562bf4d21e032f9d132c7c827e401d": {
+  "cause": null
+ },
+ "mainnet:ae73eac8237a4270dab4637903a1699dc133e118e13f88757cb642a99a5dd6dd": {
+  "cause": null
+ },
+ "mainnet:1be71c25799675f72e59ad6a82757b15081fb6ed0baa4f1bec77c87c834bc4a7": {
+  "cause": null
+ },
+ "mainnet:1ff0a1fbf76503c80c91a4a6c41e0fce07ba7342441fc5bac18578ee1dc112fe": {
+  "cause": null
+ },
+ "mainnet:9155aa1d24ac43f5902011b1792db9d23f61ef6626319252f4d3e8fb658a4987": {
+  "cause": null
+ },
+ "mainnet:5508f7e33f4d17a61200a822597d93567cf7815b0e578bec0d35fcc921fdbe6a": {
+  "cause": null
+ },
+ "mainnet:acf9b4ee0bb773db4548b75edc8a3a4c99daab34fe6f8cfde6db7d4268c13edf": {
+  "cause": null
+ },
+ "mainnet:3ec48652803d9bce6dc98f49cf81adefc1d4bcdddf22d38fbda04ba9ccef7164": {
+  "cause": null
+ },
+ "mainnet:e5ab20a05fac60dafb4090dba420f9f9a00f1c0a950f9e486ea4119b017110e6": {
+  "cause": null
+ },
+ "mainnet:bc4b0a916825963618d8c073fc58cbd665d0647a0181ecd9a4a18b82fba60e13": {
+  "cause": null
+ },
+ "mainnet:aeb1917f9078ce7ec5de5353852e820b5c49d1ab9c48424f4667ce04dd45ab7d": {
+  "cause": null
+ },
+ "mainnet:2f953eb665664e867a21ad247638f5d505bd7e6f52fb4e15dbc6f0236841bbec": {
+  "cause": null
+ },
+ "mainnet:f4275f139a152a6534cfb2534afdf44b90f7e549c5c7b7c1008596bb3f2f9970": {
+  "cause": null
+ },
+ "mainnet:6df188a1cb706952f979cabc37058b1151ce4295ba029134a3c69fadab431b8a": {
+  "cause": null
+ },
+ "mainnet:8cf2d43c0903e6c521e4d5b8019dbfa6cc5f10c0860349f07a2d58b99a91ecff": {
+  "cause": null
+ },
+ "mainnet:f07b55e3fee8ccd282028400fe420408dd2537667576262a58a59cc7f1396089": {
+  "cause": null
+ },
+ "mainnet:b99eb2ab75841aaf5b5b97862e5b545e38833b5fee0c3fc79dcc29228aa2eb6b": {
+  "cause": null
+ },
+ "mainnet:b34d1010cc1aa2db17099201add2effacbbc7016f5e776b4b1612281c6aaa17d": {
+  "cause": null
+ },
+ "mainnet:3569ab419414fb4cb233205b1fa0e47f167a893cc5d0d8fcd595fefaa8fb195e": {
+  "cause": null
+ },
+ "mainnet:dbfe90151fb6b3041089ef1326ebf0ba26a33506c87b3b0399fb9143807a629d": {
+  "cause": null
+ },
+ "mainnet:3a373fef5a6b4b727c880dedb731dd689a592f23d14927c7e94a27d42066f4ee": {
+  "cause": null
+ },
+ "mainnet:af52ddb57736217a16a00a119c7f09b8e4cfe81be6a0b88c6831a93306839afd": {
+  "cause": null
+ },
+ "mainnet:bade91ccfb6442bccd4240ded3691075e7e48f81ee0c65704d4690a6c678e4cd": {
+  "cause": null
+ },
+ "mainnet:a9d13658fea5e35ebc6f7d8aedd943d437202b9271d116846bb88bf7aba7c810": {
+  "cause": null
+ },
+ "mainnet:fe07f3e76c616896e295365b39d99f6f4cdc6bb8ceed357e0cb97e2d60374124": {
+  "cause": null
+ },
+ "mainnet:a1b4885a35cdae4101b7c86b5bbb9a53b2c395be6567bf3123750d6b3d02f2e3": {
+  "cause": null
+ },
+ "mainnet:aa1de7d7d207f2d33ed8198c86d24f3386049b788e02c0001dc7b9ebbffc29f0": {
+  "cause": null
+ },
+ "mainnet:24af40b204b80d595920d8519815d8b2b236db308cad296201926dc464437f73": {
+  "cause": null
+ },
+ "mainnet:7c33f73faa3f37c34e75c29878ec832c97cb8d717f78b65344e3a666b081728c": {
+  "cause": null
+ },
+ "mainnet:f822cfb01b34a53966d754695adf81ef72d831d8987b725cc2f2393ae0f65e56": {
+  "cause": null
+ },
+ "mainnet:75fb1f299761c99cb43dfccccb449d24876ad53ba48f993176000c94c8ed1716": {
+  "cause": null
+ },
+ "mainnet:405b6e485749e97de44d016663b3884da1168c99ccf09dc26d02a066ed86d557": {
+  "cause": null
+ },
+ "mainnet:21244c57475d1b846d269f25a5b2020068ed7ec1c3768d12507fe87278152552": {
+  "cause": null
+ },
+ "mainnet:eb1b49334521ccc49f9cacf19964d981c8571b570411705e265fa02ef0f23d7d": {
+  "cause": null
+ },
+ "mainnet:4ba18c58e053755717522e9ebb374c000cad4764be01088a905edf34966e78b6": {
+  "cause": null
+ },
+ "mainnet:47cbdf3ab1129cc148790d697efb5a8ccceb5f1acf02125901154c411f8b2c33": {
+  "cause": null
+ },
+ "mainnet:7f80230a50b036bfd866fa7930a1064a013df33790b67c901329bbc9c2f1df98": {
+  "cause": null
+ },
+ "mainnet:b7e522034926c79a05caab280872409a35dcb864e266e6b238c36a1c5e5714a9": {
+  "cause": null
+ },
+ "mainnet:b2db51327692356e4e3187a0f6623a39432b4410e5881ae223485765ad00e8a3": {
+  "cause": null
+ },
+ "mainnet:0bf8bfeee57892cfb3ec7d4f34e97a17b44bc39409ecabe4f8882f6b9f3c694b": {
+  "cause": null
+ },
+ "mainnet:00f266ecf8ff4fefb1382e8cb4e8f15d1ec7a3f52f7c9eaefee2b3a2c771e800": {
+  "cause": null
+ },
+ "mainnet:49178e32188dc4d926e1cf4242502361bb61750a5d12db96a1304adc378ad1c2": {
+  "cause": null
+ },
+ "mainnet:9c12c9830fac80106d5699937913d03f05ab9cfc95f23a5dcbca9ed91b3eafd9": {
+  "cause": null
+ },
+ "mainnet:0f35c5967fcc3efab6caa4895e24e65eb9b250aa6acddf27a5d2743992fba499": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 7
+ },
+ "mainnet:5945c94fa8fa893fb825cafa1af3aa7f1e1dce0913bbc439d294131034af41ea": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:016c85a5b5fe028d0bc5f781f152a592d486a310db2a01120cc1d8db59f3e010": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:b20441a0fb9b44b3011382de8f4345cb0df5dc4c36ab260ec0f54d8af4f8d526": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:2463d7ec047e9f4b145eba224e551d05094be65ca152dee395fb20d1580e8563": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:df5cc738c0de3c507ba2d9c583ab6aa7b14b6bde464073bc6a1217561cf4f2ff": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:ccbf4625ffd5c4ec6ac4261d7cfe2723333adcf373af89cc7f3cd1f7bac6a67f": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:4b13c8448a7f6c29f246dd8afdf9c48769d3a9259412ae8758ba9c27598302a5": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:beab35bad7d89f85edb5a0a6b5388e986ef4ec21fff1caf45f8c0914910365c6": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:168ea32efcd471eb0833e2c3d0c5b5900c6364f17343954072f88836c262f08e": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:128c81e7374d181525c5e7b886a71488bfe3abcccb925c982102d2b75fcb4904": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:f2a1dc97a233085b25c19f616da02bd21d9773be20ffd6e91a5292b0595d6893": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:f515b71fed23c22e87d74906f087cc4fe6854223bf29355b3181bf2125eec488": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:411d0ae78a33dcdfb7303b92b7cd6d3d1b6ce5e811d8131f9aa041f1d163d89b": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:312f7ae7ac866205d334dcbd68283359733572f996a59b38204fea8d237016bd": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:7570b58eb8854441393e66bd3462b056df2557bed9dee4a260a0d4680d877fd8": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:7ea187178121be9e87c057a259c6d55fe9799c1292141f630b8e1bef690111f5": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "mainnet:290ba2016fae3ab27885faae49f6a7bd67a41f1bd646f0a541fccb2ab60d8cf1": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "mainnet:27aaffb1cb465e61ed3b3faafc74acc94a30be8c6db35037c36e9cdf366d8765": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "mainnet:8d9c68e6a20fc4bfb4851999c9381789b5b6c8794f892fef911856da2202eaf9": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "mainnet:67b3b8cb9992f591b19757e266a09839334f05494e69216ac909efe6c30c48ab": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "mainnet:a1c609c4e02cac45d04612132132d9c84f20a15b291f398ab06e64cc9d9e6887": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "mainnet:36c98ee16626d89858d46838351b267fbb2e3f2d53f7839f76060ecbc71dbb03": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:a6fca9c876c5b3e0cca709d91709add2ef084f8bb3c734a85dbc510b72c6460b": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:34ce971edc0b7f3bc2825367e0bcc47314e48fa0b7769a093617ee80bb596ba6": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:9a07f0f6bdad63e91748ca7060d0037c08a27225891c47e045c7024e3b95fb25": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 32714
+ },
+ "mainnet:3dcfdf2296976d4020f565a95123cd3b9f048bff6fb836e2e022e3668916868e": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 32714
+ },
+ "mainnet:78f122729326fa48e4a978c5f10a3f765aaa7a14851ee6212b1aa17df9d9ac20": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 32714
+ },
+ "mainnet:409039680e07c033a408ada9ccca92f8e21f8a30105ee286611123f67d575096": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 32714
+ },
+ "mainnet:a281150906ca739c05df0119e1c28135fdc71c34e0d6fc090f6813857f61cf38": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 32714
+ },
+ "mainnet:2e63f8657773f38bc0aeb26ba873d91b074adb97248ce554f609418a64fcbff5": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 32714
+ },
+ "mainnet:1a82da3e504d7fec3cb2418a48d0fd068c6ccd5ddf229e156138c053c4159471": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:6615cb63fbabc11661cd8fdd4077d03d83472786ab4c67fe0e79a8494c702cba": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:4faafde86e91f67198b115409a2e84d52061300a6434b93316ef438f3d503db0": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:92f6750c4e21c34cb30c973c6268cd69608fdc75cb23fff2902a2b15e96ebb3a": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:cd5cf54c71c358c4aba8570ef4b68a52ab13b37e90ecc0e041b01edb84d5311e": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:1024a67a7097dab1670a2e0f9c282eaec12d693b661e339c75c59b21ec71a186": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:37eaa71e9e27009ea5d1422d44dd4158d13b25bdb65b507c4a949663c4a38823": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:1f0fdcdc258709da0731d5233f5fa3f045813d331b5ce27d759b919e32ba2c85": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:c394e98d39143efae50c62df49e100383e5045f3ff0e5132be32a924e0cf9013": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:707432447705fb15fdb5a7ad43ccedd7d8720ea80f4b931237a4759d5f54c569": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:19ca20fce4d2c7904b8b5e8dbb49d16ce467348b5d33cb5241a23ed8103ea1ec": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:10cd24dcec0266b8cb0928c1881ef1cc713d0b745322de77229f70e63e042ab2": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:9cf8804e04e1fe8934404dcce243399e0d3e7434fd4732cc97ba898024162e1c": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:b705ff192e9342e8cd9c42d82d4e53b87295624ee30b9b7e6b44f9733b7fd9c4": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:808cfe5e518a40f04f23c8afab56e9532c993042403f98f1fa515f9513aefab1": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:ad55469cce518cbd539c7a5b2661b366c08de38b2b4f30ef05737c807be9e1b5": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:f9b993fd8416b6426837ed098e622371bda61b100bc21da00040cdd6d9419346": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:e4145902bf935174a158dc6e17879b53a31844dcefb312328833ea00d6d77f1c": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:21e54367a2271126963659f0dba7d7bcd400f10480067c1ab80837a924b11631": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 9
+ },
+ "mainnet:0f0ba0a9e4517370a652bde0885a0fcf7b74d1d44f524757cb9ba835836e1dae": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 9
+ },
+ "mainnet:47d3b9a6f49e03152d63362a00a78ed6cfe367c890ff1baa138db1781c049bae": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 9
+ },
+ "mainnet:0b87b63edd1fe520911630ae1563a9cda2f9ef1c65734b1e9e05659e8ceaabd4": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 9
+ },
+ "mainnet:bb866291a006fc7a1dc1d70369924aeb0029b2117a5673b9dccd00b49230a668": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 9
+ },
+ "mainnet:a861a0baaef23e4f39c558a46a15c901d7c501fa8bd62738122b3254bfe43b29": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:dace2f605bfbaff26a63459279b99935be5fc1e438c95cc12f2e5938246e36ea": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 8
+ },
+ "mainnet:a78d443d1d5d92f68073512b1e8d2d80fbcc49d7c041762d339cf11965f27cae": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:5dcf0fc9412bd46aca76810da6607056c3992d4295b7ab5ac7b97cd74aa6b61f": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:6fc40dc8ff187263e7c5a9574a7f9c46bbba223f169353fc6678ee4f7ff61066": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:f36f8b66d0ea232b60a49554f93cf10a1c19896719feb9fa14893387dbe59c79": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:efaf316af9c84ff6d8b27d7ed0959556eb51d94523d37eda792a9466af0c7800": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:98ab75e97d156e003ca89e96aff6e966251db9f5ebd6459fa33eba3562cd8f4f": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:cbd162f20364c9fc4d3c681caf006820a7b8eb2e0d9a0a58efa3b99f98c95967": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "mainnet:1c1552977976b0ea5ca0baab16cac521fe173e77f787042800e9ae9ddfb81e69": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:d9774e719ca7ed4e1546e76002fcedb307d2c6dc71fd0b7f3906c8f1763afd8b": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:59b6b72f20e5df00ea71df14f12922d1445a399b7ab3e6b3c65597532fd70112": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:6b5f454f78187ff9370574afd124eabaf2daceb4cb6c35e7310d51f8b74d01b1": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:9a8be7876d6bbb3ac68a3b44e4191095adee50a1d82530c328d5bf1f0567d664": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2006
+ },
+ "mainnet:1b9d18f503e7a56ec1d3cb1a793c04c8f7951e62d5b0810dbc7bd1a33a2fffda": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 730
+ },
+ "mainnet:70974d91b4ba5755bc385acd6d75bbaf0e8c92e6105db5f0cfcac060471cb78c": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:1a2d3d237b2b2d1c1885470877ae905bdc0591d91430d1b5720d2b84947ca866": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:016416369ec4b0f7eebef3416f6d5cfbfbef7999b0d373bb7ca199d189db2cbd": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:0c6d02b02ca9380c060055e7f20d9bf0693337be1ff2fea80bcf4364aee0e459": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:ebcb3eed2895a984fe41df35531bbfe312477b049f85205e4e49f8572d70a617": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:8850610970309f95a3bbe5660af0e0bb0fc7980bab3b1f17b1b042edbbce18ce": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:a580ae85f39743bcaaa3da0125d25451f97de7d04695139d3f6c58aac0bdf6a7": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "mainnet:a6284b1679f002643713f9d920569c8c2327df32ac3d7d512283008ee4f693ca": {
+  "cause": "auth_expired",
+  "operationIndex": 0
+ },
+ "mainnet:133e87adb1c37b3044f24630f3b09d0c8930eb845215302d5cbdd28662315182": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "mainnet:746d1d375824b2f59b605eeb511b46b077aa33012a194401c6f1bdef66cb819a": {
+  "cause": "auth_expired",
+  "operationIndex": 0
+ },
+ "mainnet:d90d1629e646f67df2b5b0ae836cebf7d45460b3e3e665384cc3b503dc3509ab": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 6
+ },
+ "mainnet:c082dd39bf12b0952dcfb963d8093811c38438bf95c4c36d5b74fe60364b32c1": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 5
+ },
+ "mainnet:14ecc5aaad8b6e0b6dd1a38149a661863963188fc9ca4e21e65a5fec9cdf7372": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 5
+ },
+ "mainnet:25401e78b7fb17e66f9c5a37dbc6ca9977f2d0d9af0513091b976248f5e4cf12": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 6
+ },
+ "mainnet:ba9ae6fef98fe095ef03c445a34694e68f46b188c4478c07792aab8c4d29e768": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 6
+ },
+ "mainnet:e3cf8f9d49b25acbce34834811aa4a2fb77935d0a0277b9c0f053dca74069f5b": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2
+ },
+ "mainnet:cdf698f6efb58d60751137d5f07cebc93547871823cd6ad47dc8143395ceb60c": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 3
+ },
+ "mainnet:8f19889acb6b219562581938b0e210f21930c29b82d79420f5c38d9bae38c9bc": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 3
+ },
+ "mainnet:5a3b2147b78f95c280203fd0c3bb99292a82add16428e560002b3cdb39db5dab": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 3
+ },
+ "mainnet:709dd51ebdd0d76451a036c07a5f3b96917e9c486922c7c90a6d7ae51e49c16d": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 3
+ },
+ "mainnet:129273798841a178a23dff69d7f32ee0b4af62aac1ab4b92fdcb75f7e835c9b3": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 3
+ },
+ "mainnet:cd65ec2578d02efaa20f6d339ea77c8d9091608d9a868e4ce2dbeecbb8bf149f": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 6
+ },
+ "mainnet:b6591b38f4dba25cb63b1c7935c3776daa1f2f96f485fd21437b096c5b17bf7b": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 6
+ },
+ "mainnet:be088dd4911090b322033f123e37a20b4a71add97d369e4409e43512b09939ff": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 2
+ },
+ "mainnet:19d4bb6fe9662912a3d7255c22ba83f191bef7b9aecaee91913a2ccbd1862014": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 6
+ },
+ "mainnet:63e11166658275cde9f7d0258d0833c2665520a8f39cb8dd94a77c2df74039bb": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 32712
+ },
+ "mainnet:eb2d1adb03002cff56155467a18f9c6f52a62e0589dbbfac70e93b2622f99a44": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 32712
+ },
+ "mainnet:cdd8a363c5fcdfb3e2c67873289f691e356f7db2f68c2031ba2d28e678849307": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 32712
+ },
+ "mainnet:b751080db7df493948251adf4cb356d7b9ac5152d2cc3ff981909f8e8c2e5414": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 3
+ },
+ "mainnet:7fc7773f0dc26cc2354badcd3abd62cadc41b8e1dcabc2686a49a99ae109980d": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 32712
+ },
+ "mainnet:76a5de865ab105cdb14eb774100712531e9817c66d77ba71b958f534d164a1ed": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 32712
+ },
+ "mainnet:0dfe6828a5dd948a72f425ab1d69eb6b40cd492d6a107042c305d7c3cf273786": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:06bb0ddfd6e7f97b6459a9cf2116e234bf684051cb4c528da0103cc750623b1e": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:e32ce815190b70de034125cbe822a32ff622104830a46885a7bb76ee5ed9400a": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:7e55995594e76b5437a5e18519731e224d46c11efc6bc438af65a93a2be59f6d": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:bccc815dbc43006abdca1abab551161d7ad2ed3832ee23a9302646656d01be00": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:a761c38530b1f69116116304c94195eaf1978973e002cef63ab0da4d1ee1d893": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "mainnet:effe54d49fb4735779c582e4955706405d276b98c4fddf4d1f1610d4de92d1b4": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 114
+ },
+ "mainnet:e796e8277b5ce860945534564f4e3119721a9d48bc5a1a6d3e13b3041349dc89": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 32712
+ },
+ "mainnet:b9ecb01af3d712d9a3bffea1dc10027b3ba754e697ed4a2b13ed4c71d6b43154": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 32712
+ },
+ "mainnet:dca78536a3137d2dc3d912546572b0ac18eecc00e67bc5fda2ec9d6accfa7569": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 5
+ },
+ "mainnet:18e52bebffb1507cce458a7c6e672e39e9698e2a31e37856c75e3221f2fe66fd": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 5
+ },
+ "mainnet:2b1b4685b5b591bde14223f45106801e278c4a7db90d37ac682f1050fab28710": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 5
+ },
+ "mainnet:352882b8370c43f284630c84c296ed241a07b924ee4da3b809f0232fc6b04d9c": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 32712
+ },
+ "mainnet:117f601bf3e9e62d42a148f2630eee8194f0f09226ac87e0941e2983b90a2893": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 32712
+ },
+ "mainnet:4c81e43568b1c00d29eb162e4319e020760f7b5936fb9e5a4c6f78fdd8ef9850": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:6c17daf1e35401958a081b963c1208636c6766c69bccec8f9f50d29495c9012c": {
+  "cause": "auth_already_used",
+  "operationIndex": 0
+ },
+ "mainnet:b3674e3f03db9555bff6f74652fe1182340ff237783e12fbdfd746f861b15e1e": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 32712
+ },
+ "mainnet:0740fa86609115e1e5aafd7ad7332a16d600056b0f7ea0ebd4b9c08b7d5c655c": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 5
+ },
+ "mainnet:eb884696ae7ecfde710e0fd5d72dd077f9da67d7cafe10c73d5f7222ee8e9918": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 114
+ },
+ "mainnet:f96901eb45fd9023a2e61937b504429bf163ce2d3ce468757573aff9dcd9815a": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 114
+ },
+ "mainnet:0ec09a03b6d5f3f05c124c2f0ef3c7eed416d2ab8f45f851e293263d8ad418e4": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "mainnet:9a0d3f84907f1a2cda6f7c40987b9e9ad8acdd8def336b1a5b6cf8b2c9a22612": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "mainnet:469a6fb8fd39b887d835b0936cfc9005a4d7fda64cc219c56a898a45dc6905d3": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "mainnet:d9f9098ff1ac6212e2c87acb8744540edfb2c24f6c0b6c27205a8fc5082e8a66": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "mainnet:3d09ee3d233c25d7ee906a43f16a3f9dab33fb48c7a7bf220ec8ccf183107097": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:e25c0d0a1cb54ecf58fb00f16d9aa03dcf3f682fb28f5920c14683e466801a08": {
+  "cause": "account_entry_limit",
+  "operationIndex": 0
+ },
+ "testnet:f4beffa94807e49499ea823d6bd5d10ef1271796623d350a4b06fc4f8c7a9025": {
+  "cause": "offer_cross_self",
+  "operationIndex": 2
+ },
+ "testnet:9b94da19cceec3e2a59125770d927d4be53b2e6e2ced47c211900e295185449d": {
+  "cause": "account_missing",
+  "operationIndex": 0
+ },
+ "testnet:f79083ce76c8e5c8fa4131029a9932419a001f5e9188045a0c65a720a0ccbbf3": {
+  "cause": "account_entry_limit",
+  "operationIndex": 0
+ },
+ "testnet:2721876debe74f9d80dc3ee54c98d4517bd2dfe6a962041eb9d4a2f28f167d95": {
+  "cause": "account_entry_limit",
+  "operationIndex": 0
+ },
+ "testnet:15be6d039d023b90a126a2a44aa8a196677ab1d2712de4ae557a0bff6d886faa": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "testnet:3be6eec2d7fe3e102d0750e71fb4b8672d294ee0838dca149fc3d6aee6b00a91": {
+  "cause": "account_entry_limit",
+  "operationIndex": 0
+ },
+ "testnet:74e4e071acfbbde02d693a84b3c415d65cf54686f55ca9b567eda60725c2e4d4": {
+  "cause": "no_trustline",
+  "operationIndex": 1
+ },
+ "testnet:a9b9587f53df3249546ac781f7725cb7ad4f02033bbf91ae7f2f0237c6855827": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:020c4991f320f9d669000ac45aa23a71e9366592ba61ef6f069195649f8e6c83": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "testnet:0e1901aca20e81f769b9358302a784ae42a4201dc290278eead186feafe3590e": {
+  "cause": "account_entry_limit",
+  "operationIndex": 0
+ },
+ "testnet:9cd3ac8c5bcc3d380731c11e247de76bdd87a5ed52224435653d173fbbf04c34": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:b3cc117ec62fd06cf074365b97189e3db5a2b7e227bc50bd009d9192776ead91": {
+  "cause": "account_missing",
+  "operationIndex": 0
+ },
+ "testnet:160ca6f5f670334754d4b0660b17862647e0aca26948567c2b5abf7f5ec8dd6b": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "testnet:c598ecffc6b8191c45198b37addbecd49f05239a0f4599be7b711936b9eda8f8": {
+  "cause": "account_entry_limit",
+  "operationIndex": 0
+ },
+ "testnet:f210626951532415b56e5719113d080178cc1848a866153360e8c5596ab76620": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "testnet:eb9e91b0e10435d1528acfaf32cc927eeef54ea8aa86135ca1849ac81d5adad9": {
+  "cause": "account_missing",
+  "operationIndex": 0
+ },
+ "testnet:73524767c1d41f06559dc3f94c9b764592ab8401638b9320f2244a2ce0a83c99": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:7e2d5e741bbab9ab439d82dd295eea0d6c5c291181286832ca745fda3f79a7c8": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:a7d3ec660d10955e3935e0c6b13f09873c2c69c0e48d7819059c013aca4988b1": {
+  "cause": "offer_cross_self",
+  "operationIndex": 2
+ },
+ "testnet:aceb6c9853f437f813315a808ca972a69613f90e4edd34a67517845e1017a1c2": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "testnet:095a39be9f1c08cd89e5b504ffa55119e6ade3ff1a90c5197194f03f1a533428": {
+  "cause": "no_trustline",
+  "operationIndex": 1
+ },
+ "testnet:b0116325208f68226136c7dbaf0b0238f6f914df4a602393414e04c14c695fee": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "testnet:abfc3ab54f2214016b84f9c849c39d4588512576eaf6661b26b30ea29833c837": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:fcd72a088f6ed103123431acb1231d8eb9a59b60023cf23873d4c24c9eaea79a": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:8e43bed2dfe73f4dd1e2ec13a9aae0ef59e331e8776fd4a6dbdffb32ecfb9f86": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:8e6f57a2c64585142439b96cd73c068f752c8593b1f18679ca8b3de95e53993b": {
+  "cause": "account_missing",
+  "operationIndex": 0
+ },
+ "testnet:a5c9f4e510a7bdcc73528c8119d352531b4d3d7178625d08ffb8206bc195a9ec": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:ce4395363809525275969f75772ca7214076c32bbaafc11e092a0c1187c9f25d": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:70dad15dbc25d9f02a84bd2aa44f6ee47e987257137c52252b4c4e964bdd5723": {
+  "cause": "offer_cross_self",
+  "operationIndex": 2
+ },
+ "testnet:6b816190ea6742457179eecb186809787512f751b893d442e66b9a3d72cdc732": {
+  "cause": null
+ },
+ "testnet:386fc1c34e7a3bbbb591dbf01261a6990b7303a9acc39a83a1b8c19b104eed25": {
+  "cause": null
+ },
+ "testnet:49905a6e3d7e50748e1d36765ae7a591a609311c65a5936670c8125df75548d7": {
+  "cause": null
+ },
+ "testnet:d65633a749e95d50310f383c59ef7b5cf1510dc7f7814bbd877d7484c7a415f2": {
+  "cause": null
+ },
+ "testnet:f41193ffc742e50ad692654d4da5f7f8a8126959a004805d5ad676f01e3f5676": {
+  "cause": null
+ },
+ "testnet:6ee0511778b1c54f91109c6132fd3fd64821fc27609fb5358dab747a7a011b02": {
+  "cause": null
+ },
+ "testnet:ade967e2cf94598cf7ea38fdfe707acfae0cd698593a7069920b83765446bc36": {
+  "cause": null
+ },
+ "testnet:67fa0e550fda180e84afb562c1cf58c2e28e2315670e5f22ee20bdd3a8534e4c": {
+  "cause": null
+ },
+ "testnet:2129b8c6a24f4ec5f09eb658d0fa0db02f4e2bc02573c326e57c1994ab5dede1": {
+  "cause": null
+ },
+ "testnet:43e1360abb7231093e28cab215bff9d07893dd210a9f205fc53d0f99636bd3fa": {
+  "cause": null
+ },
+ "testnet:e7fe94d09d734453460350a93e835bc04e81c2b43f206b4ad3539381d9b83867": {
+  "cause": null
+ },
+ "testnet:229396471efdf4d007b534d87726fe32c7248dfd674dcaf90afa247cf5c55c9b": {
+  "cause": null
+ },
+ "testnet:0134ebae29e797c8d81aba0035598efa00139a3db917fd13f68de1680a4d557e": {
+  "cause": null
+ },
+ "testnet:66b7d3ac07a6d4c8e81ecdb2ed6005a50849b78df4cfc4ece901ab00ac2e7554": {
+  "cause": null
+ },
+ "testnet:f438fa8e8877dae751083e4456056f59206274c6b7cccb83211bf08397517dd6": {
+  "cause": null
+ },
+ "testnet:3e4ca2f82c4225f59aba5edeb834260be8f835bbca637fafc00134845b81f535": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:c537f8e167fe509c74f858accff6ff1b4bec4ce29e864956e90e4675b42684fe": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:15e15cfd3723b6afda0b2c2220e289e7e142b408c093f347c7ccf75d2ce2ef47": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:1b49fc125aa415f1eb0f86773264fd85fad27c952f7c0bb5a0f762acb7d5ded4": {
+  "cause": "entry_archived",
+  "operationIndex": 0
+ },
+ "testnet:8d472d051e9c6e4c8d1f82197df7a52601581ead2bd6d50c2e7fd297fedbdd77": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:2e21dcbad3250538463c6fbc09ca2e178af975e383845f2c02d38e6e53415c39": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:97f03e97aa67d0937b8b23c699ee0c8f2025f507d0bfd7ab0cf87c9b8b86dfb3": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:cff061b87200e3c142ae57329ca5a9de58443b04f50e42441cc9bdb6c5892ead": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:bb44e4bcc18d6b23e13e5398ee994ee2ac5ca159c724b13cf529f0ce637a6094": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:06083b68723a5873d0285592c3ab3c895ee7ee969156d6805075fd75c5e3eff8": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:52eab97b39e536c6ada90b13e1bb2016acc6821ae040cb314fb6f659f7fe16ba": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:db265f2c7b013e1c2081836dade75622ce098b63ef6145bbc7c32120f26d5b9d": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:1351d8dab7f0b04f1c3b7d817fad1a10948600fc31e9cf455c21ea0e9bd93f7c": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:4f38f135fb9f94ac2af5d802de916393cce70ae76ded398b9e6fcb9398e89143": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "testnet:358d892e4faf6e477a06971053f711243c5c22827112f930b746914b6a778ccc": {
+  "cause": "entry_archived",
+  "operationIndex": 0
+ },
+ "testnet:1939b79bcc6de6b3a6e1d68bdc6470176d66a48a452c35103e5cb9079f9db4c2": {
+  "cause": "resource_fee_too_low",
+  "operationIndex": 0
+ },
+ "testnet:63a8122f9d47ac0742e7056dbf398bf338f6807b5b1267b48250593e3ddbfe47": {
+  "cause": "resource_fee_too_low",
+  "operationIndex": 0
+ },
+ "testnet:5a0237e7f7ee4f8dd76af92a42326c7e2dd893f3459b3cbdacf4962ac9dc42ab": {
+  "cause": "entry_archived",
+  "operationIndex": 0
+ },
+ "testnet:cdcd8b2dd25c0f1e376cac754bdb3c79e5767791e5a98f8805f0f3a713c5f650": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "testnet:e144520b25a959f0acbd14ca56deeacf57ea84a557b9b4ecc52e6ceb8a4ca20a": {
+  "cause": "entry_archived",
+  "operationIndex": 0
+ },
+ "testnet:0c4a2e61ea4811c9fc36dd024a6d8df062bc9baa10c3ce5351b4b18fd83a96da": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "testnet:202a50f395b6c20caefd52e00379f60c61b1bffa392bf9ee954195c2609de242": {
+  "cause": "resource_fee_too_low",
+  "operationIndex": 0
+ },
+ "testnet:645d50c4698ec6d4a1096828c23d5be5b2b51aad5ae81dfb36a72721c7977b50": {
+  "cause": "entry_archived",
+  "operationIndex": 0
+ },
+ "testnet:d43b1ab8e9c638270f296c3edf4aed6cdcf6127487659a28fe71a80b744ae8c1": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "testnet:4c0a02c5c39ffbdcbeaaf6bd840eb3f6f845e46807633f630c2340d753226d85": {
+  "cause": "resource_fee_too_low",
+  "operationIndex": 0
+ },
+ "testnet:07cf4f1d42f739df51fb799826db5a5d6dc865603ff8cabf0138bb29f91be823": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "testnet:50de4fb168925c80edf53578132fc2ca7b8c9133a5011b7f167c6d4e701faf9a": {
+  "cause": "resource_fee_too_low",
+  "operationIndex": 0
+ },
+ "testnet:073caf5cd6edbae3b22aa605a81f9b67aafc073d36539801295f4c28b3c1554b": {
+  "cause": "entry_archived",
+  "operationIndex": 0
+ },
+ "testnet:d39eeea5c4c3259a6785553e570b288cc7377c0faa342b0f81c001c0ffd1bc42": {
+  "cause": "not_authorized_asset",
+  "operationIndex": 0
+ },
+ "testnet:48046e98da3e62f8ea15878a3c637864a3f1279373ff7fe9e143cd8bac7eace4": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "testnet:923b270298f38390e9fc76d1ddf9af13fd0ed5d90c75ba278a55a9b6aec61021": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "testnet:e8b4d4133b239ea607ce28cff4a7b8760253ce3225cd3a1b6ff43ae3a2e5e2f2": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 730
+ },
+ "testnet:8e827b96d2241d55605e38ebd9873b59b6bd0768f55772f5c7d500aa43139f43": {
+  "cause": "resource_fee_too_low",
+  "operationIndex": 0
+ },
+ "testnet:07d191259e2fe131c3d6f416f276155969fc44e1a3331f362fdf1dcc65a84f2d": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:10586e6ff431dfa2b45fe6fcaf3622ecf802afc17ff8bf44c076d73c284eebec": {
+  "cause": "auth_failed",
+  "operationIndex": 0
+ },
+ "testnet:a2502cf21284c009b450c2479dd06c96cb8aa9cb59004c489d2d24fbe1631e35": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "testnet:66161dc7305042870948a175e3e6749d0693fcb5745496284cdf7d803502ff76": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "testnet:18516fb356c7e66dbcdfd47812002017265996211937a1446929ee9a578ac4d2": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "testnet:1e6837d28117b64191a5fa430c63e0a3e8a4e8f45e601c38eb11309ce3e0efc7": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:0517ae8ffad767dd5b16f66c3d2ed18be648fa9232495a7ff329fdf7f0e6f9e1": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "testnet:58b807a8ab8a09a50a21771dd6bf0bc37e981d5a24f423621a061f6b01aced82": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "testnet:72492400005f503ba30a46d078b912af930a399df330270ca46f6eee1db3792b": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:cff23ff8ac57e002d2286e54d965994c0de95c73863fa13167ae22946f908763": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:0ef83fdeb14faf3bfd84e1f6f99ac22678a8233cb1bb9c06c0bc3fece9cef8f0": {
+  "cause": "offer_cross_self",
+  "operationIndex": 1
+ },
+ "testnet:3cd1c92da5e67d093ce206f22989a9f8f20d69810163c49685b520213014a728": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "testnet:acde6292bd4c12ac5e9f644fd3912065e07dc88fa0f9e99e455d8bfc8f2a3285": {
+  "cause": "account_missing",
+  "operationIndex": 0
+ },
+ "testnet:cf1ccef389399af855a27de43f6658e61159e71f83d05086b58fa94443def7ef": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "testnet:4eff1d0d4b39bc92cbe73fcb77752bc979f4f3e33ea3be40f270cc4601f14d19": {
+  "cause": "resource_fee_too_low",
+  "operationIndex": 0
+ },
+ "testnet:b3e67592c7f0166eaf314674dd7a6a005e1b6e48dfec741af0d7bff703d8b6e5": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "testnet:2c64064141d586b24c487462023444edb0b68100e0b83abe10accb26222243c5": {
+  "cause": "no_trustline",
+  "operationIndex": 1
+ },
+ "testnet:7e1fd74af6f4871b79756c352deb97ab43b024718dc23c3a213ab73fbc6677cf": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:49afd73fa59b60fcb0e4735b5586b954dbe127e0f8b3615c17cac3b5a1b18841": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:62030c9520aae4a79a008ae8c906edd0ab2c820c95aded093229e634823753c4": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "testnet:03ca38a258e623c7d09d7c4d23ee70f3e71493aa62cf91889cda3199c147ffc6": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:f369ec3fcd44723e12fa3a7026b617e9c5ebd3d1e42cf236f510a4de2b922ada": {
+  "cause": "offer_cross_self",
+  "operationIndex": 1
+ },
+ "testnet:0829a6dd263c91e4cc373a848f764ffc09dfd849d88ed9e1498f006cdb9cc469": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:03b9120764acc69b9e4fbb3141f06dd64c5d4ca588b33cca093c261dbe28b4c2": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "testnet:d2515ed8ae165720a6bbde897e6ad70d0aa9c25693f78d8c1349d08be915798e": {
+  "cause": "account_missing",
+  "operationIndex": 0
+ },
+ "testnet:47116a1f7b46849e590ca516f4a9a9c1f4cbaeb51fdd057934badc6df151d568": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:0eaa082e74344482a40478df30f08cda7687c883409b287c392676cbdc5cf85a": {
+  "cause": "offer_cross_self",
+  "operationIndex": 1
+ },
+ "testnet:bb944833cfd25fb5975397dfb06dbe212f7d5ffb5fe7e025364b47a1ce764d93": {
+  "cause": "no_trustline",
+  "operationIndex": 1
+ },
+ "testnet:093af33289637d194f15c2cb707c29ebb5ef64d529070b740c099732f9380d33": {
+  "cause": "account_missing",
+  "operationIndex": 0
+ },
+ "testnet:25c8c42c0159a7587c8bd55999309fec144e2ebc6b32d6495a46376498b46b2a": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:72db4e393bcab485d64b4983d7c1ee6efd0c7b08609db08823186ad9443949dc": {
+  "cause": "insufficient_balance",
+  "operationIndex": 6
+ },
+ "testnet:8f7b9d5a3624d5fbebac1da95f0f4330d06bb4c1aa60ab5a26c48f9e06d0d213": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:5947a0e80fffce2762887eb9dcb8df798b06d87ba2528d01b811f65c03340cb2": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:4ff9833d6780ba3c2a9184d2c60100215b2f86a63eb365a8770e1394c258419a": {
+  "cause": "offer_cross_self",
+  "operationIndex": 1
+ },
+ "testnet:c41e39462aaeb3daf1087e6a5b4a60a496a6633a85287dd31afd5343031e7e71": {
+  "cause": "no_trustline",
+  "operationIndex": 1
+ },
+ "testnet:7a4660a7d85ffe9842a024ebc6aa5694ba46dea5fdae240b66bc52ccaf2e9041": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:e7cfa3977e6caa0d7cfc1477d6580fafe469892e3ea7731aa82217b96a962424": {
+  "cause": "resource_fee_too_low",
+  "operationIndex": 0
+ },
+ "testnet:d7a88054744fde7fdfd847437880c07f156444e4bbba03ef44e97c5afed9d4d4": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:e99260cd6a9fe87a13077c38f214955eec32ec479e2bc26d5c99d6c953ea6db9": {
+  "cause": "offer_cross_self",
+  "operationIndex": 1
+ },
+ "testnet:2a4af69f0fb5ac5edfda5fa64fb468adcf4dd06083ab40f0348ba154643b4cf8": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:be928c7d257f48fc6b7a31e778509339bbe0787f942f579148a18490c6d136fc": {
+  "cause": "account_missing",
+  "operationIndex": 0
+ },
+ "testnet:19f76c9c6be0211f6c92ef551b675e8055328a4b5ef0a801e43c7ad69f571be0": {
+  "cause": "no_trustline",
+  "operationIndex": 1
+ },
+ "testnet:7c3b924782d775f03f30e8db6bd279455be730b4b3b2d23dd5b779ff60509706": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "testnet:48f9c217a5daf909eb66542a5c4a5fcde496c5aac5854081b89e1e02342e1a78": {
+  "cause": "account_missing",
+  "operationIndex": 0
+ },
+ "testnet:689ecbdc7fb3c24ab7a5ae25ab7ab30ef21da47ffcea58999254320c47305b46": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:62f17ea1609ca4f6ec357564b936f5233db4899daf906409a50131d6c9e51e5b": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:44220099c0f6838e964d40d85dfcf83be1d4ddf76efb6082628f2d3b54263744": {
+  "cause": "offer_cross_self",
+  "operationIndex": 1
+ },
+ "testnet:fd301be8ffeb977ff77bd2dec26a651e11af41085bb0b3a3c9ff66cbefe1b3f4": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:5ddf761e1bc65bb65861f0f701a5ed7dc00f9299b8a9a2298a47274974ee7ab3": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:48dffd756e809f99c58266fe5d961c9dc0a10a4b155cae700b2e33095a24816f": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:e39c738cc8ba6a7c53ed8a8d614e4b15217c6fbd1a0a4588f3410c2b983911b8": {
+  "cause": "no_trustline",
+  "operationIndex": 1
+ },
+ "testnet:f38c4892e1655a30f5ebc39cd963e1fd65ba4df2fe095f8a7f594c008ee571bf": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:f16d52d4deb5e1ea8ead31e7d08e75cc1e3d724ef33427b1cdc81a74c50fc13a": {
+  "cause": "account_missing",
+  "operationIndex": 0
+ },
+ "testnet:dea32095d5cce5c227cbfce7205ba605bdfaa03a2acbea89927bac55ced09247": {
+  "cause": "resource_fee_too_low",
+  "operationIndex": 0
+ },
+ "testnet:435bf813544de676f993c7fa71d73d0f743c9354c3b621e5bb2b4719ffef81e6": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:4eff33bf8b9caeb83a460290f746e5aa183826bb4bc292474bbfa0fee3102cc7": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:5a0df741cc468c3a1c6e457d515d1bc06e48a4b5cb16401fe311c638e04fa374": {
+  "cause": "insufficient_balance",
+  "operationIndex": 0
+ },
+ "testnet:e4925c1a57e31ead5111c1271c85c64bc6ab5f93b7ab05922fff6615efe72616": {
+  "cause": "no_trustline",
+  "operationIndex": 1
+ },
+ "testnet:73f6886c2a3394b1cb9f4cd5af5677fdcc38f3bf1713b7e71254401d7d73b181": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:7b4d973b103176dc04cbb4cb86c62665d185daea523b7031c602080960a7d95f": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:454a9d05ed58ebe503277bf6d7a303bd7d6ca098c4268b3c021bd06506a0c620": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 5
+ },
+ "testnet:112c659dc974af106e36753b7e9091ba781eb7d8d6f72fe59f3d1750e794165d": {
+  "cause": "trustline_limit",
+  "operationIndex": 0
+ },
+ "testnet:eaed89450010391b9fe5f0cfab3d1c6c8e5452985762f5902653051116d49e24": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 5
+ },
+ "testnet:9af73decf25c5ef23686c6c8b3ed3b6198a8c52217b0737e0eb117f0195068bf": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:0de7f32991a0e3ea4792937f1f1ce36b2e649784d85cb5699fcf078f9eb25e12": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:0f308b4ed34180af0db2a1acdc70a15487033d8c6e98f849c38fff07f10b36bf": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:053070515b9107416d5bb641fe3f3b92886d56c03d9dff9e6500de97519a3ec4": {
+  "cause": "insufficient_balance",
+  "operationIndex": 6
+ },
+ "testnet:f0b41b6e037fba9237937caae0d463f30f88a02798b318fef2713e1b57c1fcee": {
+  "cause": "entry_archived",
+  "operationIndex": 0
+ },
+ "testnet:ed100d4c23cef54504b2a4fb6d082da00a575b80c099b490d33c92418ab049e0": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:d5a36c56eeb9059ef884044575d8d8a32481b4974ba784e62b0cf7c713e5e658": {
+  "cause": "liquidity_insufficient",
+  "operationIndex": 0
+ },
+ "testnet:30dcf9142ebc950a0fcf8db8b3e6f6a6d11844512d81ad028da634c9cef651be": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:26afaaab8a5876a28f5233daede4f21411960dba01be2fe82441e70b346d7086": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:5aa2744fd0a298992804112db54b01630a876e76fee31f342f8387d5d26af90d": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 138
+ },
+ "testnet:f105d0f24cf749db76b8042f487ab8ce149b5cf7dfe908ddb04acfa790b62180": {
+  "cause": "insufficient_balance",
+  "operationIndex": 6
+ },
+ "testnet:a7279a1a20b191e2aa438872b5fae48678f8f936af12f611500a0b2a144876cd": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 3002
+ },
+ "testnet:0b6ecebac8ebec57686d5157f200bcc73e0a44eadeee3eac049f7b19448e0ad9": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 9003
+ },
+ "testnet:aac978078f2e6944b9e1bfb0b301e308e6079384736ef9fe4dabb98746b511bb": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 3002
+ },
+ "testnet:3044b614cbb715abe29e657202555256f94b40282556d24cfcf59568eb98ae98": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 9003
+ },
+ "testnet:ea9e2cb6eddee89ae8fb1fd92e9fbc73b44b525ef5483ac49da48727e85d02d9": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 3002
+ },
+ "testnet:279869ad75097641ad07d2273fa37be8705d7eaedd5fd13f907730bd9c6fb18a": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 9003
+ },
+ "testnet:5972b627f56514166bb2438dfe4f8d6938ae3309195618483c462f27346d1692": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 3221
+ },
+ "testnet:7fc42b7806b970d84e5bb4bd6cab906aea1202f53090a7e21a7b0d365c222dc1": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 9003
+ },
+ "testnet:0fbe3a93fb38c36150df8b7c90cd1785960f63f3510d5e9e1bb25385e89869a2": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 3002
+ },
+ "testnet:b19f81886b88f772033627a7cae1ab9514454b98e85508592a06b6e81bd11d97": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 3002
+ },
+ "testnet:bf5b48755781acf2f3fa9be57af0a3ee9404d090c89d61486d0a3152efae173d": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 3002
+ },
+ "testnet:2cf1a1ea2f38d24028b81169dfbb1c036c1969a81d3b19a86be865d3b5148e85": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 3221
+ },
+ "testnet:0ada04e4033f084b4a3a44843bedf0ad3d4adaf561e4b295d0eaa48834d9ed11": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 3002
+ },
+ "testnet:9991d652e0ba8b02afe53d183a01320a25a02006f7787fad4a9180438c91e358": {
+  "cause": null
+ },
+ "testnet:eda064a04605c1a33c3ab8ad5694c0e0ff9e7f280273e257f5a65e9fafaf16df": {
+  "cause": null
+ },
+ "testnet:61ff17be21ac2d77a0ee829610ec3a56e6081893170a8db6fe6bde83b46520b3": {
+  "cause": null
+ },
+ "testnet:b0bb36bb72b7d1bad2456e87bc548da05c251538dbadc4abdda9d74d249a337e": {
+  "cause": null
+ },
+ "testnet:280038c68885e54f89e3c5cc41a5f78a339c90e3bf6a37827722bea7a3481fec": {
+  "cause": null
+ },
+ "testnet:65d71824f6edae4021dcbb1e47367c2c3700b37346785decd41411893ba5bcb2": {
+  "cause": null
+ },
+ "testnet:c6a4c38f3625566b4150bd420bf17e7d81594a830f3eb8fb3c59eb08b7161733": {
+  "cause": null
+ },
+ "testnet:17104c431b7a5449f551d3fa553a02aa15a710e17c56d65c4077249c341986a8": {
+  "cause": null
+ },
+ "testnet:e9d8e28519e3fda5ef9b49db305c41ed3dcf53439591b7221607c28c68c63138": {
+  "cause": null
+ },
+ "testnet:a5f7273416b3215e9d3a8397e2e1a5fd094b0a454164dc6a2ce96856fe03c55a": {
+  "cause": null
+ },
+ "testnet:0614cc06741527b5b186453c1abf3ef7353eb79893df4b0690a8788258c28af9": {
+  "cause": null
+ },
+ "testnet:73219f7ddfc936448d56c041cea3c2487281178bf42b88365291eed07602cd73": {
+  "cause": null
+ },
+ "testnet:2175a529c19c75737b1781abc843136109f6ea33a94050fb0d1fe19c0dee398e": {
+  "cause": null
+ },
+ "testnet:1d45ce8702f9b12fadec925aa5693b37401be6cd515f6aacd558a75fdc1161ed": {
+  "cause": null
+ },
+ "testnet:c97552fe62d6c1542a6b1c0ab4c80b628b01cdd78a6acc31e6d4c24313438ef1": {
+  "cause": null
+ },
+ "testnet:a53352fb254266a93acb05a19bce26916628c0690bdafb3698bc170ed658a572": {
+  "cause": null
+ },
+ "testnet:ff63585b80195b87b8c22814bcde819f85412b96f51fe8263fa0949a0d839a3c": {
+  "cause": null
+ },
+ "testnet:e452f5890bfbe4be27d93cc80e6effcdfa3530e3d7cf3ed94f139c8dfae28c39": {
+  "cause": null
+ },
+ "testnet:d5f39dd135fdee4224bd2dd253c866324d8e0ffc184a6011335da5f14838e8f8": {
+  "cause": null
+ },
+ "testnet:5143290bc88fbe554479b4bf242d3458c6fda59365c213e233da934629656858": {
+  "cause": null
+ },
+ "testnet:6e150e370e8fcde28a30a6ccf908d136a289e1c2a0745f3a5fe61a2599a4eb95": {
+  "cause": null
+ },
+ "testnet:55487498db10f12fc39c1f6512b5aa70c229af30aa98caf09cc4b5175c63fb0d": {
+  "cause": null
+ },
+ "testnet:eb884e23f79661c7a95bea5ac1586f56468641b53cf547e5c7e32d32b6f68865": {
+  "cause": null
+ },
+ "testnet:6619a962878580797c02f62267368d658712ac2bea2b0d02c679ef0fe281128f": {
+  "cause": null
+ },
+ "testnet:c36b656f23f6a4b6ee98bc40b416c9f9fe10079354675014bbc69a8aeffb7bf8": {
+  "cause": null
+ },
+ "testnet:4635078a227544f799170fefb36c7f266cfbbd06d7cfa433e19297c3b0a174ff": {
+  "cause": null
+ },
+ "testnet:ee2494864d6100e4441ee7e7de8084e69f881dc9d9866eb73f10a86b8190c2d0": {
+  "cause": null
+ },
+ "testnet:a9f284c391f719420012feb6e6df678b73a54069fec9a22e2620830bc5c358d2": {
+  "cause": null
+ },
+ "testnet:0481d0ab0d6e742417afb5858028ae524a5c0cf92b43dafc67b580f48285b197": {
+  "cause": null
+ },
+ "testnet:b348d2f93edef1b3745689f028899f14ab32055ef3fb8e5d54a728dc7896863a": {
+  "cause": null
+ },
+ "testnet:66b6fa556ab2e9085cbbb93efba935abcb189ae72cbf31442cd949e99e0910a3": {
+  "cause": null
+ },
+ "testnet:054d2658c5a9321bc6fe792f065174c49f506991e887cea5a4489e1709f500e5": {
+  "cause": null
+ },
+ "testnet:5af40227305cfdc8b81046289943707e89458f1a0a89824d76ce5283ad99c037": {
+  "cause": null
+ },
+ "testnet:d4a213683f21dc028674ddd7cf91300b224d0eedb4836b2b3eeba75905d709ab": {
+  "cause": null
+ },
+ "testnet:45f5fb0d1c12f63362646209d933347ab2403d09771f25a7ec3166291ab30c66": {
+  "cause": null
+ },
+ "testnet:156b60460361eec3aea1cdf518b8ea48a9b9be808fd541e766599caa01894013": {
+  "cause": null
+ },
+ "testnet:406e53487356295efce7a4ed9f66dae767ffad74258cc1ccae9c24b32c65b29c": {
+  "cause": null
+ },
+ "testnet:fd442261c386635e32147e247946a96e1069a80240f76757658ee034cd592f36": {
+  "cause": null
+ },
+ "testnet:f7fe0838fc21a29441f0edacd65a0e853117f60f7ccb12863f7e407d57aac3a5": {
+  "cause": null
+ },
+ "testnet:262e4777779047b5289ab76f7ec8f4f39209d29e010d59d3eb328cdfeb27cf86": {
+  "cause": null
+ },
+ "testnet:11ad5c25a39a708c8d833bb98f72c74dbdc5f0cbe15880d576086c7b61523ace": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:d70b3e772124c4b9cf2a4c70f8008717753747fe4a747a2df1eb54a5b66c12a3": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:3ba3d7575ecbed4774a201f8eed2a6c8f373d1fdd0fe468cfce3a729eb34c727": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:cf8812b8daea4cd09894beed0a897105a1a5ec980a36ce6a617f968b8218ecfb": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:a79c0a0f9425052025bac4bf043bad163ec1321d853566f5f81ba64cfcbfaa25": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:5461ce406634fa61d65432d6438c1ce60b3e6dd229cc256e9f6f7bbede243797": {
+  "cause": "entry_archived",
+  "operationIndex": 0
+ },
+ "testnet:8e8e1c32726ff2806edfb73a44b033f2d98c93fc5099260749b3b701f86b4d25": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:ee4a53e01bfd4d9d375460b5dacfcff1ea267381a76737a3cfdfbcc246a38cc5": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:264035a97d0941c40fcf30204a9d624cb9996d870e627923737a08cdae9a90db": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:a75ff98d03dda83b3aaffe1ac8a123604893263fc8a8d4f32888a364a27f639d": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:fba2709878ea84074e0e2b09e45ba155d81522404d15d96fc497536dd50f723e": {
+  "cause": "resource_fee_too_low",
+  "operationIndex": 0
+ },
+ "testnet:d57537574098d21391d5575dd5e92ff6737e1156b2279fcc11c50798d10d3a5e": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "testnet:0d8a665363b9c4d8c978b6ca77bf4b76f0f1754734ee7513d6b278e4250b01a9": {
+  "cause": "entry_archived",
+  "operationIndex": 0
+ },
+ "testnet:934cfd1897cbc69c7dc101a56bfa20162e2f911387d337cd1d3ce4f93b65e0f8": {
+  "cause": "resource_fee_too_low",
+  "operationIndex": 0
+ },
+ "testnet:f46f0d9b63acc7c178ac78bc47262bd90f4508fd5e8816c68f67d9937bfeb8d9": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:fdd8292e27b85bc561d7e0889f39db47bd509b2f3d1170456fd99346037ed6fd": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:8723c48bc4063511023dad292e8c1ff7877bd875e96efeaa7b327571b79a6220": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:ef5c4305015ff911472ffcbc86541b64c4ad04b192f0db7d48f87dac03be5dd2": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:091f191f2ba10f2ea0721d4f42be9d8648ff8384fefb2c8344d757f6243f52aa": {
+  "cause": "entry_archived",
+  "operationIndex": 0
+ },
+ "testnet:cdccd3e2a9c123fcf3e3ba64cd168d13d952af322a97c944eec6cd725e56422a": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:aa7a378fbdf58fdc58bd7f56aae3cd9eb05310f273fbcf00bfadbb1a28baf31b": {
+  "cause": "not_authorized_asset",
+  "operationIndex": 0
+ },
+ "testnet:162c55316932c004517c9f830ac629e71de3859c71ce30b03019b0276d78eca0": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "testnet:bb68955cad4a2ffefb22ae9cfa15d115abc1bffa695b06f6ddef1d2128417747": {
+  "cause": "entry_archived",
+  "operationIndex": 0
+ },
+ "testnet:30ed9db18d2617d28928febaafdfa1e43b24e09b25d543ca9fe54a67d87d1c0f": {
+  "cause": "resource_fee_too_low",
+  "operationIndex": 0
+ },
+ "testnet:0da13bcaa25e9233c130a38c6e9d3ead485efe3f21f9822375ce71dbaa726685": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "testnet:00422fa944e3a9fc04dc8037b98fc068466f32fa9040a41b501e3ec4937141c8": {
+  "cause": "resource_fee_too_low",
+  "operationIndex": 0
+ },
+ "testnet:38f201d1d6b65a86c74aec337fe7d3cc28acb7866e7121087876c970016b91d6": {
+  "cause": "resource_fee_too_low",
+  "operationIndex": 0
+ },
+ "testnet:2ab15c777888cddaedb8c41819a462dbeb3a3431e40da6f8ea3ea381813ec82d": {
+  "cause": "entry_archived",
+  "operationIndex": 0
+ },
+ "testnet:965824c84845d5b15187c9ce83112e1ee034d8a9043b128ce97def8fffa73ed2": {
+  "cause": "resource_fee_too_low",
+  "operationIndex": 0
+ },
+ "testnet:aa85adb77b23a5a6035080c0775743ef606e486e666c8efe8dfda1f513ede693": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:4180fd8fe6ad4b0150c22661911ac64c8dbd90d9043532ece7b6662badaa966f": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "testnet:0d8cb8031f2876475e348e3978483fa7645ca68a46b9a8680d0bbb522305054e": {
+  "cause": "entry_archived",
+  "operationIndex": 0
+ },
+ "testnet:eef9cbf31b71504f59fdfff1132f5ab5b4d89c0833a0b24de3ac9a0d0f8f4846": {
+  "cause": "auth_failed",
+  "operationIndex": 0
+ },
+ "testnet:a56a1448a6e49bef95f639764969362c06a4e2a7b5c5ed3c32f42ca8c4abf4c9": {
+  "cause": "auth_failed",
+  "operationIndex": 0
+ },
+ "testnet:8315f219dc03ae0f8e17e038a50aaa8547938a930cc2b51f9aec3d14586e6a6d": {
+  "cause": "auth_failed",
+  "operationIndex": 0
+ },
+ "testnet:7b17f085cd5578028422353f82c21c3f90a6e797e5b4eaa181d7ef4f30db0ecc": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "testnet:f5306679956b5c4ac92a1d180e506e30f7ebcf55dbef1501840a84d076053872": {
+  "cause": "auth_failed",
+  "operationIndex": 0
+ },
+ "testnet:7ba543be62a90e33a963e779d705fef64bdc2c9aee53e671197fb9fd9d063089": {
+  "cause": "auth_failed",
+  "operationIndex": 0
+ },
+ "testnet:4f181ffca597fe29ef84e4daa46c6e3734523131cd8bd5465dc7d6a2571c6ef9": {
+  "cause": "auth_failed",
+  "operationIndex": 0
+ },
+ "testnet:0ead9259632285c8a65f7cf5bba7483fbe96ee976ed573c6cc2ed60197a04c4d": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:22624b2a8b4e3bae97daed7192ab160d6cefd2c023c51aa9917f2e9d138cdc96": {
+  "cause": "auth_failed",
+  "operationIndex": 0
+ },
+ "testnet:5576b06f96264062248997506891fadf64ba89b754c064e5d39fad9740d19e54": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "testnet:dd3854d2e3b26e0454a1e4d0d15e50980d730c663d7a19df55e9fc19b0b9e3f1": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "testnet:d2eeb14422b0e0f639c50bde03d89b6f3705f16193175bbb3061717c44a93a53": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:1bfdc1c5b6da545beadcf30466e006f75d8dfc5afdbaf274ef906cde38cde035": {
+  "cause": "no_trustline",
+  "operationIndex": 0
+ },
+ "testnet:bdfba8f022e6e3c7430972dbcf194f5ca4bd63f6e960102e20b81498548bbd80": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "testnet:4f4e03972b792878eaa4be5666b9a7a9eb7e68ce6149b1f5c6713077e6252909": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "testnet:38ee01e2ac29f1bb9f1a1bf9ef6e6f509c58cad161671aa56b506bd03ded494c": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "testnet:ff912d2d5467c5ae122304c2d7695763cc04266e4d4c5cf8766e0180dff17470": {
+  "cause": "auth_failed",
+  "operationIndex": 0
+ },
+ "testnet:d60444a41d76656f88fc110d2fb47764f12cfa97ef8ae25c3ae97a7b3444f6c0": {
+  "cause": "auth_failed",
+  "operationIndex": 0
+ },
+ "testnet:ba4fd33c70e73234628e9402cb969f639e8576958b430661f60b7ccc09d31f7b": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "testnet:9af8788c9448015f04e10f44a8c55791cdd339f76763a76e664b80f38bf05b77": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 9
+ },
+ "testnet:c19425fbc0f5a97ed448847553ced41494d5830024ed501b962f52dd6a5645a9": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 730
+ },
+ "testnet:95a5730202eedb3083de205571f0d5be7147ca361113e74838eb96e4e867f3b5": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:be641604b6bccd3a0b6105e0f8bc627a473b69f818efa4d1d5f7954ff81d6bbd": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 5
+ },
+ "testnet:7ad1b89ee31c983a6cac86c64ae26af7e1bac26dc6521343cb1782adbd37d02e": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 5
+ },
+ "testnet:23feb8ad78572789937c58a03ff96d17a292add2b2325d8f7b3713b898ab32af": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 5
+ },
+ "testnet:2f70b6c38085ddfbe74138bf3b08efb1ab9836ab1dfa0375e63524d771d8afec": {
+  "cause": "not_authorized_asset",
+  "operationIndex": 0
+ },
+ "testnet:088915667e959ff0660e0aa0b01d3888681ed1723ed866013355f25053af689e": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:3a373d71aabbe6f3157e762623802d790b956eec69766730faf22613100143f4": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 5
+ },
+ "testnet:2e2395210393c550284c078bc8997f1cc2cf4d285a2c769d17f3baa3481daed7": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 5
+ },
+ "testnet:44c9d782a8a9dc6450c04f7562f27ac3bd58606e19edbae721b27c5098179348": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 5
+ },
+ "testnet:be813d108b8fcb82cbb09a229c3cc376f04d97cb5a418a6fac4e8ebfb83c2de1": {
+  "cause": "auth_bad_signature",
+  "operationIndex": 0
+ },
+ "testnet:b5365591cef1a7c6b28834415b1aa93c57a35afe550ffa474dabed3e63496f42": {
+  "cause": "resource_limit_exceeded",
+  "operationIndex": 0
+ },
+ "testnet:91e22ef4823f6e22cca696c557dcb1bde16a13e371e01d2c63933da9fea1ebd4": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 730
+ },
+ "testnet:0ee3d00c8c450ab524c79e7f9d6eb54360c960b0614415aac5cb7c0d6ef53ec4": {
+  "cause": "contract_trap",
+  "operationIndex": 0
+ },
+ "testnet:10754c0bc650c483906b2d868fedf5420fc382936f797f0e4e917003ffad8980": {
+  "cause": "contract_trap",
+  "operationIndex": 0
+ },
+ "testnet:80e881e8cfa344f14b6a581354169c34ae0b96934b0634fb5555a775d92cb14a": {
+  "cause": "contract_trap",
+  "operationIndex": 0
+ },
+ "testnet:6133bf23d066ee35e75df8cea6b6c0b914ee8edd88dd23c2532683263320b990": {
+  "cause": "contract_trap",
+  "operationIndex": 0
+ },
+ "testnet:2481f03678ecef5c9b0bc231fa9a8658b9d95e6d6277102b382d9fad39e08c63": {
+  "cause": "contract_trap",
+  "operationIndex": 0
+ },
+ "testnet:ed526fc168a42cf7233c72c63f16fdd2a2bc8f64c4fdd21c3552d307323b8364": {
+  "cause": "contract_trap",
+  "operationIndex": 0
+ },
+ "testnet:74519c1a57f1765349379cf591ee0afa2f35e7e726afa7cec988fcceda186136": {
+  "cause": "contract_trap",
+  "operationIndex": 0
+ },
+ "testnet:7a9129a4a60e2d691abdd2bd33dd2329a2787690cc06c9b56f8f027a8d58b387": {
+  "cause": "contract_trap",
+  "operationIndex": 0
+ },
+ "testnet:4d1c543ad66a0eae2e5c012f9aba3cde3f96e001bf3a1dc860bed51f8c894b2d": {
+  "cause": "contract_trap",
+  "operationIndex": 0
+ },
+ "testnet:5eee65c9626ebdbc17c497a7d83243e5bf020b134b6157020c589cfd6b5328a5": {
+  "cause": "contract_trap",
+  "operationIndex": 0
+ },
+ "testnet:0cc0296ad2b8ed1bb434e8f6cffe29675fcee0e8e493bfd5852d7d679cf92a3a": {
+  "cause": "contract_trap",
+  "operationIndex": 0
+ },
+ "testnet:9c68ab42c87b57c3d9e81725bdf891bf3da61cc79fbe807c00735fd9d16d8bf4": {
+  "cause": "contract_trap",
+  "operationIndex": 0
+ },
+ "testnet:f03c237a4388d81cb7d17c5b177144d5f7e0e14404a84d0f027b88a4fa08cf4a": {
+  "cause": "contract_trap",
+  "operationIndex": 0
+ },
+ "testnet:015c2eeedb3223d6b9c7726b23345d151b86ca97646d8b5b1c5270d1bdd606d0": {
+  "cause": "contract_trap",
+  "operationIndex": 0
+ },
+ "testnet:4fd3ffe9d8ca940901f4db88068dc23ba512077825e21fa89d439ad4605ed36d": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 5
+ },
+ "testnet:2b669f4a18c40b269ab1a229959536d6dd7ec1a65f7c129f39130d7caa596b54": {
+  "cause": "auth_failed",
+  "operationIndex": 0
+ },
+ "testnet:dddf7b25f5bd67a3caa51739ef7bcf40aef2026f401e3a1e28f98cdf1a2219b0": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 9
+ },
+ "testnet:8cd7442817f17503c8322a83a352c3f830f2d336c3c43322be142b660cfeb92f": {
+  "cause": "storage_error",
+  "operationIndex": 0
+ },
+ "testnet:bd6af0935668420687ea80ca36a7d89bc15470442c5009b8663c00a06d7e0ee6": {
+  "cause": "auth_failed",
+  "operationIndex": 0
+ },
+ "testnet:afde54987d19745d1e1a13b621efb4f6222e2b7e596bcab15cc751315706d5b5": {
+  "cause": "auth_failed",
+  "operationIndex": 0
+ },
+ "testnet:570f44d3be9065fab4922c73d750280b90e9a660c3f561c32443ca429a94a349": {
+  "cause": "auth_failed",
+  "operationIndex": 0
+ },
+ "testnet:b017a07d76b3641abdf827937e9c72c8c076bdd67f6e11fa93cdb6ad3a13a1b6": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 9
+ },
+ "testnet:665273d9e23d42c8f711bdced9a52cb8e32dad986ad8210686d8bc6b5a868ac8": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 730
+ },
+ "testnet:8ddad4c1aad2f09e733d002ade971018d9905dfebfb64cfe9b92295428851795": {
+  "cause": "auth_failed",
+  "operationIndex": 0
+ },
+ "testnet:dce933012d0f2bfb9e17b11af42e22d4beaa9b59fece836cf3c26dca133d13c8": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 4002
+ },
+ "testnet:5b59e0b1672e8eb3c92dce55b0e25998b4951b5f34b0693b98a57e7f0218c973": {
+  "cause": "auth_failed",
+  "operationIndex": 0
+ },
+ "testnet:4974f307b0f3e44e9233aaeb2f34d22dff55efe6587477046223a4857e880f37": {
+  "cause": "auth_failed",
+  "operationIndex": 0
+ },
+ "testnet:269b80838c4927c1cfce11c57d516547ff9b490ca9a0941d1ad9312d97282158": {
+  "cause": "auth_failed",
+  "operationIndex": 0
+ },
+ "testnet:b5c8f0adad5d5274bea08087eb78ac2549c43563afb9a83b5731369245744eeb": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 4002
+ },
+ "testnet:2051e8f857055ce41b24de71080b570383f7fdb2a2281484d819247bf747e8ab": {
+  "cause": "auth_failed",
+  "operationIndex": 0
+ },
+ "testnet:e62237c4cd2e16f8311b7ce30b7930bb11cdd9450e56bf75a68ebd71e538579f": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 730
+ },
+ "testnet:c9cb070ad7ebf69d4bc94d97276df57ceafdcaf895e9c22c21a44d5daecc1680": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 730
+ },
+ "testnet:9bc6b9950ceafcf19b8e93d2e6258c534e96c38a41e11c88f57095c947c4312a": {
+  "cause": "contract_error",
+  "operationIndex": 0,
+  "contractErrorCode": 730
+ },
+ "testnet:cc1a9ab41b3de9cff131da93bd19253d8318de5c7219f9f377d539092b1e626d": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:956f03f9ab42b8ef2af06e66339d4d036678ebc1ebac1a9dc0922459107ee3aa": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:97c354b0e20f903b78178c71f2165412a607d78291c7e2c65544ffb5bd883ebe": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ },
+ "testnet:9bd09c41519e4a8728932d4d6e8ad7b4cde5b1769a51c2eea22edbf33ec91430": {
+  "cause": "footprint_mismatch",
+  "operationIndex": 0
+ }
+}

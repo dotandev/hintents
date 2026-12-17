@@ -5,7 +5,9 @@
 
 # Documentation
 *.md
-docs/
+docs/*
+# The simulator compiles these JSON schemas into erst-sim.
+!docs/schema
 examples/
 
 # Build artifacts

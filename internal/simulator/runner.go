@@ -13,12 +13,13 @@ import (
 	"path/filepath"
 	"runtime"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/dotandev/hintents/internal/bridge"
+	"github.com/dotandev/hintents/internal/config"
 	"github.com/dotandev/hintents/internal/errors"
-	"github.com/dotandev/hintents/internal/ipc"
 	"github.com/dotandev/hintents/internal/logger"
 	"github.com/dotandev/hintents/internal/metrics"
 )
@@ -89,14 +90,27 @@ func findSimBinary(simPathOverride string) (string, string, error) {
 		return "", "", errors.WrapSimulatorNotFound(simPathOverride)
 	}
 
-	// 2. Environment variable
-	if env := os.Getenv("ERST_SIM_PATH"); env != "" {
-		if isExecutable(env) {
-			return abs(env), "env ERST_SIM_PATH", nil
+	// 2. Environment variables. ERST_SIMULATOR_PATH is the name the config
+	// loader and older docs use, so accept it as well.
+	for _, name := range []string{"ERST_SIM_PATH", "ERST_SIMULATOR_PATH"} {
+		if env := os.Getenv(name); env != "" && isExecutable(env) {
+			return abs(env), "env " + name, nil
 		}
 	}
 
-	// 3. Local directory
+	// 2b. simulator_path from erst.toml (or another config file).
+	if cfg, err := config.Load(); err == nil && cfg.SimulatorPath != "" && isExecutable(cfg.SimulatorPath) {
+		return abs(cfg.SimulatorPath), "config simulator_path", nil
+	}
+
+	// 3. Next to the erst executable. Release archives and package managers
+	// ship erst and erst-sim side by side, so an unpacked archive works
+	// without being on PATH.
+	if p, ok := SiblingBinary(); ok {
+		return p, "next to erst executable", nil
+	}
+
+	// 4. Local directory
 	cwd, err := os.Getwd()
 	if err == nil {
 		localCandidates := []string{
@@ -111,7 +125,7 @@ func findSimBinary(simPathOverride string) (string, string, error) {
 		}
 	}
 
-	// 4. Dev target
+	// 5. Dev target
 	devCandidates := []string{
 		filepath.Join("simulator", "target", "debug", "erst-sim"),
 		filepath.Join("simulator", "target", "release", "erst-sim"),
@@ -123,12 +137,40 @@ func findSimBinary(simPathOverride string) (string, string, error) {
 		}
 	}
 
-	// 5. Global PATH
+	// 6. Global PATH
 	if p, err := exec.LookPath("erst-sim"); err == nil {
 		return p, "global PATH", nil
 	}
 
 	return "", "", errors.WrapSimulatorNotFound("erst-sim binary not found (use --sim-path or set ERST_SIM_PATH)")
+}
+
+// SiblingBinary looks for erst-sim in the directory of the running erst
+// executable, following symlinks so a Homebrew-style bin/erst link resolves
+// to the directory the real binary lives in. Release archives and install.sh
+// put both binaries side by side.
+func SiblingBinary() (string, bool) {
+	exe, err := os.Executable()
+	if err != nil {
+		return "", false
+	}
+	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = resolved
+	}
+	return simBinaryIn(filepath.Dir(exe))
+}
+
+// simBinaryIn reports the erst-sim executable in dir, if there is one.
+func simBinaryIn(dir string) (string, bool) {
+	name := "erst-sim"
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	p := filepath.Join(dir, name)
+	if isExecutable(p) {
+		return p, true
+	}
+	return "", false
 }
 
 func isExecutable(path string) bool {
@@ -303,8 +345,23 @@ func (r *Runner) Run(ctx context.Context, req *SimulationRequest) (*SimulationRe
 			if ctx.Err() != nil {
 				return nil, ctx.Err()
 			}
+
+			// The simulator reports what actually went wrong as a JSON payload
+			// on stdout and only then exits non-zero. Reading stderr alone
+			// leaves the caller with a bare "exit status 1" and a few log
+			// lines, so the payload is preferred whenever it parsed.
+			var resp SimulationResponse
+			if unmarshalErr := json.Unmarshal(stdout.Bytes(), &resp); unmarshalErr == nil && resp.Error != "" {
+				classified := classifySimulatorError(resp.ErrorCode, resp.Error)
+				logger.Logger.Error("Simulator exited with an error payload",
+					"code", classified.Code,
+					"original", classified.OrigErr,
+				)
+				return nil, classified
+			}
+
 			logger.Logger.Error("Simulator execution failed", "error", err, "stderr", stderr.String())
-			return nil, errors.WrapSimCrash(err, stderr.String())
+			return nil, errors.WrapSimCrash(err, strings.TrimSpace(stderr.String()+"\n"+stdout.String()))
 		}
 	case <-ctx.Done():
 		_ = r.terminateProcessGroup(cmd, 1500*time.Millisecond)
@@ -321,7 +378,7 @@ func (r *Runner) Run(ctx context.Context, req *SimulationRequest) (*SimulationRe
 	// If the simulator returned a logical error inside the response payload,
 	// classify it into a unified ErstError before returning to the caller.
 	if resp.Error != "" {
-		classified := (&ipc.Error{Code: resp.ErrorCode, Message: resp.Error}).ToErstError()
+		classified := classifySimulatorError(resp.ErrorCode, resp.Error)
 		logger.Logger.Error("Simulator returned error",
 			"code", classified.Code,
 			"original", classified.OrigErr,

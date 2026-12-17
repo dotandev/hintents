@@ -5,15 +5,50 @@ use base64::Engine;
 use soroban_env_host::{
     budget::Budget,
     events::{Events, HostEvent},
-    storage::{AccessType, Footprint, FootprintMap, Storage, StorageMap},
-    xdr::{Hash, HostFunction, Limits, ScErrorCode, ScErrorType, ScVal, WriteXdr},
+    storage::{AccessType, Storage},
+    xdr::{
+        AccountId, Hash, HostFunction, LedgerKey, Limits, ScErrorCode, ScErrorType, ScVal,
+        SorobanAuthorizationEntry, WriteXdr,
+    },
     DiagnosticLevel, Error as EnvError, Host, HostError, TryIntoVal, Val,
 };
+use std::io::{Read, Write};
+use std::process::{Command, ExitStatus, Stdio};
 use std::rc::Rc;
+use std::thread;
+use std::time::{Duration, Instant};
 
 use crate::memory;
 use crate::snapshot::{LedgerSnapshot, SnapshotError};
+use crate::time::ClockDrift;
 use tracing::{debug, instrument};
+
+/// The highest ledger protocol version this build of the host understands.
+///
+/// Reading it from the host keeps the simulator's default in step with whatever
+/// `soroban-env-host` the binary was compiled against, instead of a literal
+/// that silently becomes "too old for host" after a dependency bump.
+pub fn host_protocol_version() -> u32 {
+    soroban_env_host::meta::INTERFACE_VERSION.protocol
+}
+
+/// Rejects a ledger protocol override this host cannot run, with a reason a
+/// user can act on.
+///
+/// A soroban-env-host release runs exactly one ledger protocol (its own) and
+/// refuses older ones outright ("ledger protocol version too old for host").
+/// Contracts built for older protocols still run: the ledger protocol is what
+/// is fixed, not the contract's.
+pub fn check_replay_protocol(version: u32) -> Result<(), SimHostError> {
+    let host = host_protocol_version();
+    if version == host {
+        return Ok(());
+    }
+    Err(SimHostError::UnsupportedProtocol {
+        requested: version,
+        host,
+    })
+}
 
 #[derive(Debug, thiserror::Error)]
 pub enum SimHostError {
@@ -21,8 +56,208 @@ pub enum SimHostError {
     Host(#[from] HostError),
     #[error(transparent)]
     Snapshot(#[from] SnapshotError),
+    #[error(transparent)]
+    AuthDepthExceeded(#[from] crate::host::AuthDepthExceeded),
     #[error("host execution panicked: {0}")]
     Panic(String),
+    #[error("simulation exceeded its {limit_ms} ms timeout after {elapsed_ms} ms")]
+    Timeout { elapsed_ms: u64, limit_ms: u64 },
+    #[error("simulation worker failed: {0}")]
+    Worker(String),
+    #[error(
+        "ledger protocol {requested} is not supported by this erst-sim: it is built on \
+         soroban-env-host {host} and replays every transaction under ledger protocol {host} \
+         (contracts built for older protocols still run); drop the protocol override"
+    )]
+    UnsupportedProtocol { requested: u32, host: u32 },
+}
+
+/// Configuration for a complete simulator run.
+#[derive(Debug, Clone, Copy)]
+pub struct RunnerConfig {
+    timeout: Duration,
+}
+
+#[derive(Debug)]
+pub struct RunnerOutput {
+    pub status: ExitStatus,
+    pub stdout: Vec<u8>,
+}
+
+impl Default for RunnerConfig {
+    fn default() -> Self {
+        Self {
+            timeout: Duration::from_secs(30),
+        }
+    }
+}
+
+impl RunnerConfig {
+    /// Sets the wall-clock limit for one simulator run.
+    #[must_use]
+    pub const fn with_timeout(mut self, timeout: Duration) -> Self {
+        self.timeout = timeout;
+        self
+    }
+
+    /// Returns the configured wall-clock limit.
+    #[must_use]
+    pub const fn timeout(&self) -> Duration {
+        self.timeout
+    }
+}
+
+const TIMEOUT_WORKER_ENV: &str = "ERST_SIM_TIMEOUT_WORKER";
+
+/// Whether this process was started as the isolated worker for a timed run.
+#[must_use]
+pub fn is_timeout_worker() -> bool {
+    std::env::var_os(TIMEOUT_WORKER_ENV).is_some()
+}
+
+/// Runs this simulator executable in a child process and bounds the complete
+/// request, including contract execution, by `config.timeout()`.
+pub fn run_request_with_timeout(
+    request: &str,
+    config: RunnerConfig,
+) -> Result<RunnerOutput, SimHostError> {
+    let executable = std::env::current_exe()
+        .map_err(|error| SimHostError::Worker(format!("could not locate simulator: {error}")))?;
+    let mut command = Command::new(executable);
+    command
+        .args(std::env::args_os().skip(1))
+        .env(TIMEOUT_WORKER_ENV, "1");
+
+    run_command_with_timeout(command, request.as_bytes(), config.timeout())
+}
+
+fn run_command_with_timeout(
+    mut command: Command,
+    request: &[u8],
+    timeout: Duration,
+) -> Result<RunnerOutput, SimHostError> {
+    let started = Instant::now();
+    if timeout.is_zero() {
+        return Err(SimHostError::Timeout {
+            elapsed_ms: 0,
+            limit_ms: 0,
+        });
+    }
+
+    command
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::inherit());
+    let mut child = command
+        .spawn()
+        .map_err(|error| SimHostError::Worker(format!("could not start simulator: {error}")))?;
+
+    let stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| SimHostError::Worker("simulator stdout was not captured".to_owned()))?;
+    let output_reader = thread::Builder::new()
+        .name("erst-sim-output".to_owned())
+        .spawn(move || {
+            let mut output = Vec::new();
+            let mut stdout = stdout;
+            stdout.read_to_end(&mut output).map(|_| output)
+        })
+        .map_err(|error| {
+            let _ = child.kill();
+            let _ = child.wait();
+            SimHostError::Worker(format!("could not capture simulator output: {error}"))
+        })?;
+
+    let stdin = match child.stdin.take() {
+        Some(stdin) => stdin,
+        None => {
+            let _ = child.kill();
+            let _ = child.wait();
+            let _ = output_reader.join();
+            return Err(SimHostError::Worker(
+                "simulator stdin was not captured".to_owned(),
+            ));
+        }
+    };
+    let request = request.to_vec();
+    let request_writer = thread::Builder::new()
+        .name("erst-sim-input".to_owned())
+        .spawn(move || {
+            let mut stdin = stdin;
+            stdin.write_all(&request)
+        });
+    let request_writer = match request_writer {
+        Ok(writer) => writer,
+        Err(error) => {
+            let _ = child.kill();
+            let _ = child.wait();
+            let _ = output_reader.join();
+            return Err(SimHostError::Worker(format!(
+                "could not send request to simulator: {error}"
+            )));
+        }
+    };
+
+    let status = loop {
+        let elapsed = started.elapsed();
+        if elapsed >= timeout {
+            let _ = child.kill();
+            let _ = child.wait();
+            let _ = request_writer.join();
+            let _ = output_reader.join();
+            return Err(SimHostError::Timeout {
+                elapsed_ms: duration_millis(elapsed),
+                limit_ms: duration_millis(timeout),
+            });
+        }
+
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) => thread::sleep(
+                timeout
+                    .saturating_sub(elapsed)
+                    .min(Duration::from_millis(10)),
+            ),
+            Err(error) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = request_writer.join();
+                let _ = output_reader.join();
+                return Err(SimHostError::Worker(format!(
+                    "could not wait for simulator: {error}"
+                )));
+            }
+        }
+    };
+
+    let request_result = request_writer
+        .join()
+        .map_err(|_| SimHostError::Worker("simulator input writer panicked".to_owned()))?;
+    if let Err(error) = request_result {
+        let _ = output_reader.join();
+        return Err(SimHostError::Worker(format!(
+            "could not send request to simulator: {error}"
+        )));
+    }
+
+    let stdout = output_reader
+        .join()
+        .map_err(|_| SimHostError::Worker("simulator output reader panicked".to_owned()))?
+        .map_err(|error| {
+            SimHostError::Worker(format!("could not read simulator output: {error}"))
+        })?;
+    if stdout.is_empty() {
+        return Err(SimHostError::Worker(format!(
+            "simulator exited with {status} without a response"
+        )));
+    }
+
+    Ok(RunnerOutput { status, stdout })
+}
+
+fn duration_millis(duration: Duration) -> u64 {
+    u64::try_from(duration.as_millis()).unwrap_or(u64::MAX)
 }
 
 #[derive(Debug, Clone, Default)]
@@ -62,7 +297,17 @@ pub struct SimHost {
     ledger_snapshot: LedgerSnapshot,
     config: HostConfig,
     pending_events: Vec<String>,
+    clock: ClockDrift,
+    /// The footprint the replayed transaction declared, with its access types.
+    /// Kept outside the Soroban `Host` because every ledger-entry injection
+    /// rebuilds that host from the snapshot.
+    declared_footprint: Rc<Vec<(Rc<LedgerKey>, AccessType)>>,
 }
+
+/// Seed for the host's base PRNG. stellar-core derives it from the
+/// transaction set, which a replay does not have; a fixed seed at least keeps
+/// `prng_*` host functions working and replays deterministic.
+const REPLAY_PRNG_SEED: [u8; 32] = [0u8; 32];
 
 impl SimHost {
     fn panic_payload_to_string(panic_info: &(dyn std::any::Any + Send)) -> String {
@@ -95,6 +340,52 @@ impl SimHost {
             .and_then(|result| result.map_err(SimHostError::Host))
     }
 
+    /// Declares the replayed transaction's footprint and rebuilds host storage
+    /// so it is enforced (see [`Self::load_snapshot_into_host`]).
+    pub fn set_declared_footprint(
+        &mut self,
+        footprint: Vec<(LedgerKey, AccessType)>,
+    ) -> Result<(), SimHostError> {
+        self.declared_footprint = Rc::new(
+            footprint
+                .into_iter()
+                .map(|(key, access)| (Rc::new(key), access))
+                .collect(),
+        );
+        let snapshot = self.ledger_snapshot.fork();
+        self.restore_from_snapshot(&snapshot)
+    }
+
+    /// Gives the host what stellar-core gives it before invoking an operation:
+    /// the source account (for `SourceAccount` credentials) and the
+    /// operation's authorization entries.
+    ///
+    /// With `enforce` the entries are checked like on chain, signatures
+    /// included, which needs the real network id in the ledger info. Without
+    /// it authorization is recorded instead, so `require_auth` succeeds and
+    /// the call can still be stepped through.
+    pub fn prepare_invocation(
+        &self,
+        source_account: AccountId,
+        auth_entries: Vec<SorobanAuthorizationEntry>,
+        enforce: bool,
+    ) -> Result<(), SimHostError> {
+        self.inner.set_source_account(source_account)?;
+        if enforce {
+            self.inner.set_authorization_entries(auth_entries)?;
+        } else {
+            self.inner.switch_to_recording_auth(false)?;
+        }
+        Ok(())
+    }
+
+    /// Sets the network id signatures are verified against.
+    pub fn set_network_id(&self, network_id: [u8; 32]) -> Result<(), SimHostError> {
+        self.inner
+            .with_mut_ledger_info(|li| li.network_id = network_id)
+            .map_err(SimHostError::Host)
+    }
+
     /// Initialize a new Host with optional budget settings and resource calibration.
     #[instrument(
         level = "debug",
@@ -123,6 +414,8 @@ impl SimHost {
 
         host.set_diagnostic_level(DiagnosticLevel::Debug)
             .expect("failed to set diagnostic level");
+        host.set_base_prng_seed(REPLAY_PRNG_SEED)
+            .expect("failed to seed host PRNG");
 
         debug!("simulator host initialized");
 
@@ -131,6 +424,8 @@ impl SimHost {
             ledger_snapshot: LedgerSnapshot::new(),
             config,
             pending_events: Vec::new(),
+            clock: ClockDrift::new(),
+            declared_footprint: Rc::default(),
         }
     }
 
@@ -139,9 +434,19 @@ impl SimHost {
         level = "debug",
         fields(config = ?config, snapshot_len = snapshot.len())
     )]
+    #[allow(dead_code)]
     pub fn from_snapshot(
         config: HostConfig,
         snapshot: &LedgerSnapshot,
+    ) -> Result<Self, SimHostError> {
+        Self::from_snapshot_with_footprint(config, snapshot, Rc::default(), None)
+    }
+
+    fn from_snapshot_with_footprint(
+        config: HostConfig,
+        snapshot: &LedgerSnapshot,
+        declared_footprint: Rc<Vec<(Rc<LedgerKey>, AccessType)>>,
+        replay_sequence: Option<u32>,
     ) -> Result<Self, SimHostError> {
         debug!("restoring simulator host from snapshot");
         let budget = Budget::default();
@@ -159,9 +464,10 @@ impl SimHost {
             );
         }
 
-        let storage = Self::storage_from_snapshot(snapshot, &budget)?;
-        let host = Host::with_storage_and_budget(storage, budget);
+        let host = Host::with_storage_and_budget(Storage::default(), budget);
+        Self::load_snapshot_into_host(&host, snapshot, &declared_footprint, replay_sequence)?;
         host.set_diagnostic_level(DiagnosticLevel::Debug)?;
+        host.set_base_prng_seed(REPLAY_PRNG_SEED)?;
 
         debug!("simulator host restored from snapshot");
 
@@ -170,6 +476,8 @@ impl SimHost {
             ledger_snapshot: snapshot.fork(),
             config,
             pending_events: Vec::new(),
+            clock: ClockDrift::new(),
+            declared_footprint,
         })
     }
 
@@ -206,12 +514,35 @@ impl SimHost {
     #[instrument(level = "debug", fields(snapshot_len = snapshot.len()), skip(self))]
     pub fn restore_from_snapshot(&mut self, snapshot: &LedgerSnapshot) -> Result<(), SimHostError> {
         debug!("restoring current host from snapshot");
-        let restored = Self::from_snapshot(self.config.clone(), snapshot)?;
+        let preserved_ledger_info = self.inner.with_ledger_info(|li| Ok(li.clone())).ok();
+        let restored = Self::from_snapshot_with_footprint(
+            self.config.clone(),
+            snapshot,
+            Rc::clone(&self.declared_footprint),
+            preserved_ledger_info
+                .as_ref()
+                .map(|li| li.sequence_number)
+                .filter(|seq| *seq > 0),
+        )?;
         // `*self = restored` drops the old SimHost (including the old Soroban Host
         // and its Budget) and moves the freshly-constructed SimHost into place.
         // The old Host's Drop impl frees all its allocations — this is the key
         // guarantee that prevents dangling pointers and double-frees after rollback.
+        // NOTE: We preserve the clock state across rollback so that time progression
+        // continues even when rewinding ledger state.
+        let preserved_clock = self.clock.clone();
+        // The ledger context belongs to the replay, not to any one snapshot of
+        // storage. Entries are injected one at a time and every injection comes
+        // through here, so without this a ledger context established before
+        // loading state would be discarded by the very first entry and the host
+        // would fail execution with "missing ledger info".
         *self = restored;
+        self.clock = preserved_clock;
+        if let Some(info) = preserved_ledger_info {
+            self.inner
+                .set_ledger_info(info)
+                .map_err(SimHostError::Host)?;
+        }
         Ok(())
     }
 
@@ -225,15 +556,19 @@ impl SimHost {
         Ok(self.ledger_snapshot.fork())
     }
 
-    /// Finishes the current host and returns its final storage.
-    ///
-    /// The inner host is replaced with a fresh, empty one, so this should only
-    /// be called once execution is over (e.g. to compute rent changes).
-    pub fn take_final_storage(&mut self) -> Result<Storage, SimHostError> {
-        let fresh = Host::with_storage_and_budget(Storage::default(), Budget::default());
-        let host = std::mem::replace(&mut self.inner, fresh);
-        let (storage, _events) = host.try_finish()?;
-        Ok(storage)
+    /// Returns every entry in host storage after execution, with the
+    /// live-until ledger the host tracks for it (`None` value = deleted).
+    #[allow(clippy::type_complexity)]
+    pub fn final_stored_entries(
+        &self,
+    ) -> Result<
+        Vec<(
+            Rc<LedgerKey>,
+            Option<soroban_env_host::storage::EntryWithLiveUntil>,
+        )>,
+        SimHostError,
+    > {
+        Ok(self.inner.get_stored_entries()?)
     }
 
     /// Returns the host events that have been emitted so far.
@@ -266,28 +601,94 @@ impl SimHost {
         self.restore_from_snapshot(&snapshot)
     }
 
-    #[instrument(level = "debug", fields(snapshot_len = snapshot.len()), skip(budget))]
-    fn storage_from_snapshot(
+    /// Loads every snapshot entry into the host's enforcing-mode storage.
+    ///
+    /// soroban-env-host 28+ made `Footprint`, `FootprintMap`, `StorageMap`
+    /// and `Storage::with_enforcing_footprint_and_map` crate-private, so the
+    /// footprint can no longer be assembled outside the host. The supported
+    /// entry point is `Host::setup_storage_entry` (testutils), which records
+    /// the key in the enforcing footprint with the given access type and puts
+    /// the entry (plus its live-until ledger) into the storage map. The result
+    /// is:
+    ///
+    /// - keys the transaction declared in its footprint get the declared
+    ///   access type, so a write to a read-only key fails with
+    ///   `Storage/ExceededLimit` exactly as it does on chain;
+    /// - declared keys the snapshot has no entry for are registered as absent,
+    ///   so the transaction can create them (nonces, new balances) instead of
+    ///   failing as "outside of the footprint";
+    /// - snapshot entries the transaction did not declare (mock overrides,
+    ///   hand-built requests without a Soroban footprint) stay read-write;
+    /// - keys in neither fail with `Storage/ExceededLimit`;
+    /// - TTL entries are folded into the live-until ledger of the contract
+    ///   entry they belong to, so archived (expired) persistent entries are
+    ///   still reported as archived by the host;
+    /// - a contract entry supplied without its TTL entry is taken to be live
+    ///   at the replay ledger (`replay_sequence`): it is in the replay's
+    ///   pre-state, so the transaction could access it, and without any TTL
+    ///   the host refuses to write it ("unexpected contract entry without
+    ///   TTL"). This happens when the entry's TTL was not in the metadata and
+    ///   the entry no longer exists on the network to fetch one for.
+    #[instrument(
+        level = "debug",
+        fields(snapshot_len = snapshot.len(), footprint_len = declared_footprint.len()),
+        skip(host, declared_footprint)
+    )]
+    fn load_snapshot_into_host(
+        host: &Host,
         snapshot: &LedgerSnapshot,
-        budget: &Budget,
-    ) -> Result<Storage, SimHostError> {
-        debug!("building storage from snapshot");
-        let mut footprint_map = FootprintMap::new();
-        let mut storage_map = StorageMap::new();
+        declared_footprint: &[(Rc<LedgerKey>, AccessType)],
+        replay_sequence: Option<u32>,
+    ) -> Result<(), SimHostError> {
+        debug!("loading snapshot into host storage");
+
+        let mut undeclared_or_absent: std::collections::BTreeMap<Rc<LedgerKey>, AccessType> =
+            declared_footprint.iter().cloned().collect();
+
+        let mut ttl_by_hash = std::collections::HashMap::new();
+        for (_, entry) in snapshot.iter() {
+            if let soroban_env_host::xdr::LedgerEntryData::Ttl(ref ttl) = entry.data {
+                ttl_by_hash.insert(ttl.key_hash.clone(), ttl.live_until_ledger_seq);
+            }
+        }
 
         for (key_bytes, entry) in snapshot.iter() {
             let key = Rc::new(crate::snapshot::decode_ledger_key(
                 &base64::engine::general_purpose::STANDARD.encode(key_bytes),
             )?);
-            footprint_map = footprint_map.insert(Rc::clone(&key), AccessType::ReadWrite, budget)?;
-            storage_map = storage_map.insert(key, Some((Rc::new(entry.clone()), None)), budget)?;
+            // LedgerKey::Ttl is metadata used for TTL tracking and is attached to contract entries,
+            // not stored directly in host storage map.
+            if matches!(entry.data, soroban_env_host::xdr::LedgerEntryData::Ttl(_))
+                || matches!(*key, soroban_env_host::xdr::LedgerKey::Ttl(_))
+            {
+                continue;
+            }
+            let live_until = match &entry.data {
+                soroban_env_host::xdr::LedgerEntryData::ContractData(_)
+                | soroban_env_host::xdr::LedgerEntryData::ContractCode(_) => {
+                    crate::state::compute_key_hash(&key)
+                        .ok()
+                        .and_then(|h| ttl_by_hash.get(&h).copied())
+                        .or(replay_sequence)
+                }
+                _ => None,
+            };
+            let access = undeclared_or_absent
+                .remove(&key)
+                .unwrap_or(AccessType::ReadWrite);
+            host.setup_storage_entry(key, Some((Rc::new(entry.clone()), live_until)), access)?;
         }
 
-        let storage =
-            Storage::with_enforcing_footprint_and_map(Footprint(footprint_map), storage_map);
+        // Declared keys with no entry: the transaction found them absent.
+        for (key, access) in undeclared_or_absent {
+            if matches!(*key, LedgerKey::Ttl(_)) {
+                continue;
+            }
+            host.setup_storage_entry(key, None, access)?;
+        }
 
-        debug!("storage built from snapshot");
-        Ok(storage)
+        debug!("snapshot loaded into host storage");
+        Ok(())
     }
 
     /// Set the contract ID for execution context.
@@ -337,6 +738,181 @@ impl SimHost {
         debug!(drained = drained.len(), "drained pending simulator events");
         drained
     }
+
+    // ========== Clock Drift API ==========
+
+    /// Advances the simulated ledger clock by the specified number of seconds.
+    ///
+    /// This is useful for testing time-bound contracts. The clock advancement
+    /// is preserved across snapshot capture/restore operations, allowing tests
+    /// to advance time during rollback-and-resume scenarios.
+    ///
+    /// # Arguments
+    /// * `seconds` - Number of seconds to advance (can be negative to go backwards)
+    ///
+    /// # Example
+    /// ```ignore
+    /// host.advance_clock(3600); // Advance by 1 hour
+    /// ```
+    #[allow(dead_code)]
+    pub fn advance_clock(&mut self, seconds: i64) {
+        self.clock.advance_clock(seconds);
+        debug!(seconds = seconds, "advanced simulator clock");
+    }
+
+    /// Sets the simulated ledger clock to an absolute timestamp.
+    ///
+    /// This overrides any previous base timestamp and accumulated drift,
+    /// useful for jump-to-time test scenarios.
+    ///
+    /// # Arguments
+    /// * `timestamp` - Absolute ledger timestamp in seconds since Unix epoch
+    ///
+    /// # Example
+    /// ```ignore
+    /// host.set_clock(1700000000); // Set to Nov 15, 2023
+    /// ```
+    #[allow(dead_code)]
+    pub fn set_clock(&mut self, timestamp: u64) {
+        self.clock.set_clock(timestamp);
+        debug!(
+            timestamp = timestamp,
+            "set simulator clock to absolute value"
+        );
+    }
+
+    /// Returns the current simulated ledger clock timestamp.
+    ///
+    /// Returns the ledger timestamp in seconds since Unix epoch.
+    /// If no base was set, returns system time plus any accumulated drift.
+    ///
+    /// # Returns
+    /// Ledger timestamp in seconds since Unix epoch
+    #[allow(dead_code)]
+    pub fn get_clock(&self) -> u64 {
+        self.clock.get_clock()
+    }
+
+    /// Initializes the clock to a specific base timestamp.
+    ///
+    /// This is typically called during simulator setup to establish a
+    /// consistent starting time for test scenarios.
+    ///
+    /// # Arguments
+    /// * `timestamp` - Base ledger timestamp in seconds since Unix epoch
+    #[allow(dead_code)]
+    pub fn init_clock(&mut self, timestamp: u64) {
+        self.clock = ClockDrift::with_timestamp(timestamp);
+        debug!(timestamp = timestamp, "initialized simulator clock");
+    }
+
+    /// Resets the clock to its initial state (no drift, no override).
+    #[allow(dead_code)]
+    pub fn reset_clock(&mut self) {
+        self.clock.reset();
+        debug!("reset simulator clock");
+    }
+
+    /// Sets the replay ledger sequence number on the host's ledger info.
+    #[allow(dead_code)]
+    pub fn set_ledger_sequence(&self, sequence: u32) -> Result<(), SimHostError> {
+        self.set_ledger_context(sequence, None, None)
+    }
+
+    /// Establishes the ledger a replay runs against.
+    ///
+    /// The host refuses to execute without ledger info at all ("missing ledger
+    /// info"), and refuses a protocol older than its own floor ("ledger
+    /// protocol version too old for host"). Defaulting to the protocol this
+    /// build of the host understands keeps the default working across host
+    /// upgrades, where a pinned number quietly ages out.
+    pub fn set_ledger_context(
+        &self,
+        sequence: u32,
+        timestamp: Option<u64>,
+        protocol_version: Option<u32>,
+    ) -> Result<(), SimHostError> {
+        let mut info = self
+            .inner
+            .with_ledger_info(|li| Ok(li.clone()))
+            .unwrap_or_else(|_| soroban_env_host::LedgerInfo {
+                protocol_version: host_protocol_version(),
+                sequence_number: sequence,
+                timestamp: timestamp.unwrap_or_else(|| self.clock.get_clock()),
+                network_id: [0u8; 32],
+                base_reserve: 10,
+                min_temp_entry_ttl: 16,
+                min_persistent_entry_ttl: 4096,
+                max_entry_ttl: 6_312_000,
+            });
+
+        info.sequence_number = sequence;
+        if let Some(ts) = timestamp {
+            info.timestamp = ts;
+        }
+        if let Some(version) = protocol_version {
+            info.protocol_version = version;
+        }
+
+        self.inner.set_ledger_info(info).map_err(SimHostError::Host)
+    }
+
+    /// Returns the current simulated ledger sequence, if configured.
+    #[allow(dead_code)]
+    pub fn get_ledger_sequence(&self) -> Option<u32> {
+        self.inner
+            .with_ledger_info(|li| Ok(li.sequence_number))
+            .ok()
+    }
+
+    /// Returns a clone of the host's configured `LedgerInfo`.
+    #[allow(dead_code)]
+    pub fn ledger_info(&self) -> Result<soroban_env_host::LedgerInfo, SimHostError> {
+        self.inner
+            .with_ledger_info(|li| Ok(li.clone()))
+            .map_err(SimHostError::Host)
+    }
+
+    /// Applies ledger sequence, clock initialization/drift, and protocol version
+    /// from a deserialized [`SimulationRequest`](crate::types::SimulationRequest).
+    pub fn apply_request_ledger_context(
+        &mut self,
+        request: &crate::types::SimulationRequest,
+    ) -> Result<(), SimHostError> {
+        if let Some(ts) = request.ledger_timestamp {
+            self.init_clock(ts);
+        }
+        if let Some(seconds) = request.clock_advance_seconds {
+            self.advance_clock(seconds);
+        }
+
+        if request.ledger_sequence.is_some()
+            || request.ledger_timestamp.is_some()
+            || request.clock_advance_seconds.is_some()
+            || request.protocol_version.is_some()
+            || request.network_passphrase.is_some()
+        {
+            let seq = request
+                .ledger_sequence
+                .or_else(|| self.get_ledger_sequence())
+                .unwrap_or(0);
+            let effective_timestamp =
+                if request.ledger_timestamp.is_some() || request.clock_advance_seconds.is_some() {
+                    Some(self.get_clock())
+                } else {
+                    None
+                };
+            if let Some(version) = request.protocol_version {
+                check_replay_protocol(version)?;
+            }
+            self.set_ledger_context(seq, effective_timestamp, request.protocol_version)?;
+            if let Some(passphrase) = &request.network_passphrase {
+                self.set_network_id(crate::replay::network_id(passphrase))?;
+            }
+        }
+
+        Ok(())
+    }
 }
 
 impl Drop for SimHost {
@@ -368,6 +944,47 @@ mod tests {
         LedgerEntryExt, LedgerKey, LedgerKeyContractData, ScAddress, ScVal,
     };
     use soroban_env_host::EnvBase;
+
+    const TIMEOUT_TEST_SLEEP_ENV: &str = "ERST_SIM_TIMEOUT_TEST_SLEEP";
+
+    #[test]
+    fn timeout_test_worker() {
+        if std::env::var_os(TIMEOUT_TEST_SLEEP_ENV).is_some() {
+            loop {
+                std::hint::spin_loop();
+            }
+        }
+    }
+
+    #[test]
+    fn test_runner_timeout_configuration() {
+        assert_eq!(RunnerConfig::default().timeout(), Duration::from_secs(30));
+        assert_eq!(
+            RunnerConfig::default()
+                .with_timeout(Duration::from_millis(250))
+                .timeout(),
+            Duration::from_millis(250)
+        );
+    }
+
+    #[test]
+    fn test_timed_out_worker_returns_timeout_error() {
+        let executable = std::env::current_exe().expect("test executable should be available");
+        let mut command = Command::new(executable);
+        command
+            .args([
+                "--exact",
+                "runner::tests::timeout_test_worker",
+                "--nocapture",
+            ])
+            .env(TIMEOUT_TEST_SLEEP_ENV, "1");
+
+        let result = run_command_with_timeout(command, b"", Duration::from_millis(100));
+        assert!(matches!(
+            result,
+            Err(SimHostError::Timeout { limit_ms: 100, .. })
+        ));
+    }
 
     #[test]
     fn test_host_initialization() {
@@ -476,5 +1093,66 @@ mod tests {
             host.events().expect("events should read").0.is_empty(),
             "fresh host should not retain post-rollback host events"
         );
+    }
+
+    #[test]
+    fn test_clock_advance() {
+        let mut host = SimHost::new(HostConfig::default());
+        host.init_clock(1700000000);
+        assert_eq!(host.get_clock(), 1700000000);
+
+        host.advance_clock(3600);
+        assert_eq!(host.get_clock(), 1700003600);
+
+        host.advance_clock(3600);
+        assert_eq!(host.get_clock(), 1700007200);
+    }
+
+    #[test]
+    fn test_clock_set_absolute() {
+        let mut host = SimHost::new(HostConfig::default());
+        host.init_clock(1700000000);
+        host.advance_clock(5000);
+        assert_eq!(host.get_clock(), 1700005000);
+
+        host.set_clock(1800000000);
+        assert_eq!(host.get_clock(), 1800000000);
+    }
+
+    #[test]
+    fn test_clock_preserved_across_snapshot_restore() {
+        let mut host = SimHost::new(HostConfig::default());
+        host.init_clock(1700000000);
+
+        let snapshot = host.capture_snapshot().expect("snapshot should capture");
+
+        // Advance clock after snapshot
+        host.advance_clock(3600);
+        assert_eq!(host.get_clock(), 1700003600);
+
+        // Restore from snapshot (ledger state resets but clock continues)
+        host.restore_from_snapshot(&snapshot)
+            .expect("restore should succeed");
+
+        // Clock should be preserved with the advancement
+        assert_eq!(host.get_clock(), 1700003600);
+    }
+
+    #[test]
+    fn test_clock_reset() {
+        let mut host = SimHost::new(HostConfig::default());
+        host.init_clock(1700000000);
+        host.advance_clock(5000);
+        assert_eq!(host.get_clock(), 1700005000);
+
+        host.reset_clock();
+        // After reset, should be system time (approximately now)
+        let current = host.get_clock();
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+        // Should be within 1 second
+        assert!((current as i64 - now as i64).abs() <= 1);
     }
 }

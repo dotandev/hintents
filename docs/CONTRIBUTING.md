@@ -1,6 +1,6 @@
-# Contributing to Erst
+# Contributing to Erstt
 
-Thank you for your interest in contributing to Erst! We welcome contributions from the community to help make Stellar debugging better for everyone.
+Thank you for your interest in contributing to Erstt! We welcome contributions from the community to help make Stellar debugging better for everyone.
 
 ## Getting Started
 
@@ -61,7 +61,7 @@ We believe the community should drive the project's priorities. Here's how you c
 
 ## Development Workflow
 
-Erst consists of two parts that talk to each other:
+Erstt consists of two parts that talk to each other:
 1.  **Go CLI (`cmd/erst`)**: The user-facing tool.
 2.  **Rust Simulator (`simulator/`)**: The core logic that replays transactions using `soroban-env-host`.
 

@@ -60,9 +60,7 @@ mod restore_preamble_tests {
             no_cache: false,
             enable_optimization_advisor: false,
             profile: None,
-            _timestamp: None,
             resource_calibration: None,
-            timestamp: "".to_string(),
             mock_base_fee: None,
             mock_gas_price: None,
             mock_signature_verification: None,
@@ -73,7 +71,11 @@ mod restore_preamble_tests {
             include_linear_memory: false,
             enable_asset_safety: false,
             pprof_output_path: None,
+            ledger_timestamp: None,
+            clock_advance_seconds: None,
             ledger_sequence: None,
+            protocol_version: None,
+            network_passphrase: None,
             resource_fee_config: None,
         };
         // Simulate main logic: inject restore_preamble into host storage

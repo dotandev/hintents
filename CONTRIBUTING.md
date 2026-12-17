@@ -1,4 +1,4 @@
-# Contributing to ERST
+# Contributing to Erst
 
 Thank you for your interest in contributing to the **Stellar ERST** (Execution Replay & Simulation Tool)! We welcome community contributions, from bug fixes and new features to documentation improvements.
 
@@ -6,7 +6,7 @@ Thank you for your interest in contributing to the **Stellar ERST** (Execution R
 
 To build and run ERST locally, you will need:
 - **Go** (1.25.0 or later)
-- **Rust** (1.87 or later, with Cargo)
+- **Rust** (1.88 or later, with Cargo)
 - **Node.js** (LTS version, required if working on the UI or WebAssembly plugins)
 
 ## 2. Setting Up Your Environment
@@ -41,6 +41,15 @@ To build and run ERST locally, you will need:
 ### Rust
 - Use `cargo fmt` to format Rust code.
 - Run `cargo clippy --all-targets --all-features -- -D warnings` to catch linting errors.
+
+### Strict linting
+CI fails on unused code and any lint warning. Run the same checks locally
+before pushing (details in [docs/STRICT_LINTING.md](docs/STRICT_LINTING.md)):
+
+```bash
+make lint-all-strict                          # Go + Rust
+pip install pre-commit && pre-commit install  # run checks on every commit
+```
 
 ## 4. Testing
 

@@ -1,0 +1,23 @@
+/* Copyright 2026 Erst Users */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+.page { display: grid; gap: 1.25rem; padding-top: 1.5rem; min-width: 0; max-width: 46rem; }
+.intro { display: grid; gap: 0.5rem; }
+.h1 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.3rem); letter-spacing: -0.03em; line-height: 1.1; }
+.lede { margin: 0; color: var(--text-2); font-size: 1.05rem; }
+.small { margin: 0; color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+.primary { justify-self: start; padding: 0.55rem 1rem; border: 0; border-radius: 9px; background: var(--accent); color: var(--accent-fg); font-weight: 650; cursor: pointer; white-space: nowrap; }
+.primary:disabled { opacity: 0.55; cursor: progress; }
+.scenarios { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.scenarios li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.9rem 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.label { margin: 0 0 0.15rem; font-weight: 600; }
+.signed { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.9rem 1rem; border: 1px solid var(--ok); border-radius: var(--radius); background: var(--ok-bg); }
+.signed p { margin: 0; }
+.log { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.4rem; font-size: 0.94rem; }
+.log li[data-kind='ok'] { color: var(--ok); }
+.log li[data-kind='bad'] { color: var(--bad); }
+.code h2 { font-size: 0.85rem; color: var(--muted); margin: 0 0 0.4rem; }
+.code pre { margin: 0; padding: 0.9rem 1rem; border-radius: var(--radius); background: var(--surface-2); font-family: var(--font-mono); font-size: 0.85rem; overflow-x: auto; }
+@media (max-width: 520px) {
+  .scenarios li { flex-direction: column; align-items: stretch; }
+}

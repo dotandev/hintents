@@ -1,0 +1,47 @@
+/* Copyright 2026 Erst Users */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+.page { display: grid; gap: 1.25rem; padding-top: 1.5rem; min-width: 0; }
+.crumbs { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline; color: var(--muted); font-size: 0.88rem; }
+.crumbs a { color: var(--text-2); }
+.hash { font-family: var(--font-mono); overflow-wrap: anywhere; color: var(--text); }
+.panel { border: 1px solid var(--border); border-radius: var(--radius); padding: 1.4rem 1.5rem; background: var(--surface); }
+.panel h2 { margin: 0 0 0.4rem; font-size: 1.3rem; letter-spacing: -0.01em; }
+.panel p { margin: 0.3rem 0; color: var(--text-2); }
+.skeleton { display: grid; gap: 1rem; }
+.bar {
+  position: relative;
+  height: 5.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+.bar:nth-child(2) { height: 8rem; }
+.bar:nth-child(3) { height: 4rem; }
+/* Waiting looks like reading: the guard beam passes over each panel in turn. */
+.bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent calc(100% - 140px), color-mix(in srgb, var(--signal) 14%, transparent) calc(100% - 2px), color-mix(in srgb, var(--signal) 70%, transparent) calc(100% - 1px), transparent);
+  animation: read 1.6s linear infinite;
+}
+.bar:nth-child(2)::after { animation-delay: 180ms; }
+.bar:nth-child(3)::after { animation-delay: 360ms; }
+@keyframes read {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+.status { margin: 0; color: var(--muted); font-size: 0.88rem; }
+.again { margin-top: 1rem; }
+.link {
+  display: inline-block;
+  margin-top: 0.6rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  text-decoration: none;
+  font-weight: 600;
+}

@@ -68,8 +68,13 @@ func (v *Validator) ValidateRequest(req *SimulationRequest) error {
 		return err
 	}
 
-	if err := v.validateResultMetaXdr(req.ResultMetaXdr); err != nil {
-		return err
+	// A local call (erst debug --wasm, erst run) never ran on a network, so
+	// it has no result metadata to carry.
+	localCall := req.WasmPath != nil && *req.WasmPath != ""
+	if !localCall || req.ResultMetaXdr != "" {
+		if err := v.validateResultMetaXdr(req.ResultMetaXdr); err != nil {
+			return err
+		}
 	}
 
 	// Validate optional fields

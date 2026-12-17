@@ -1,6 +1,6 @@
 # Color-Blind Accessible Themes
 
-Erst supports multiple color themes to ensure accessibility for users with color vision deficiencies.
+Erstt supports multiple color themes to ensure accessibility for users with color vision deficiencies.
 
 ## Available Themes
 
@@ -47,7 +47,7 @@ erst debug <tx-hash>
 
 ### Auto-Detection
 
-If no theme is specified, Erst will auto-detect an appropriate theme:
+If no theme is specified, Erstt will auto-detect an appropriate theme:
 - If `ERST_THEME` is set, use that theme
 - If `COLORTERM=truecolor`, use default theme
 - Otherwise, use high-contrast theme for maximum compatibility
@@ -105,7 +105,7 @@ erst debug <tx-hash> | tee output.log
 
 ## Accessibility Best Practices
 
-1. **Use semantic indicators**: Erst uses text indicators like `[OK]`, `[!]`, and `[X]` in addition to colors
+1. **Use semantic indicators**: Erstt uses text indicators like `[OK]`, `[!]`, and `[X]` in addition to colors
 2. **Test with different themes**: Verify your terminal output is readable with all themes
 3. **Respect NO_COLOR**: Always honor the NO_COLOR environment variable
 4. **Provide context**: Don't rely solely on color to convey information

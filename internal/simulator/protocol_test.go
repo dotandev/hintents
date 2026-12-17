@@ -9,8 +9,8 @@ import (
 
 func TestLatestVersion(t *testing.T) {
 	v := LatestVersion()
-	if v != 22 {
-		t.Errorf("expected latest version 22, got %d", v)
+	if v != 30 {
+		t.Errorf("expected latest version 30, got %d", v)
 	}
 }
 

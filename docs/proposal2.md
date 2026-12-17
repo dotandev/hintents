@@ -1,4 +1,4 @@
-# Proposal 2: Erst - RWA Issuance Kit
+# Proposal 2: Erstt - RWA Issuance Kit
 
 **Targeting**: Financial Products / RWA Growth
 **Problem**: Issuing compliant assets (SEP-8) is complex and error-prone.

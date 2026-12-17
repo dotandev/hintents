@@ -1,6 +1,6 @@
 # Verification Checklist
 
-Quick reference checklist for verifying the Erst project components.
+Quick reference checklist for verifying the Erstt project components.
 
 ## Issue Verification
 

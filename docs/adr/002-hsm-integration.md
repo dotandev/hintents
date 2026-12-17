@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-The Erst simulator currently performs cryptographic operations using in-memory software keys. This approach has several limitations:
+The Erstt simulator currently performs cryptographic operations using in-memory software keys. This approach has several limitations:
 
 1. **Security Risk**: Private keys are stored in memory and potentially on disk
 2. **Key Management**: No standardized way to manage cryptographic keys
@@ -317,7 +317,7 @@ let signature = sign_data(&functions, session, key_handle, data)?;
 
 ## Conclusion
 
-The HSM integration provides a robust, secure, and flexible foundation for cryptographic operations in the Erst simulator. By implementing a generic Signer interface with PKCS#11 support, we enable:
+The HSM integration provides a robust, secure, and flexible foundation for cryptographic operations in the Erstt simulator. By implementing a generic Signer interface with PKCS#11 support, we enable:
 
 - **Security**: Hardware-backed key protection
 - **Compliance**: Enterprise-grade security controls

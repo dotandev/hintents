@@ -28,13 +28,14 @@ use soroban_env_host::fees::{
     compute_rent_fee, compute_transaction_resource_fee, FeeConfiguration, LedgerEntryRentChange,
     RentFeeConfiguration, TransactionResources,
 };
-use soroban_env_host::storage::StorageMap;
+use soroban_env_host::storage::EntryWithLiveUntil;
 use soroban_env_host::xdr::{
     ContractDataDurability, ContractEventType, FeeBumpTransactionInnerTx, LedgerEntry,
     LedgerEntryData, LedgerEntryType, LedgerKey, LedgerKeyTtl, Limits, SorobanTransactionData,
     SorobanTransactionDataExt, TransactionEnvelope, TransactionExt, WriteXdr,
 };
 use std::collections::{BTreeMap, HashMap};
+use std::rc::Rc;
 
 /// Error code reported when the declared resource fee is too small, matching
 /// the network's `INVOKE_HOST_FUNCTION_INSUFFICIENT_REFUNDABLE_FEE`.
@@ -279,29 +280,27 @@ pub enum FinalEntry {
     Removed,
 }
 
-/// Collects the final state of the Soroban entries from host storage.
+/// Collects the final state of the Soroban entries from host storage
+/// (as returned by `Host::get_stored_entries`).
 pub fn final_entries_from_storage(
-    map: &StorageMap,
-    budget: &Budget,
+    entries: &[(Rc<LedgerKey>, Option<EntryWithLiveUntil>)],
 ) -> BTreeMap<LedgerKey, FinalEntry> {
     let mut out = BTreeMap::new();
-    if let Ok(iter) = map.iter(budget) {
-        for (key, value) in iter {
-            if !matches!(
-                key.as_ref(),
-                LedgerKey::ContractData(_) | LedgerKey::ContractCode(_)
-            ) {
-                continue;
-            }
-            let state = match value {
-                Some((entry, live_until)) => FinalEntry::Live {
-                    entry: Box::new(entry.as_ref().clone()),
-                    live_until: *live_until,
-                },
-                None => FinalEntry::Removed,
-            };
-            out.insert(key.as_ref().clone(), state);
+    for (key, value) in entries {
+        if !matches!(
+            key.as_ref(),
+            LedgerKey::ContractData(_) | LedgerKey::ContractCode(_)
+        ) {
+            continue;
         }
+        let state = match value {
+            Some((entry, live_until)) => FinalEntry::Live {
+                entry: Box::new(entry.as_ref().clone()),
+                live_until: *live_until,
+            },
+            None => FinalEntry::Removed,
+        };
+        out.insert(key.as_ref().clone(), state);
     }
     out
 }

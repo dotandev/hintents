@@ -1,6 +1,6 @@
 # Unused Code Detection Setup
 
-This document describes the unused code detection setup for the Erst project.
+This document describes the unused code detection setup for the Erstt project.
 
 ## Configuration
 

@@ -17,27 +17,32 @@ nursery = "warn"
 
 [dependencies]
 # soroban-env-host major version == Soroban protocol version.
-# Protocol 21 (v21.x) introduced DiagnosticLevel, get_events(), and the
-# HostedContractEvent.failed_call field that this simulator relies on.
-# We accept any release in the 21-25 range so the binary stays compatible
-# with both mainnet protocol 21 and subsequent minor protocol bumps.
-soroban-env-host = { version = ">=21.0, <26", features = ["testutils"] } # Updated to latest version
+# Pinned to the 30.x line (protocol 30, what mainnet and testnet run). A host
+# runs exactly one ledger protocol (its own) but executes contracts built for
+# that protocol or any older one, so protocol 27-29 transactions still replay;
+# a contract built for a newer protocol is rejected with "contract protocol
+# number is newer than host" and needs this pin moved forward.
+# Since 28.0.0 the host's Storage/Footprint internals are crate-private, so
+# replay state is loaded through Host::setup_storage_entry (testutils) rather
+# than a hand-built footprint; see SimHost::load_snapshot_into_host.
+soroban-env-host = { version = ">=30.0.1, <31", features = ["testutils"] }
 base64 = "0.21"
 clap = { version = "4.4", features = ["derive"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["fmt", "json", "env-filter"] }
-inferno = "0.11"
+inferno = "0.12.8"
 jsonschema = "0.40.2"
-object = { version = "0.38.1", features = ["wasm"] }
+object = { version = "0.40.0", features = ["wasm"] }
 gimli = "0.31"
 wasmparser = "0.245.1"
-sha2 = "0.10.9"
+blake3 = "1"
 dirs = "6.0.0"
 hex = "0.4.3"
 bincode = "1.3.3"
 async-trait = "0.1.89"
+dashmap = "6"
 thiserror = "2.0.18"
 libloading = "0.8"
 colored = "2.1"
@@ -52,6 +57,7 @@ regex = "1.12.3"
 once_cell = "1.21.4"
 prost = "0.12"
 memmap2 = "0.9"
+sha2 = "0.10"
 
 [target.'cfg(unix)'.dependencies]
 pprof = { version = "0.15", features = ["prost-codec"], default-features = false }

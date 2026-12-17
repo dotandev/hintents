@@ -66,6 +66,7 @@ var (
 	hotReloadFlag        bool
 	hotReloadInterval    time.Duration
 	snapshotsFlag        bool
+	keepArtifactsFlag    bool
 	protocolVersionFlag  uint32
 	auditKeyFlag         string
 	publishIPFSFlag      bool
@@ -80,6 +81,7 @@ var (
 	loadSnapshotsFlag    string
 	saveSnapshotsFlag    string
 	wasmBase64           string
+	wasmFunctionFlag     string
 	assetSafetyFlag      bool
 	stepBackFlag         int
 )
@@ -128,6 +130,11 @@ Example:
 
 func (d *DebugCommand) runDebug(cmd *cobra.Command, cmdArgs []string) error {
 	txHash := cmdArgs[0]
+
+	snapshotPath := filepath.Join(".erst", "snapshots", fmt.Sprintf("debug-%s.json", txHash))
+	if !keepArtifactsFlag {
+		defer os.Remove(snapshotPath)
+	}
 
 	token := rpcTokenFlag
 	if token == "" {
@@ -211,7 +218,7 @@ Local WASM Replay Mode:
   erst debug --network testnet --compare-network mainnet <tx-hash>
 
   # Local WASM replay (no network required)
-  erst debug --wasm ./contract.wasm --args "arg1" --args "arg2"
+  erst debug --wasm ./contract.wasm --function transfer --args GABC... --args GXYZ... --args 100
 
   # Demo mode (test color output, no network required)
   erst debug --demo`,
@@ -296,6 +303,12 @@ Local WASM Replay Mode:
 			return runLocalWasmReplay()
 		}
 
+		if ProfileFlag {
+			if err := validProfileFormat(ProfileFormatFlag); err != nil {
+				return errors.WrapValidationError(err.Error())
+			}
+		}
+
 		// Network transaction replay mode
 		ctx := cmd.Context()
 		txHash := cmdArgs[0]
@@ -362,8 +375,14 @@ Local WASM Replay Mode:
 					opts = append(opts, rpc.WithAltURLs(cfg.RpcUrls))
 					horizonURL = cfg.RpcUrls[0]
 				} else if cfg.RpcUrl != "" {
-					opts = append(opts, rpc.WithHorizonURL(cfg.RpcUrl))
-					horizonURL = cfg.RpcUrl
+					// cfg.RpcUrl is the Soroban RPC endpoint (its default is
+					// endpoints.SorobanTestnet, etc.) — NOT a Horizon URL.
+					// Feeding it to WithHorizonURL sends Horizon REST calls
+					// (e.g. GetTransaction) to the Soroban JSON-RPC endpoint
+					// instead, which breaks every default `erst debug <tx>`
+					// invocation. Leave horizonURL unset so it falls back to
+					// the client's real per-network default below.
+					opts = append(opts, rpc.WithSorobanURL(cfg.RpcUrl))
 				}
 				if cfg.FailureThreshold > 0 {
 					opts = append(opts, rpc.WithCircuitBreakerThreshold(cfg.FailureThreshold))
@@ -440,12 +459,6 @@ Local WASM Replay Mode:
 
 		fmt.Printf("Transaction fetched successfully. Envelope size: %d bytes\n", len(resp.EnvelopeXdr))
 
-		// Extract ledger keys for replay
-		keys, err := extractLedgerKeys(resp.ResultMetaXdr)
-		if err != nil {
-			return errors.WrapUnmarshalFailed(err, "result meta")
-		}
-
 		// Load config to get MaxTraceDepth for decoder calls
 		cfg, _ := config.Load()
 		maxDepth := 50
@@ -459,8 +472,13 @@ Local WASM Replay Mode:
 			return errors.WrapSimulatorNotFound(err.Error())
 		}
 
-		// Determine timestamps to simulate
-		timestamps := []int64{TimestampFlag}
+		// Determine timestamps to simulate. Without an explicit --timestamp the
+		// replay runs at the ledger close time the transaction actually saw.
+		simulationTime := TimestampFlag
+		if simulationTime == 0 {
+			simulationTime = resp.LedgerCloseTime
+		}
+		timestamps := []int64{simulationTime}
 		if WindowFlag > 0 && TimestampFlag > 0 {
 			// Simulate 5 steps across the window
 			step := WindowFlag / 4
@@ -501,16 +519,9 @@ Local WASM Replay Mode:
 					ledgerEntries = snap.ToMap()
 					fmt.Printf("Loaded %d ledger entries from snapshot\n", len(ledgerEntries))
 				} else {
-					// Try to extract from metadata first, fall back to fetching
-					ledgerEntries, err = rpc.ExtractLedgerEntriesFromMeta(resp.ResultMetaXdr)
+					ledgerEntries, err = client.ResolveReplayState(ctx, resp.EnvelopeXdr, resp.ResultMetaXdr)
 					if err != nil {
-						logger.Logger.Warn("Failed to extract ledger entries from metadata, fetching from network", "error", err)
-						ledgerEntries, err = client.GetLedgerEntries(ctx, keys)
-						if err != nil {
-							return errors.WrapRPCConnectionFailed(err)
-						}
-					} else {
-						logger.Logger.Info("Extracted ledger entries for simulation", "count", len(ledgerEntries))
+						return err
 					}
 				}
 
@@ -529,9 +540,12 @@ Local WASM Replay Mode:
 					ResultMetaXdr:     resp.ResultMetaXdr,
 					LedgerEntries:     ledgerEntries,
 					Timestamp:         ts,
+					LedgerSequence:    resp.LedgerSequence,
+					NetworkPassphrase: client.Config.NetworkPassphrase,
 					ProtocolVersion:   nil,
 					EnableSnapshots:   snapshotsFlag,
 					EnableAssetSafety: assetSafetyFlag,
+					Profile:           ProfileFlag,
 				}
 
 				// Apply protocol version override if specified
@@ -549,6 +563,7 @@ Local WASM Replay Mode:
 					return errors.WrapSimulationFailed(err, "")
 				}
 				printSimulationResult(networkFlag, simResp)
+				reportFlamegraph(txHash, simResp)
 				if assetSafetyFlag {
 					analyzer.PrintAssetAnomalies(simResp.AssetAnomalies)
 				}
@@ -577,24 +592,23 @@ Local WASM Replay Mode:
 					defer wg.Done()
 					var entries map[string]string
 					var extractErr error
-					entries, extractErr = rpc.ExtractLedgerEntriesFromMeta(resp.ResultMetaXdr)
+					entries, extractErr = client.ResolveReplayState(ctx, resp.EnvelopeXdr, resp.ResultMetaXdr)
 					if extractErr != nil {
-						entries, extractErr = client.GetLedgerEntries(ctx, keys)
-						if extractErr != nil {
-							primaryErr = extractErr
-							return
-						}
+						primaryErr = extractErr
+						return
 					}
 					if len(overrideEntries) > 0 {
 						entries = simulator.MergeLedgerOverrides(entries, overrideEntries)
 						fmt.Printf("Applied %d mock ledger override entries to primary comparison\n", len(overrideEntries))
 					}
 					primaryReq := &simulator.SimulationRequest{
-						EnvelopeXdr:     resp.EnvelopeXdr,
-						ResultMetaXdr:   resp.ResultMetaXdr,
-						LedgerEntries:   entries,
-						Timestamp:       ts,
-						EnableSnapshots: snapshotsFlag,
+						EnvelopeXdr:       resp.EnvelopeXdr,
+						ResultMetaXdr:     resp.ResultMetaXdr,
+						LedgerEntries:     entries,
+						Timestamp:         ts,
+						LedgerSequence:    resp.LedgerSequence,
+						EnableSnapshots:   snapshotsFlag,
+						NetworkPassphrase: client.Config.NetworkPassphrase,
 					}
 					applySimulationFeeMocks(primaryReq)
 					primaryResult, primaryErr = runner.Run(ctx, primaryReq)
@@ -621,13 +635,10 @@ Local WASM Replay Mode:
 						return
 					}
 
-					entries, extractErr := rpc.ExtractLedgerEntriesFromMeta(compareResp.ResultMetaXdr)
+					entries, extractErr := compareClient.ResolveReplayState(ctx, compareResp.EnvelopeXdr, compareResp.ResultMetaXdr)
 					if extractErr != nil {
-						entries, extractErr = compareClient.GetLedgerEntries(ctx, keys)
-						if extractErr != nil {
-							compareErr = extractErr
-							return
-						}
+						compareErr = extractErr
+						return
 					}
 
 					if len(overrideEntries) > 0 {
@@ -636,11 +647,13 @@ Local WASM Replay Mode:
 					}
 
 					compareReq := &simulator.SimulationRequest{
-						EnvelopeXdr:     compareResp.EnvelopeXdr,
-						ResultMetaXdr:   compareResp.ResultMetaXdr,
-						LedgerEntries:   entries,
-						Timestamp:       ts,
-						EnableSnapshots: snapshotsFlag,
+						EnvelopeXdr:       compareResp.EnvelopeXdr,
+						ResultMetaXdr:     compareResp.ResultMetaXdr,
+						LedgerEntries:     entries,
+						Timestamp:         ts,
+						LedgerSequence:    compareResp.LedgerSequence,
+						EnableSnapshots:   snapshotsFlag,
+						NetworkPassphrase: compareClient.Config.NetworkPassphrase,
 					}
 					applySimulationFeeMocks(compareReq)
 					compareResult, compareErr = runner.Run(ctx, compareReq)
@@ -928,6 +941,9 @@ func runLocalWasmReplay() error {
 
 	fmt.Printf("%s Local WASM Replay Mode\n", visualizer.Symbol("wrench"))
 	fmt.Printf("WASM File: %s\n", wasmPath)
+	if wasmFunctionFlag != "" {
+		fmt.Printf("Function: %s\n", wasmFunctionFlag)
+	}
 	fmt.Printf("Arguments: %v\n", args)
 	fmt.Println()
 
@@ -948,19 +964,31 @@ func runLocalWasmReplay() error {
 	return runLocalWasmReplayOnce(ctx, runner, false)
 }
 
-func newLocalWasmSimulationRequest(forceNoCache bool) *simulator.SimulationRequest {
+// newLocalWasmSimulationRequest reads the WASM (again, so hot reload picks up
+// a rebuilt contract) and builds a transaction that installs it and calls the
+// chosen function.
+func newLocalWasmSimulationRequest(forceNoCache bool) (*simulator.SimulationRequest, *localInvocation, error) {
+	wasmBytes, err := os.ReadFile(wasmPath)
+	if err != nil {
+		return nil, nil, errors.WrapValidationError(fmt.Sprintf("WASM file not found or unreadable: %s", wasmPath))
+	}
+	inv, err := buildLocalInvocation(wasmBytes, wasmFunctionFlag, args)
+	if err != nil {
+		return nil, nil, errors.WrapValidationError(err.Error())
+	}
+	wasmBase64 = base64.StdEncoding.EncodeToString(wasmBytes)
 	req := &simulator.SimulationRequest{
-		EnvelopeXdr:     "",  // Empty for local replay
-		ResultMetaXdr:   "",  // Empty for local replay
-		LedgerEntries:   nil, // Mock state will be generated
+		Profile:         ProfileFlag,
+		EnvelopeXdr:     inv.EnvelopeXdr,
+		LedgerEntries:   inv.LedgerEntries,
+		LedgerSequence:  inv.LedgerSequence,
 		WasmPath:        &wasmPath,
 		NoCache:         noCacheFlag || forceNoCache,
-		MockArgs:        &args,
 		ContractWasm:    &wasmBase64, // Pass the WASM binary for source mapping
 		EnableSnapshots: snapshotsFlag,
 	}
 	applySimulationFeeMocks(req)
-	return req
+	return req, inv, nil
 }
 
 func loadMockLedgerOverrides() (map[string]string, error) {
@@ -985,7 +1013,10 @@ func loadMockLedgerOverrides() (map[string]string, error) {
 }
 
 func runLocalWasmReplayOnce(ctx context.Context, runner simulator.RunnerInterface, forceNoCache bool) error {
-	req := newLocalWasmSimulationRequest(forceNoCache)
+	req, inv, err := newLocalWasmSimulationRequest(forceNoCache)
+	if err != nil {
+		return err
+	}
 
 	overrideEntries, err := loadMockLedgerOverrides()
 	if err != nil {
@@ -997,9 +1028,16 @@ func runLocalWasmReplayOnce(ctx context.Context, runner simulator.RunnerInterfac
 	}
 
 	// Run simulation
-	fmt.Printf("%s Executing contract locally...\n", visualizer.Symbol("play"))
+	fmt.Printf("%s Calling %s locally...\n", visualizer.Symbol("play"), inv.summary())
 	resp, err := runner.Run(ctx, req)
+	if err == nil {
+		reportFlamegraph(filepath.Base(strings.TrimSuffix(wasmPath, filepath.Ext(wasmPath))), resp)
+	}
 	if err != nil {
+		if msg := localFailureMessage(err); msg != "" {
+			fmt.Printf("\n%s Execution failed\n%s\n", visualizer.Error(), msg)
+			return fmt.Errorf("contract call failed")
+		}
 		fmt.Printf("%s Technical failure: %v\n", visualizer.Error(), err)
 		return err
 	}
@@ -1181,7 +1219,12 @@ func extractLedgerKeys(metaXdr string) ([]string, error) {
 		return nil, err
 	}
 
-	var meta xdr.TransactionResultMeta
+	// Horizon's result_meta_xdr is a TransactionMeta value directly — NOT
+	// wrapped in a TransactionResultMeta (that type belongs to stellar-core's
+	// ledger-close-meta stream and starts with an unrelated TransactionResultPair,
+	// i.e. a 32-byte hash). Decoding as the wrapper type fails immediately on
+	// every real transaction.
+	var meta xdr.TransactionMeta
 	if err := xdr.SafeUnmarshal(data, &meta); err != nil {
 		return nil, err
 	}
@@ -1218,26 +1261,25 @@ func extractLedgerKeys(metaXdr string) ([]string, error) {
 		}
 	}
 
-	// 1. Fee processing changes
-	collectChanges(meta.FeeProcessing)
-
-	// 2. Transaction apply processing changes
-	switch meta.TxApplyProcessing.V {
+	// Transaction apply processing changes. (Fee-processing changes come from
+	// Horizon's separate fee_meta_xdr field, which this function doesn't
+	// receive, so there's nothing to collect for fees here.)
+	switch meta.V {
 	case 0:
-		if meta.TxApplyProcessing.Operations != nil {
-			for _, op := range *meta.TxApplyProcessing.Operations {
+		if meta.Operations != nil {
+			for _, op := range *meta.Operations {
 				collectChanges(op.Changes)
 			}
 		}
 	case 1:
-		if v1 := meta.TxApplyProcessing.V1; v1 != nil {
+		if v1 := meta.V1; v1 != nil {
 			collectChanges(v1.TxChanges)
 			for _, op := range v1.Operations {
 				collectChanges(op.Changes)
 			}
 		}
 	case 2:
-		if v2 := meta.TxApplyProcessing.V2; v2 != nil {
+		if v2 := meta.V2; v2 != nil {
 			collectChanges(v2.TxChangesBefore)
 			collectChanges(v2.TxChangesAfter)
 			for _, op := range v2.Operations {
@@ -1245,10 +1287,18 @@ func extractLedgerKeys(metaXdr string) ([]string, error) {
 			}
 		}
 	case 3:
-		if v3 := meta.TxApplyProcessing.V3; v3 != nil {
+		if v3 := meta.V3; v3 != nil {
 			collectChanges(v3.TxChangesBefore)
 			collectChanges(v3.TxChangesAfter)
 			for _, op := range v3.Operations {
+				collectChanges(op.Changes)
+			}
+		}
+	case 4:
+		if v4 := meta.V4; v4 != nil {
+			collectChanges(v4.TxChangesBefore)
+			collectChanges(v4.TxChangesAfter)
+			for _, op := range v4.Operations {
 				collectChanges(op.Changes)
 			}
 		}
@@ -1720,7 +1770,8 @@ func init() {
 	debugCmd.Flags().StringVar(&compareNetworkFlag, "compare-network", "", "Network to compare against (testnet, mainnet, futurenet)")
 	debugCmd.Flags().BoolVarP(&verbose, "verbose", "v", false, "Enable verbose output")
 	debugCmd.Flags().StringVar(&wasmPath, "wasm", "", "Path to local WASM file for local replay (no network required)")
-	debugCmd.Flags().StringSliceVar(&args, "args", []string{}, "Mock arguments for local replay (JSON array of strings)")
+	debugCmd.Flags().StringVar(&wasmFunctionFlag, "function", "", "Contract function to call with --wasm (optional when the contract has one function)")
+	debugCmd.Flags().StringArrayVar(&args, "args", []string{}, "Argument for the --wasm call, typed from the contract spec; repeat for each argument (vectors as JSON arrays)")
 	debugCmd.Flags().StringSliceVar(&mockLedgerEntryFlags, "mock-ledger-entry", []string{}, "Override ledger entries before simulation using key:value; repeatable")
 	debugCmd.Flags().StringVar(&mockLedgerManifest, "mock-ledger-manifest", "", "Path to a JSON manifest containing ledger_entries for override state")
 	debugCmd.Flags().BoolVar(&noCacheFlag, "no-cache", false, "Disable local ledger state caching")
@@ -1730,6 +1781,7 @@ func init() {
 	debugCmd.Flags().BoolVar(&hotReloadFlag, "hot-reload", false, "Hot reload local WASM changes during debug session (requires --wasm)")
 	debugCmd.Flags().DurationVar(&hotReloadInterval, "hot-reload-interval", 500*time.Millisecond, "Polling interval fallback for hot reload (e.g. 500ms)")
 	debugCmd.Flags().BoolVar(&snapshotsFlag, "snapshots", false, "Enable simulator snapshot capture (default: disabled)")
+	debugCmd.Flags().BoolVar(&keepArtifactsFlag, "keep-artifacts", false, "Keep temporary snapshot artifacts")
 	debugCmd.Flags().Uint32Var(&mockBaseFeeFlag, "mock-base-fee", 0, "Override base fee (stroops) for local fee sufficiency checks")
 	debugCmd.Flags().Uint64Var(&mockGasPriceFlag, "mock-gas-price", 0, "Override gas price multiplier for local fee sufficiency checks")
 	debugCmd.Flags().StringVar(&themeFlag, "theme", "", "Color theme override (dark, light, none)")

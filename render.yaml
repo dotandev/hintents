@@ -1,0 +1,51 @@
+# Render Blueprint (Render > New > Blueprint): the playground API and the
+# Erst engine API.
+#
+# Render runs a pre-built image. GitHub Actions builds it
+# (.github/workflows/playground-api-image.yml) because compiling soroban-sdk
+# while the image builds needs about 1 GB per compiler process, more than
+# Render's free builder has. The running service only compiles the user's
+# crate, about 120 MB and a few seconds, so the free plan's 512 MB is enough.
+# The free instance sleeps after 15 idle minutes; the next request waits for
+# it to start.
+services:
+  - type: web
+    name: erst-playground-api
+    runtime: image
+    image:
+      url: ghcr.io/dotandev/erst-playground-api:latest
+    region: ohio
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: ALLOWED_ORIGINS
+        value: https://playground.erstt.xyz
+      # Render's proxy sits in front, so rate limits must read the client
+      # IP from X-Forwarded-For.
+      - key: TRUST_PROXY
+        value: "1"
+      - key: BUILD_SLOTS
+        value: "1"
+      - key: COMPILE_TIMEOUT_MS
+        value: "180000"
+      - key: MAX_QUEUE
+        value: "3"
+      - key: QUEUE_WAIT_MS
+        value: "60000"
+
+  # The Erst engine API (`erst serve`): full replays of confirmed transactions
+  # for the SDK's deep path and Erst Guard's developer view. deploy/engine
+  # only sets the released CLI image's command, so nothing compiles here.
+  - type: web
+    name: erst-engine
+    runtime: docker
+    region: ohio
+    plan: free
+    rootDir: deploy/engine
+    dockerfilePath: ./Dockerfile
+    branch: main
+    healthCheckPath: /v1/health
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - deploy/engine/**

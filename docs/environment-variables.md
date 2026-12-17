@@ -1,6 +1,6 @@
 # Environment Variables Reference
 
-This document provides a comprehensive reference for all environment variables used by Erst.
+This document provides a comprehensive reference for all environment variables used by Erstt.
 
 ## Configuration Variables
 
@@ -78,4 +78,4 @@ Any simulation whose envelope contains native payments totalling more than the c
 
 - All environment variables are optional and have sensible defaults
 - The simulator binary path detection is designed to work out-of-the-box for development and production environments
-- If the simulator binary cannot be found in any location, Erst will display a helpful error message with setup instructions
+- If the simulator binary cannot be found in any location, Erstt will display a helpful error message with setup instructions

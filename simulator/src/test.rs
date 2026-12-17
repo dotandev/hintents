@@ -510,8 +510,6 @@ mod contract_execution_tests {
             no_cache: false,
             enable_optimization_advisor: false,
             profile: None,
-            _timestamp: None,
-            timestamp: String::new(),
             mock_base_fee: None,
             mock_gas_price: None,
             mock_signature_verification: None,
@@ -523,13 +521,23 @@ mod contract_execution_tests {
             include_linear_memory: false,
             enable_asset_safety: false,
             pprof_output_path: None,
+            ledger_timestamp: None,
+            clock_advance_seconds: None,
             ledger_sequence: None,
+            protocol_version: None,
+            network_passphrase: None,
             resource_fee_config: None,
         };
+        let source = soroban_env_host::xdr::AccountId(
+            soroban_env_host::xdr::PublicKey::PublicKeyTypeEd25519(soroban_env_host::xdr::Uint256(
+                [0u8; 32],
+            )),
+        );
         let mut return_values_size = 0u32;
         let result = execute_operations(
             &sim_host,
             &operations,
+            &source,
             &request,
             &mut coverage,
             &mut return_values_size,
@@ -605,17 +613,14 @@ mod contract_execution_tests {
             panic!("Contract execution failed: invalid state");
         });
 
-        assert!(result.is_err());
+        let panic_info = result.expect_err("Expected panic");
+        let message = if let Some(s) = panic_info.downcast_ref::<&str>() {
+            s.to_string()
+        } else {
+            "Unknown".to_string()
+        };
 
-        if let Err(panic_info) = result {
-            let message = if let Some(s) = panic_info.downcast_ref::<&str>() {
-                s.to_string()
-            } else {
-                "Unknown".to_string()
-            };
-
-            assert_eq!(message, "Contract execution failed: invalid state");
-        }
+        assert_eq!(message, "Contract execution failed: invalid state");
     }
 
     // ============================================================================
@@ -727,20 +732,19 @@ mod contract_execution_tests {
             panic!("Transfer failed: insufficient balance (have: 100, need: 150)");
         });
 
-        if let Err(panic_info) = result {
-            let message = if let Some(s) = panic_info.downcast_ref::<&str>() {
-                s.to_string()
-            } else if let Some(s) = panic_info.downcast_ref::<String>() {
-                s.clone()
-            } else {
-                "Unknown".to_string()
-            };
+        let panic_info = result.expect_err("Expected panic");
+        let message = if let Some(s) = panic_info.downcast_ref::<&str>() {
+            s.to_string()
+        } else if let Some(s) = panic_info.downcast_ref::<String>() {
+            s.clone()
+        } else {
+            "Unknown".to_string()
+        };
 
-            // Error message should contain actionable information
-            assert!(message.contains("insufficient balance"));
-            assert!(message.contains("100"));
-            assert!(message.contains("150"));
-        }
+        // Error message should contain actionable information
+        assert!(message.contains("insufficient balance"));
+        assert!(message.contains("100"));
+        assert!(message.contains("150"));
     }
 
     #[test]

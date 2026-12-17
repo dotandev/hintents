@@ -6,7 +6,7 @@ package rpc
 import (
 	"context"
 	"fmt"
-	"math/rand"
+	"math/rand/v2"
 
 	"net/http"
 	"strconv"
@@ -33,6 +33,18 @@ func DefaultRetryConfig() RetryConfig {
 		MaxBackoff:         10 * time.Second,
 		JitterFraction:     0.1, // 10% jitter to prevent thundering herd
 		StatusCodesToRetry: []int{429, 503, 504},
+	}
+}
+
+// DefaultLedgerRetryConfig returns the default retry configuration for ledger fetching.
+// Uses 3 retries with exponential backoff: 500ms, 1s, 2s.
+func DefaultLedgerRetryConfig() RetryConfig {
+	return RetryConfig{
+		MaxRetries:         3,
+		InitialBackoff:     500 * time.Millisecond,
+		MaxBackoff:         2 * time.Second,
+		JitterFraction:     0,
+		StatusCodesToRetry: []int{429, 500, 502, 503, 504},
 	}
 }
 

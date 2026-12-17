@@ -1,0 +1,33 @@
+.wrap {
+  width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+  user-select: none;
+}
+
+.stack {
+  position: relative;
+  line-height: 0.82;
+  font-size: clamp(5.5rem, 24vw, 19rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+
+.outline,
+.fill {
+  display: block;
+}
+
+.outline {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--border-strong);
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  color: var(--surface-hover);
+}

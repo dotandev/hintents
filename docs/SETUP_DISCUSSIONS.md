@@ -23,7 +23,7 @@ Once Discussions are enabled:
 3. Click **New category** or **Edit categories**
 4. Create a new category with:
    - **Name**: `Feature Requests`
-   - **Description**: `Propose and vote on new features for Erst`
+   - **Description**: `Propose and vote on new features for Erstt`
    - **Format**: Choose **Discussion** (allows threaded conversations)
    - **Emoji**: (lightbulb icon)
 
@@ -31,8 +31,8 @@ Once Discussions are enabled:
 
 You may want to create additional categories:
 
-- **Q&A**: For questions and answers about using Erst
-- **Show and tell**: For sharing projects built with Erst
+- **Q&A**: For questions and answers about using Erstt
+- **Show and tell**: For sharing projects built with Erstt
 - **General**: For general discussions about the project
 
 ## Step 4: Create a Pinned Discussion (Recommended)
@@ -45,7 +45,7 @@ Create a pinned discussion in the Feature Requests category:
 ```markdown
 # Welcome to Feature Requests!
 
-This is where the community shapes the future of Erst. Here's how it works:
+This is where the community shapes the future of Erstt. Here's how it works:
 
 ## Requesting a Feature
 

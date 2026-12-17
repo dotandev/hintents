@@ -1,0 +1,56 @@
+{
+  "name": "@erstt/client",
+  "version": "0.1.1",
+  "description": "Fetch and simulate Stellar transactions over Soroban RPC and analyze them with @erstt/core.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@erstt/core": "0.1.1",
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dotandev/hintents",
+    "directory": "packages/client"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "keywords": [
+    "stellar",
+    "soroban",
+    "rpc",
+    "transaction",
+    "simulation",
+    "wallet"
+  ],
+  "homepage": "https://docs.erstt.xyz",
+  "engines": {
+    "node": ">=20"
+  }
+}

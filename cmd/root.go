@@ -9,8 +9,8 @@ import (
 
 var rootCmd = &cobra.Command{
 	Use:   "erst",
-	Short: "Erst - Stellar Soroban error decoder and transaction replay tool",
-	Long: `Erst is a specialized developer tool for the Stellar network, designed to solve 
+	Short: "Erstt - Stellar Soroban error decoder and transaction replay tool",
+	Long: `Erstt is a specialized developer tool for the Stellar network, designed to solve 
 the "black box" debugging experience on Soroban.
 
 It helps developers understand why a Stellar smart contract transaction failed by:

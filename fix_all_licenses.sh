@@ -13,13 +13,13 @@ if [[ "${1:-}" == "--check" ]]; then
 fi
 
 # License headers
-GO_RS_HEADER="// Copyright (c) Hintents Authors.
+GO_RS_HEADER="// Copyright 2026 Erst Users
 // SPDX-License-Identifier: Apache-2.0"
 
-SH_HEADER="# Copyright (c) Hintents Authors.
+SH_HEADER="# Copyright 2026 Erst Users
 # SPDX-License-Identifier: Apache-2.0"
 
-JS_TS_HEADER="// Copyright (c) Hintents Authors.
+JS_TS_HEADER="// Copyright 2026 Erst Users
 // SPDX-License-Identifier: Apache-2.0"
 
 # Helper: check or fix one file
@@ -99,7 +99,7 @@ echo "JavaScript/TypeScript files:"
 while IFS= read -r f; do
   [[ -z "$f" ]] && continue
   check_or_fix "$f" "$JS_TS_HEADER" "// Copyright" || MISSING=$((MISSING + 1))
-done < <({ list_files js; list_files ts; list_files mjs; list_files cjs; })
+done < <({ list_files js; list_files ts; list_files tsx; list_files jsx; list_files mjs; list_files cjs; })
 
 echo ""
 echo "=== Summary ==="
