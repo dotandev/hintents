@@ -177,6 +177,7 @@ fn test_simulation_request_with_ledger_timestamp() {
         ledger_sequence: None,
         protocol_version: None,
         network_passphrase: None,
+        resource_fee_config: None,
     };
 
     assert_eq!(request.ledger_timestamp, Some(1700000000));
@@ -216,6 +217,7 @@ fn test_simulation_request_fields_are_optional() {
         ledger_sequence: None,
         protocol_version: None,
         network_passphrase: None,
+        resource_fee_config: None,
     };
 
     assert_eq!(request.ledger_timestamp, None);

@@ -556,6 +556,21 @@ impl SimHost {
         Ok(self.ledger_snapshot.fork())
     }
 
+    /// Returns every entry in host storage after execution, with the
+    /// live-until ledger the host tracks for it (`None` value = deleted).
+    #[allow(clippy::type_complexity)]
+    pub fn final_stored_entries(
+        &self,
+    ) -> Result<
+        Vec<(
+            Rc<LedgerKey>,
+            Option<soroban_env_host::storage::EntryWithLiveUntil>,
+        )>,
+        SimHostError,
+    > {
+        Ok(self.inner.get_stored_entries()?)
+    }
+
     /// Returns the host events that have been emitted so far.
     #[instrument(level = "debug", skip(self))]
     pub fn events(&self) -> Result<Events, SimHostError> {

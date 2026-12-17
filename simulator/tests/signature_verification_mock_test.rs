@@ -37,6 +37,7 @@ fn test_signature_verification_mock_true() {
         ledger_sequence: None,
         protocol_version: None,
         network_passphrase: None,
+        resource_fee_config: None,
     };
 
     assert_eq!(request.mock_signature_verification, Some(true));
@@ -74,6 +75,7 @@ fn test_signature_verification_mock_false() {
         ledger_sequence: None,
         protocol_version: None,
         network_passphrase: None,
+        resource_fee_config: None,
     };
 
     assert_eq!(request.mock_signature_verification, Some(false));
@@ -111,6 +113,7 @@ fn test_signature_verification_mock_disabled() {
         ledger_sequence: None,
         protocol_version: None,
         network_passphrase: None,
+        resource_fee_config: None,
     };
 
     assert_eq!(request.mock_signature_verification, None);

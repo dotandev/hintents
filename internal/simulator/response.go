@@ -25,6 +25,41 @@ type SimulationResponse struct {
 	WasmOffset         *uint64              `json:"wasm_offset,omitempty"`
 	LinearMemoryDump   string               `json:"linear_memory_dump,omitempty"`
 	AssetAnomalies     []AssetAnomaly       `json:"asset_anomalies,omitempty"`
+	ResourceFee        *ResourceFeeReport   `json:"resource_fee,omitempty"`
+}
+
+// ErrCodeInsufficientRefundableFee is the error_code reported when the
+// declared resourceFee does not cover the computed resource fee.
+const ErrCodeInsufficientRefundableFee = "insufficient_refundable_fee"
+
+// RefundableFee is the refundable part of the Soroban resource fee.
+type RefundableFee struct {
+	Rent   int64 `json:"rent"`
+	Events int64 `json:"events"`
+	Total  int64 `json:"total"`
+}
+
+// FeeResources lists the resources the fee was computed from.
+type FeeResources struct {
+	Instructions            uint32 `json:"instructions"`
+	DiskReadEntries         uint32 `json:"disk_read_entries"`
+	WriteEntries            uint32 `json:"write_entries"`
+	DiskReadBytes           uint32 `json:"disk_read_bytes"`
+	WriteBytes              uint32 `json:"write_bytes"`
+	TransactionSizeBytes    uint32 `json:"transaction_size_bytes"`
+	ContractEventsSizeBytes uint32 `json:"contract_events_size_bytes"`
+	RentChanges             int    `json:"rent_changes"`
+}
+
+// ResourceFeeReport is the computed Soroban resource fee compared with the
+// declared SorobanTransactionData.resourceFee.
+type ResourceFeeReport struct {
+	NonRefundable int64         `json:"non_refundable"`
+	Refundable    RefundableFee `json:"refundable"`
+	Required      int64         `json:"required"`
+	Declared      int64         `json:"declared"`
+	Sufficient    bool          `json:"sufficient"`
+	Resources     FeeResources  `json:"resources"`
 }
 
 type AssetAnomaly struct {

@@ -7,6 +7,7 @@ mod config;
 mod context;
 mod debug_host_fn;
 mod events;
+mod fees;
 mod gas_optimizer;
 mod git_detector;
 mod host;
@@ -86,6 +87,7 @@ fn send_error(msg: String) {
         linear_memory_dump: None,
         asset_anomalies: vec![],
         pprof_profile: None,
+        resource_fee: None,
     };
     ipc::response::emit_response(&res);
     std::process::exit(1);
@@ -116,6 +118,7 @@ fn emit_runner_error(error: runner::SimHostError) {
         linear_memory_dump: None,
         asset_anomalies: vec![],
         pprof_profile: None,
+        resource_fee: None,
     };
     ipc::response::emit_response(&response);
 }
@@ -193,6 +196,7 @@ fn emit_panic_response(
         linear_memory_dump: None,
         asset_anomalies: vec![],
         pprof_profile: None,
+        resource_fee: None,
     };
     ipc::response::emit_response(&response);
 }
@@ -265,6 +269,7 @@ fn execute_operations(
     tx_source: &soroban_env_host::xdr::AccountId,
     request: &SimulationRequest,
     coverage: &mut CoverageTracker,
+    return_values_size: &mut u32,
 ) -> Result<Vec<String>, crate::runner::SimHostError> {
     // Signatures can only be checked against the real network id; without
     // the passphrase, record authorization instead of failing every
@@ -303,6 +308,13 @@ fn execute_operations(
                     enforce_auth,
                 )?;
                 let val = sim_host.invoke_function(invoke_op.host_function.clone())?;
+                // The return value counts towards the contract events size
+                // charged by the network's refundable events fee.
+                let val_size = val
+                    .to_xdr(soroban_env_host::xdr::Limits::none())
+                    .map(|b| u32::try_from(b.len()).unwrap_or(u32::MAX))
+                    .unwrap_or(0);
+                *return_values_size = return_values_size.saturating_add(val_size);
                 logs.push(format!("Result: {val:?}"));
                 sim_host.check_memory_limit();
             }
@@ -545,6 +557,7 @@ fn main() {
             linear_memory_dump: None,
             asset_anomalies: vec![],
             pprof_profile: None,
+            resource_fee: None,
         };
         tracing::error!("Failed to read stdin: {}", e);
         ipc::response::emit_response(&res);
@@ -604,6 +617,7 @@ fn main() {
                 linear_memory_dump: None,
                 asset_anomalies: vec![],
                 pprof_profile: pprof_b64,
+                resource_fee: None,
             };
             ipc::response::emit_response(&res);
             return;
@@ -748,6 +762,29 @@ fn main() {
         },
     };
 
+    // Keep the pre-execution entries around to compute rent changes later.
+    let initial_entries: HashMap<
+        soroban_env_host::xdr::LedgerKey,
+        soroban_env_host::xdr::LedgerEntry,
+    > = if request.resource_fee_config.is_some() {
+        resolved_entries
+            .as_ref()
+            .map(|entries| {
+                entries
+                    .iter()
+                    .filter_map(|(k, v)| {
+                        Some((
+                            snapshot::decode_ledger_key(k).ok()?,
+                            snapshot::decode_ledger_entry(v).ok()?,
+                        ))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
+    } else {
+        HashMap::new()
+    };
+
     // A multi-operation transaction must be atomic even if a later operation
     // fails after an earlier one has changed the host's storage.
     let transaction_snapshot = match sim_host.capture_snapshot() {
@@ -760,8 +797,16 @@ fn main() {
 
     // Wrap the operation execution in panic protection.
     let mut coverage = CoverageTracker::default();
+    let mut return_values_size = 0u32;
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        execute_operations(&sim_host, operations, &tx_source, &request, &mut coverage)
+        execute_operations(
+            &sim_host,
+            operations,
+            &tx_source,
+            &request,
+            &mut coverage,
+            &mut return_values_size,
+        )
     }));
 
     let mut lcov_report = None;
@@ -1073,6 +1118,7 @@ fn main() {
                         linear_memory_dump: None,
                         asset_anomalies: vec![],
                         pprof_profile: pprof_profile_b64.clone(),
+                        resource_fee: None,
                     };
 
                     ipc::response::emit_response(&response);
@@ -1080,10 +1126,64 @@ fn main() {
                 }
             }
 
+            // Real Soroban resource fee check (network semantics).
+            let resource_fee_report = request.resource_fee_config.as_ref().and_then(|cfg| {
+                let events_size = match sim_host.events() {
+                    Ok(evs) => fees::contract_events_size_bytes(&evs, return_values_size),
+                    Err(_) => return_values_size,
+                };
+                let rent_budget = soroban_env_host::budget::Budget::default();
+                let _ = rent_budget.reset_unlimited();
+                let rent_changes = match sim_host.final_stored_entries() {
+                    Ok(stored) => {
+                        let finals = fees::final_entries_from_storage(&stored);
+                        fees::rent_changes(&initial_entries, &finals, &rent_budget)
+                    }
+                    Err(e) => {
+                        final_logs.push(format!(
+                            "Resource fee: could not read final storage ({e}); rent fee assumed 0"
+                        ));
+                        vec![]
+                    }
+                };
+                let ledger_seq = cfg.ledger_sequence.or(request.ledger_sequence).unwrap_or(0);
+                fees::compute_resource_fee_report(
+                    &envelope,
+                    cfg,
+                    &rent_changes,
+                    events_size,
+                    ledger_seq,
+                )
+            });
+            if let Some(report) = &resource_fee_report {
+                final_logs.push(format!(
+                    "Resource fee: declared={} required={} (non_refundable={} rent={} events={}) sufficient={}",
+                    report.declared,
+                    report.required,
+                    report.non_refundable,
+                    report.refundable.rent,
+                    report.refundable.events,
+                    report.sufficient
+                ));
+            } else if request.resource_fee_config.is_some() {
+                final_logs.push(
+                    "Resource fee: envelope has no SorobanTransactionData; skipped".to_string(),
+                );
+            }
+            let fee_failure = resource_fee_report
+                .as_ref()
+                .and_then(fees::ResourceFeeReport::failure_message);
+
             let response = SimulationResponse {
-                status: "success".to_string(),
-                error: None,
-                error_code: None,
+                status: if fee_failure.is_some() {
+                    "error".to_string()
+                } else {
+                    "success".to_string()
+                },
+                error_code: fee_failure
+                    .as_ref()
+                    .map(|_| fees::ERR_INSUFFICIENT_REFUNDABLE_FEE.to_string()),
+                error: fee_failure,
                 lcov_report,
                 lcov_report_path,
                 events,
@@ -1103,6 +1203,7 @@ fn main() {
                 linear_memory_dump: None,
                 asset_anomalies: asset_tracker.finalize(),
                 pprof_profile: pprof_profile_b64.clone(),
+                resource_fee: resource_fee_report,
             };
 
             ipc::response::emit_response(&response);
@@ -1268,6 +1369,7 @@ fn main() {
                 linear_memory_dump: None,
                 asset_anomalies: vec![],
                 pprof_profile: pprof_profile_b64.clone(),
+                resource_fee: None,
             };
             ipc::response::emit_response(&response);
         }
@@ -1327,6 +1429,7 @@ fn main() {
                 linear_memory_dump: None,
                 asset_anomalies: vec![],
                 pprof_profile: pprof_profile_b64.clone(),
+                resource_fee: None,
             };
             ipc::response::emit_response(&response);
         }
@@ -1950,6 +2053,7 @@ mod auth_depth_tests {
             ),
             &request(),
             &mut CoverageTracker::default(),
+            &mut 0u32,
         )
     }
 
