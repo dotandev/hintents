@@ -132,6 +132,10 @@ pub struct SimulationResponse {
     /// Base64-encoded pprof protobuf data when `pprof_output_path` is set.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pprof_profile: Option<String>,
+    /// TTL entries the replay wrote for `ExtendFootprintTtl` and
+    /// `RestoreFootprint` operations.
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub ledger_changes: Vec<crate::storage::TtlChange>,
 }
 
 #[derive(Debug, Serialize)]

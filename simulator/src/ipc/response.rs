@@ -207,6 +207,7 @@ mod tests {
             linear_memory_dump: None,
             asset_anomalies: vec![],
             pprof_profile: None,
+            ledger_changes: vec![],
         }
     }
 

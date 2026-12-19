@@ -13,7 +13,7 @@
 use sha2::{Digest, Sha256};
 use soroban_env_host::storage::AccessType;
 use soroban_env_host::xdr::{
-    AccountId, FeeBumpTransactionInnerTx, LedgerKey, MuxedAccount, PublicKey,
+    AccountId, FeeBumpTransactionInnerTx, LedgerFootprint, LedgerKey, MuxedAccount, PublicKey,
     SorobanTransactionData, TransactionEnvelope, TransactionExt, Uint256,
 };
 
@@ -69,6 +69,12 @@ fn soroban_data(envelope: &TransactionEnvelope) -> Option<&SorobanTransactionDat
         TransactionExt::V1(data) => Some(data),
         TransactionExt::V0 => None,
     }
+}
+
+/// The transaction's Soroban footprint, if it has Soroban data.
+#[must_use]
+pub fn soroban_footprint(envelope: &TransactionEnvelope) -> Option<&LedgerFootprint> {
+    soroban_data(envelope).map(|data| &data.resources.footprint)
 }
 
 /// The footprint the transaction declared, read-only keys first. Empty for a

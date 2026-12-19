@@ -7,8 +7,8 @@ use soroban_env_host::{
     events::{Events, HostEvent},
     storage::{AccessType, Storage},
     xdr::{
-        AccountId, Hash, HostFunction, LedgerKey, Limits, ScErrorCode, ScErrorType, ScVal,
-        SorobanAuthorizationEntry, WriteXdr,
+        AccountId, Hash, HostFunction, LedgerFootprint, LedgerKey, Limits, ScErrorCode,
+        ScErrorType, ScVal, SorobanAuthorizationEntry, WriteXdr,
     },
     DiagnosticLevel, Error as EnvError, Host, HostError, TryIntoVal, Val,
 };
@@ -20,6 +20,7 @@ use std::time::{Duration, Instant};
 
 use crate::memory;
 use crate::snapshot::{LedgerSnapshot, SnapshotError};
+use crate::storage::{TtlChange, TtlSettings};
 use crate::time::ClockDrift;
 use tracing::{debug, instrument};
 
@@ -70,6 +71,8 @@ pub enum SimHostError {
          (contracts built for older protocols still run); drop the protocol override"
     )]
     UnsupportedProtocol { requested: u32, host: u32 },
+    #[error(transparent)]
+    FootprintOp(#[from] crate::storage::FootprintOpError),
 }
 
 /// Configuration for a complete simulator run.
@@ -352,6 +355,48 @@ impl SimHost {
                 .map(|(key, access)| (Rc::new(key), access))
                 .collect(),
         );
+        let snapshot = self.ledger_snapshot.fork();
+        self.restore_from_snapshot(&snapshot)
+    }
+
+    /// Replays an `ExtendFootprintTtl` operation: raises the TTL of the
+    /// footprint's read-only entries (see [`crate::storage::extend_footprint_ttl`])
+    /// and rebuilds host storage so the new TTLs are what later inspection sees.
+    pub fn extend_footprint_ttl(
+        &mut self,
+        footprint: &LedgerFootprint,
+        extend_to: u32,
+    ) -> Result<Vec<TtlChange>, SimHostError> {
+        let settings = TtlSettings::from(&self.ledger_info()?);
+        let changes = crate::storage::extend_footprint_ttl(
+            &mut self.ledger_snapshot,
+            footprint,
+            extend_to,
+            &settings,
+        )?;
+        self.reload_after_ttl_changes(&changes)?;
+        Ok(changes)
+    }
+
+    /// Replays a `RestoreFootprint` operation: restores the footprint's
+    /// archived read-write entries (see [`crate::storage::restore_footprint`])
+    /// and rebuilds host storage so the restored TTLs are what later
+    /// inspection sees.
+    pub fn restore_footprint(
+        &mut self,
+        footprint: &LedgerFootprint,
+    ) -> Result<Vec<TtlChange>, SimHostError> {
+        let settings = TtlSettings::from(&self.ledger_info()?);
+        let changes =
+            crate::storage::restore_footprint(&mut self.ledger_snapshot, footprint, &settings)?;
+        self.reload_after_ttl_changes(&changes)?;
+        Ok(changes)
+    }
+
+    fn reload_after_ttl_changes(&mut self, changes: &[TtlChange]) -> Result<(), SimHostError> {
+        if changes.is_empty() {
+            return Ok(());
+        }
         let snapshot = self.ledger_snapshot.fork();
         self.restore_from_snapshot(&snapshot)
     }
