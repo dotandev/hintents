@@ -145,6 +145,40 @@ func sorobanDataFromEnvelope(envelope xdr.TransactionEnvelope) *xdr.SorobanTrans
 	return nil
 }
 
+// ApproximateEntry records a ledger entry that was fetched from the network's
+// current state rather than reconstructed from transaction metadata.
+type ApproximateEntry struct {
+	Key  string `json:"key"`
+	Type string `json:"type"`
+}
+
+// IsMutable reports whether this entry's type can change between the
+// transaction's ledger and the current ledger. Contract code is immutable and
+// TTLs only grow, so only other types (such as ContractData, Account,
+// Trustline) make a replay approximate.
+func (e ApproximateEntry) IsMutable() bool {
+	return e.Type != "ContractCode" && e.Type != "Ttl"
+}
+
+// DescribeApproximateEntries renders approximate entries as a comma-separated
+// summary of counts by type (e.g. "1 ContractData, 2 Ttl").
+func DescribeApproximateEntries(entries []ApproximateEntry) string {
+	counts := make(map[string]int)
+	for _, e := range entries {
+		counts[e.Type]++
+	}
+	names := make([]string, 0, len(counts))
+	for name := range counts {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	described := make([]string, 0, len(names))
+	for _, name := range names {
+		described = append(described, fmt.Sprintf("%d %s", counts[name], name))
+	}
+	return strings.Join(described, ", ")
+}
+
 // ResolveReplayState assembles the ledger state a transaction replay must start
 // from: the pre-transaction value of every key in the transaction's declared
 // footprint.
@@ -155,16 +189,19 @@ func sorobanDataFromEnvelope(envelope xdr.TransactionEnvelope) *xdr.SorobanTrans
 // exact for immutable entries such as contract code, an approximation for
 // contract data that has changed since.
 //
+// Alongside the entries, it returns the list of keys that came from the
+// current-state fallback (with their entry type).
+//
 // Keys the metadata proves did not exist beforehand are deliberately left unset
 // rather than fetched, so a contract that branches on absence still takes the
 // branch it originally took.
 //
 // A classic transaction declares no footprint; for those the metadata is all
 // there is and is returned as-is.
-func (c *Client) ResolveReplayState(ctx context.Context, envelopeXDR, resultMetaXDR string) (map[string]string, error) {
+func (c *Client) ResolveReplayState(ctx context.Context, envelopeXDR, resultMetaXDR string) (map[string]string, []ApproximateEntry, error) {
 	pre, err := ExtractPreTxLedgerState(resultMetaXDR)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	entries := make(map[string]string, len(pre.Entries))
@@ -179,12 +216,13 @@ func (c *Client) ResolveReplayState(ctx context.Context, envelopeXDR, resultMeta
 
 	footprint, err := ExtractFootprintKeys(envelopeXDR)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if len(footprint) == 0 {
-		return entries, nil
+		return entries, nil, nil
 	}
 
+	var approximate []ApproximateEntry
 	missing := unresolvedKeys(footprint, entries, absent)
 	if len(missing) > 0 {
 		logger.Logger.Debug(
@@ -195,7 +233,7 @@ func (c *Client) ResolveReplayState(ctx context.Context, envelopeXDR, resultMeta
 
 		fetched, fetchErr := c.GetLedgerEntries(ctx, missing)
 		if fetchErr != nil {
-			return nil, fmt.Errorf(
+			return nil, nil, fmt.Errorf(
 				"fetching %d footprint %s absent from transaction metadata: %w",
 				len(missing), pluralize("entry", "entries", len(missing)), fetchErr,
 			)
@@ -203,6 +241,10 @@ func (c *Client) ResolveReplayState(ctx context.Context, envelopeXDR, resultMeta
 		for key, value := range fetched {
 			if _, have := entries[key]; !have {
 				entries[key] = value
+				approximate = append(approximate, ApproximateEntry{
+					Key:  key,
+					Type: ledgerKeyTypeName(key),
+				})
 			}
 		}
 
@@ -218,7 +260,7 @@ func (c *Client) ResolveReplayState(ctx context.Context, envelopeXDR, resultMeta
 	}
 
 	if stillMissing := unresolvedKeys(footprint, entries, absent); len(stillMissing) > 0 {
-		return nil, &IncompleteFootprintError{Keys: stillMissing}
+		return nil, nil, &IncompleteFootprintError{Keys: stillMissing}
 	}
 
 	// Contract entries taken from metadata arrive without the TTL entry the
@@ -237,19 +279,31 @@ func (c *Client) ResolveReplayState(ctx context.Context, envelopeXDR, resultMeta
 		for key, value := range fetched {
 			if _, have := entries[key]; !have && ledgerKeyTypeName(key) == "Ttl" {
 				entries[key] = value
+				approximate = append(approximate, ApproximateEntry{
+					Key:  key,
+					Type: "Ttl",
+				})
 			}
 		}
 	}
+
+	sort.Slice(approximate, func(i, j int) bool {
+		if approximate[i].Type != approximate[j].Type {
+			return approximate[i].Type < approximate[j].Type
+		}
+		return approximate[i].Key < approximate[j].Key
+	})
 
 	logger.Logger.Info(
 		"Resolved replay state",
 		"entries", len(entries),
 		"footprint", len(footprint),
 		"from_metadata", len(pre.Entries),
+		"from_current_state", len(approximate),
 		"absent", len(absent),
 	)
 
-	return entries, nil
+	return entries, approximate, nil
 }
 
 // keysMissingTTL returns the contract data and code keys in entries whose TTL

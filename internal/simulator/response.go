@@ -3,7 +3,10 @@
 
 package simulator
 
-import "github.com/dotandev/hintents/internal/authtrace"
+import (
+	"github.com/dotandev/hintents/internal/authtrace"
+	"github.com/dotandev/hintents/internal/rpc"
+)
 
 type SimulationResponse struct {
 	Status             string               `json:"status"`
@@ -23,8 +26,9 @@ type SimulationResponse struct {
 	StackTrace         *WasmStackTrace      `json:"stack_trace,omitempty"`
 	SourceLocation     *SourceLocation      `json:"source_location,omitempty"`
 	WasmOffset         *uint64              `json:"wasm_offset,omitempty"`
-	LinearMemoryDump   string               `json:"linear_memory_dump,omitempty"`
-	AssetAnomalies     []AssetAnomaly       `json:"asset_anomalies,omitempty"`
+	LinearMemoryDump   string                 `json:"linear_memory_dump,omitempty"`
+	AssetAnomalies     []AssetAnomaly         `json:"asset_anomalies,omitempty"`
+	ApproximateEntries []rpc.ApproximateEntry `json:"approximate_entries,omitempty"`
 }
 
 type AssetAnomaly struct {

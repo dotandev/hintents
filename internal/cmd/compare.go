@@ -209,7 +209,7 @@ func runCompare(cmd *cobra.Command, cmdArgs []string) error {
 	fmt.Printf("%s Fetched (envelope: %d bytes)\n\n", visualizer.Success(), len(txResp.EnvelopeXdr))
 
 	// ── Resolve the state the transaction actually read ─────────────────────
-	ledgerEntries, err := client.ResolveReplayState(ctx, txResp.EnvelopeXdr, txResp.ResultMetaXdr)
+	ledgerEntries, _, err := client.ResolveReplayState(ctx, txResp.EnvelopeXdr, txResp.ResultMetaXdr)
 	if err != nil {
 		return err
 	}

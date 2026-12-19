@@ -511,6 +511,7 @@ Local WASM Replay Mode:
 
 			if compareNetworkFlag == "" {
 				// Single Network Run
+				var approximateEntries []rpc.ApproximateEntry
 				if snapshotFlag != "" {
 					snap, err := snapshot.Load(snapshotFlag)
 					if err != nil {
@@ -519,7 +520,7 @@ Local WASM Replay Mode:
 					ledgerEntries = snap.ToMap()
 					fmt.Printf("Loaded %d ledger entries from snapshot\n", len(ledgerEntries))
 				} else {
-					ledgerEntries, err = client.ResolveReplayState(ctx, resp.EnvelopeXdr, resp.ResultMetaXdr)
+					ledgerEntries, approximateEntries, err = client.ResolveReplayState(ctx, resp.EnvelopeXdr, resp.ResultMetaXdr)
 					if err != nil {
 						return err
 					}
@@ -562,7 +563,26 @@ Local WASM Replay Mode:
 				if err != nil {
 					return errors.WrapSimulationFailed(err, "")
 				}
+				if len(approximateEntries) > 0 {
+					simResp.ApproximateEntries = approximateEntries
+				}
 				printSimulationResult(networkFlag, simResp)
+				if len(approximateEntries) > 0 {
+					noun := "entries"
+					if len(approximateEntries) == 1 {
+						noun = "entry"
+					}
+					fmt.Printf("Replay used current state for %d %s (%s); results may differ from what the network recorded.\n",
+						len(approximateEntries),
+						noun,
+						rpc.DescribeApproximateEntries(approximateEntries),
+					)
+					if verbose {
+						for _, entry := range approximateEntries {
+							fmt.Printf("  - %s: %s\n", entry.Type, entry.Key)
+						}
+					}
+				}
 				reportFlamegraph(txHash, simResp)
 				if assetSafetyFlag {
 					analyzer.PrintAssetAnomalies(simResp.AssetAnomalies)
@@ -592,7 +612,7 @@ Local WASM Replay Mode:
 					defer wg.Done()
 					var entries map[string]string
 					var extractErr error
-					entries, extractErr = client.ResolveReplayState(ctx, resp.EnvelopeXdr, resp.ResultMetaXdr)
+					entries, _, extractErr = client.ResolveReplayState(ctx, resp.EnvelopeXdr, resp.ResultMetaXdr)
 					if extractErr != nil {
 						primaryErr = extractErr
 						return
@@ -635,7 +655,7 @@ Local WASM Replay Mode:
 						return
 					}
 
-					entries, extractErr := compareClient.ResolveReplayState(ctx, compareResp.EnvelopeXdr, compareResp.ResultMetaXdr)
+					entries, _, extractErr := compareClient.ResolveReplayState(ctx, compareResp.EnvelopeXdr, compareResp.ResultMetaXdr)
 					if extractErr != nil {
 						compareErr = extractErr
 						return

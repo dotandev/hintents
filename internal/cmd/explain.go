@@ -144,7 +144,7 @@ func explainFromNetwork(cmd *cobra.Command, txHash string) error {
 	// An explanation of a failure is only as honest as the state it replayed
 	// against, so a state we could not assemble is reported rather than
 	// silently simulated around.
-	ledgerEntries, err := client.ResolveReplayState(cmd.Context(), resp.EnvelopeXdr, resp.ResultMetaXdr)
+	ledgerEntries, _, err := client.ResolveReplayState(cmd.Context(), resp.EnvelopeXdr, resp.ResultMetaXdr)
 	if err != nil {
 		return err
 	}

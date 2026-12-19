@@ -6,6 +6,9 @@ package rpc
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -162,13 +165,14 @@ func TestResolveReplayState_MetadataCoversFootprint(t *testing.T) {
 
 	// No RPC endpoints are configured, so reaching the network at all would
 	// fail — which is the point: a fully covered footprint must not need it.
-	entries, err := (&Client{}).ResolveReplayState(
+	entries, approx, err := (&Client{}).ResolveReplayState(
 		context.Background(),
 		sorobanEnvelope(t, []xdr.LedgerKey{key}, nil),
 		meta,
 	)
 	require.NoError(t, err)
 	assert.Len(t, entries, 1)
+	assert.Empty(t, approx)
 }
 
 func TestResolveReplayState_ClassicTransactionUsesMetadataAlone(t *testing.T) {
@@ -177,9 +181,10 @@ func TestResolveReplayState_ClassicTransactionUsesMetadataAlone(t *testing.T) {
 		{Type: xdr.LedgerEntryChangeTypeLedgerEntryState, State: &entry},
 	})
 
-	entries, err := (&Client{}).ResolveReplayState(context.Background(), classicEnvelope(t), meta)
+	entries, approx, err := (&Client{}).ResolveReplayState(context.Background(), classicEnvelope(t), meta)
 	require.NoError(t, err)
 	assert.Len(t, entries, 1)
+	assert.Empty(t, approx)
 }
 
 // The failure this whole path exists to prevent: a footprint key that metadata
@@ -188,7 +193,7 @@ func TestResolveReplayState_ClassicTransactionUsesMetadataAlone(t *testing.T) {
 func TestResolveReplayState_UncoveredFootprintKeyFails(t *testing.T) {
 	key, _ := contractDataEntry(t, 6, 60)
 
-	_, err := (&Client{}).ResolveReplayState(
+	_, _, err := (&Client{}).ResolveReplayState(
 		context.Background(),
 		sorobanEnvelope(t, []xdr.LedgerKey{key}, nil),
 		metaV3(t, xdr.LedgerEntryChanges{}),
@@ -204,13 +209,14 @@ func TestResolveReplayState_CreatedKeyIsNotTreatedAsMissing(t *testing.T) {
 		{Type: xdr.LedgerEntryChangeTypeLedgerEntryCreated, Created: &entry},
 	})
 
-	entries, err := (&Client{}).ResolveReplayState(
+	entries, approx, err := (&Client{}).ResolveReplayState(
 		context.Background(),
 		sorobanEnvelope(t, nil, []xdr.LedgerKey{key}),
 		meta,
 	)
 	require.NoError(t, err)
 	assert.Empty(t, entries, "an entry created by the transaction must not be seeded into its own replay")
+	assert.Empty(t, approx)
 }
 
 func TestIncompleteFootprintError_NamesEntryTypes(t *testing.T) {
@@ -229,6 +235,50 @@ func TestIncompleteFootprintError_NamesEntryTypes(t *testing.T) {
 	assert.Contains(t, msg, "1 ContractCode")
 	assert.Contains(t, msg, "1 ContractData")
 	assert.True(t, strings.Contains(msg, "outside of the footprint"))
+}
+
+func TestResolveReplayState_ReportsMissingContractDataKeyFromFallback(t *testing.T) {
+	key, entry := contractDataEntry(t, 10, 100)
+	encodedKey, err := EncodeLedgerKey(key)
+	require.NoError(t, err)
+	encodedEntry, err := EncodeLedgerEntry(entry)
+	require.NoError(t, err)
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Params struct {
+				Keys []string `json:"keys"`
+			} `json:"params"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		var results []map[string]string
+		for _, k := range req.Params.Keys {
+			if k == encodedKey {
+				results = append(results, map[string]string{"key": encodedKey, "xdr": encodedEntry})
+			}
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"jsonrpc": "2.0",
+			"id":      1,
+			"result":  map[string]any{"entries": results},
+		})
+	}))
+	defer srv.Close()
+
+	client, err := NewClient(WithSorobanRPCURL(srv.URL))
+	require.NoError(t, err)
+
+	entries, approx, err := client.ResolveReplayState(
+		context.Background(),
+		sorobanEnvelope(t, []xdr.LedgerKey{key}, nil),
+		metaV3(t, xdr.LedgerEntryChanges{}),
+	)
+	require.NoError(t, err)
+	assert.Equal(t, encodedEntry, entries[encodedKey])
+	require.Len(t, approx, 1)
+	assert.Equal(t, ApproximateEntry{Key: encodedKey, Type: "ContractData"}, approx[0])
+	assert.True(t, approx[0].IsMutable())
+	assert.Equal(t, "1 ContractData", DescribeApproximateEntries(approx))
 }
 
 // Protocol 23+ transactions carry TransactionMeta V4. Its pre-images must be
