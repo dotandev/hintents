@@ -42,7 +42,8 @@ type Replay struct {
 	// is not a faithful reproduction and clients should say so.
 	OnChainSuccess bool   `json:"on_chain_success"`
 	ReplayStatus   string `json:"replay_status"`
-	Faithful       bool   `json:"faithful"`
+	Faithful           bool                   `json:"faithful"`
+	ApproximateEntries []rpc.ApproximateEntry `json:"approximate_entries,omitempty"`
 
 	Error            string                      `json:"error,omitempty"`
 	ErrorCode        string                      `json:"error_code,omitempty"`
@@ -60,7 +61,7 @@ type Replay struct {
 // TxFetcher is the part of the RPC client the engine needs.
 type TxFetcher interface {
 	GetTransaction(ctx context.Context, hash string) (*rpc.TransactionResponse, error)
-	ResolveReplayState(ctx context.Context, envelopeXDR, resultMetaXDR string) (map[string]string, error)
+	ResolveReplayState(ctx context.Context, envelopeXDR, resultMetaXDR string) (map[string]string, []rpc.ApproximateEntry, error)
 	GetNetworkPassphrase() string
 }
 
@@ -187,7 +188,7 @@ func (e *Engine) replay(ctx context.Context, client TxFetcher, network, hash str
 		}
 		return nil, fmt.Errorf("fetching transaction: %w", err)
 	}
-	entries, err := client.ResolveReplayState(ctx, tx.EnvelopeXdr, tx.ResultMetaXdr)
+	entries, approx, err := client.ResolveReplayState(ctx, tx.EnvelopeXdr, tx.ResultMetaXdr)
 	if err != nil {
 		return nil, fmt.Errorf("resolving ledger state: %w", err)
 	}
@@ -225,7 +226,15 @@ func (e *Engine) replay(ctx context.Context, client TxFetcher, network, hash str
 		out.WasmOffset = resp.WasmOffset
 		out.ProtocolVersion = resp.ProtocolVersion
 	}
-	out.Faithful = (out.ReplayStatus == "success") == tx.Successful
+	out.ApproximateEntries = approx
+	hasMutableApprox := false
+	for _, entry := range approx {
+		if entry.IsMutable() {
+			hasMutableApprox = true
+			break
+		}
+	}
+	out.Faithful = (out.ReplayStatus == "success") == tx.Successful && !hasMutableApprox
 	out.DurationMs = time.Since(start).Milliseconds()
 	return out, nil
 }

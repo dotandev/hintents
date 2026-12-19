@@ -44,7 +44,14 @@ this now replay as on chain.
 
 ## 2. Ledger entries fetched for an uncovered footprint key are current, not historical
 
-**Status: documented, not fixed.**
+**Status: documented, not fixed (now reported as approximate).**
+
+`Client.ResolveReplayState` returns the keys that fell back to current state
+alongside the entries, carried on `SimulationResponse` as
+`approximate_entries`. The engine API sets `faithful: false` whenever that
+list contains mutable entry types (anything other than `ContractCode` or
+`Ttl`), and `erst debug` prints a warning line (with keys listed under
+`--verbose`).
 
 When transaction metadata doesn't cover a footprint key, `Client
 .ResolveReplayState` (`internal/rpc/footprint.go`) falls back to

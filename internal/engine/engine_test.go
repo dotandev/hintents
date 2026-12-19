@@ -22,15 +22,16 @@ import (
 const hash = "d6457090730bb467a532bcedf09185fafa65734b3716b86006f3e24f1c2cfac7"
 
 type fakeRPC struct {
-	tx  *rpc.TransactionResponse
-	err error
+	tx     *rpc.TransactionResponse
+	err    error
+	approx []rpc.ApproximateEntry
 }
 
 func (f *fakeRPC) GetTransaction(context.Context, string) (*rpc.TransactionResponse, error) {
 	return f.tx, f.err
 }
-func (f *fakeRPC) ResolveReplayState(context.Context, string, string) (map[string]string, error) {
-	return map[string]string{"k": "v"}, nil
+func (f *fakeRPC) ResolveReplayState(context.Context, string, string) (map[string]string, []rpc.ApproximateEntry, error) {
+	return map[string]string{"k": "v"}, f.approx, nil
 }
 func (f *fakeRPC) GetNetworkPassphrase() string { return "Test SDF Network ; September 2015" }
 
@@ -109,6 +110,54 @@ func TestReplayFlagsAnUnfaithfulReplay(t *testing.T) {
 	}
 	if r.Faithful {
 		t.Fatal("a replay that succeeds where the network failed must not be marked faithful")
+	}
+}
+
+func TestReplayFlagsApproximateStateAsUnfaithful(t *testing.T) {
+	cases := []struct {
+		name     string
+		approx   []rpc.ApproximateEntry
+		faithful bool
+	}{
+		{
+			name:     "contract data fallback marks unfaithful",
+			approx:   []rpc.ApproximateEntry{{Key: "k1", Type: "ContractData"}},
+			faithful: false,
+		},
+		{
+			name:     "account fallback marks unfaithful",
+			approx:   []rpc.ApproximateEntry{{Key: "k2", Type: "Account"}},
+			faithful: false,
+		},
+		{
+			name:     "code and ttl only stay faithful",
+			approx:   []rpc.ApproximateEntry{{Key: "k3", Type: "ContractCode"}, {Key: "k4", Type: "Ttl"}},
+			faithful: true,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			runner := &fakeRunner{resp: &simulator.SimulationResponse{Status: "error"}, delay: 1 * time.Millisecond}
+			e, err := New(Config{
+				Clients: map[string]TxFetcher{
+					"testnet": &fakeRPC{tx: failedTx, approx: tc.approx},
+				},
+				Runner: runner,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			r, err := e.Replay(context.Background(), "testnet", hash)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if r.Faithful != tc.faithful {
+				t.Fatalf("got Faithful=%v, want %v (approx=%+v)", r.Faithful, tc.faithful, tc.approx)
+			}
+			if len(r.ApproximateEntries) != len(tc.approx) {
+				t.Fatalf("got %d approximate entries, want %d", len(r.ApproximateEntries), len(tc.approx))
+			}
+		})
 	}
 }
 

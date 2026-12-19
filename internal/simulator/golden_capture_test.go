@@ -139,7 +139,7 @@ func TestGenerateGoldenFixtures(t *testing.T) {
 				t.Fatalf("GetTransaction(%s): %v", target.txHash, err)
 			}
 
-			ledgerEntries, err := client.ResolveReplayState(ctx, resp.EnvelopeXdr, resp.ResultMetaXdr)
+			ledgerEntries, _, err := client.ResolveReplayState(ctx, resp.EnvelopeXdr, resp.ResultMetaXdr)
 			if err != nil {
 				t.Fatalf("ResolveReplayState(%s): %v", target.txHash, err)
 			}
