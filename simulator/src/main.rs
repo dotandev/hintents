@@ -22,6 +22,7 @@ mod source_mapper;
 mod stack_trace;
 #[allow(dead_code)]
 mod state;
+mod storage;
 mod time;
 mod types;
 mod vm;
@@ -86,6 +87,7 @@ fn send_error(msg: String) {
         linear_memory_dump: None,
         asset_anomalies: vec![],
         pprof_profile: None,
+        ledger_changes: vec![],
     };
     ipc::response::emit_response(&res);
     std::process::exit(1);
@@ -116,6 +118,7 @@ fn emit_runner_error(error: runner::SimHostError) {
         linear_memory_dump: None,
         asset_anomalies: vec![],
         pprof_profile: None,
+        ledger_changes: vec![],
     };
     ipc::response::emit_response(&response);
 }
@@ -193,6 +196,7 @@ fn emit_panic_response(
         linear_memory_dump: None,
         asset_anomalies: vec![],
         pprof_profile: None,
+        ledger_changes: vec![],
     };
     ipc::response::emit_response(&response);
 }
@@ -259,18 +263,45 @@ fn load_ledger_entries(
     crate::state::load_ledger_entries(sim_host, entries, replay_sequence).map_err(|e| e.to_string())
 }
 
+/// What replaying a transaction's operations produced.
+#[derive(Debug, Default)]
+struct ExecutionOutput {
+    logs: Vec<String>,
+    /// TTL entries written by `ExtendFootprintTtl` and `RestoreFootprint`.
+    ledger_changes: Vec<storage::TtlChange>,
+}
+
+fn log_ttl_changes(logs: &mut Vec<String>, op_name: &str, changes: &[storage::TtlChange]) {
+    if changes.is_empty() {
+        logs.push(format!("{op_name}: no TTL entries changed"));
+        return;
+    }
+    logs.push(format!("{op_name}: {} TTL entries changed", changes.len()));
+    for change in changes {
+        let before = change
+            .live_until_before
+            .map_or_else(|| "none".to_string(), |seq| seq.to_string());
+        logs.push(format!(
+            "  {}: live_until {} -> {}",
+            change.key_hash, before, change.live_until_after
+        ));
+    }
+}
+
 fn execute_operations(
-    sim_host: &runner::SimHost,
+    sim_host: &mut runner::SimHost,
     operations: &[Operation],
+    footprint: Option<&soroban_env_host::xdr::LedgerFootprint>,
     tx_source: &soroban_env_host::xdr::AccountId,
     request: &SimulationRequest,
     coverage: &mut CoverageTracker,
-) -> Result<Vec<String>, crate::runner::SimHostError> {
+) -> Result<ExecutionOutput, crate::runner::SimHostError> {
     // Signatures can only be checked against the real network id; without
     // the passphrase, record authorization instead of failing every
     // address-credential entry on its signature.
     let enforce_auth = request.network_passphrase.is_some();
     let mut logs = Vec::new();
+    let mut ledger_changes = Vec::new();
     sim_host.check_memory_limit();
     for op in operations {
         coverage.record_operation(op);
@@ -306,16 +337,42 @@ fn execute_operations(
                 logs.push(format!("Result: {val:?}"));
                 sim_host.check_memory_limit();
             }
+            OperationBody::ExtendFootprintTtl(extend_op) => {
+                const OP: &str = storage::EXTEND_FOOTPRINT_TTL;
+                logs.push(format!(
+                    "Executing {OP} (extend_to = {})...",
+                    extend_op.extend_to
+                ));
+                let footprint = footprint
+                    .ok_or(storage::FootprintOpError::MissingFootprint { operation: OP })?;
+                let changes = sim_host.extend_footprint_ttl(footprint, extend_op.extend_to)?;
+                log_ttl_changes(&mut logs, OP, &changes);
+                ledger_changes.extend(changes);
+                sim_host.check_memory_limit();
+            }
+            OperationBody::RestoreFootprint(_) => {
+                const OP: &str = storage::RESTORE_FOOTPRINT;
+                logs.push(format!("Executing {OP}..."));
+                let footprint = footprint
+                    .ok_or(storage::FootprintOpError::MissingFootprint { operation: OP })?;
+                let changes = sim_host.restore_footprint(footprint)?;
+                log_ttl_changes(&mut logs, OP, &changes);
+                ledger_changes.extend(changes);
+                sim_host.check_memory_limit();
+            }
             _ => {
                 logs.push(format!(
-                    "Skipping non-Soroban operation: {:?}",
+                    "Skipping {}: classic operation, not replayed",
                     op.body.name()
                 ));
                 sim_host.check_memory_limit();
             }
         }
     }
-    Ok(logs)
+    Ok(ExecutionOutput {
+        logs,
+        ledger_changes,
+    })
 }
 
 fn rollback_failed_execution(
@@ -545,6 +602,7 @@ fn main() {
             linear_memory_dump: None,
             asset_anomalies: vec![],
             pprof_profile: None,
+            ledger_changes: vec![],
         };
         tracing::error!("Failed to read stdin: {}", e);
         ipc::response::emit_response(&res);
@@ -604,6 +662,7 @@ fn main() {
                 linear_memory_dump: None,
                 asset_anomalies: vec![],
                 pprof_profile: pprof_b64,
+                ledger_changes: vec![],
             };
             ipc::response::emit_response(&res);
             return;
@@ -761,7 +820,14 @@ fn main() {
     // Wrap the operation execution in panic protection.
     let mut coverage = CoverageTracker::default();
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        execute_operations(&sim_host, operations, &tx_source, &request, &mut coverage)
+        execute_operations(
+            &mut sim_host,
+            operations,
+            replay::soroban_footprint(&envelope),
+            &tx_source,
+            &request,
+            &mut coverage,
+        )
     }));
 
     let mut lcov_report = None;
@@ -876,7 +942,11 @@ fn main() {
     let diagnostic_events: Vec<DiagnosticEvent> = vec![];
 
     match result {
-        Ok(Ok(exec_logs)) => {
+        Ok(Ok(exec_output)) => {
+            let ExecutionOutput {
+                logs: exec_logs,
+                ledger_changes,
+            } = exec_output;
             let mut asset_tracker = asset_tracker::AssetTracker::new(request.enable_asset_safety);
 
             let (events, diagnostic_events): (Vec<String>, Vec<DiagnosticEvent>) =
@@ -1073,6 +1143,7 @@ fn main() {
                         linear_memory_dump: None,
                         asset_anomalies: vec![],
                         pprof_profile: pprof_profile_b64.clone(),
+                        ledger_changes: vec![],
                     };
 
                     ipc::response::emit_response(&response);
@@ -1103,6 +1174,7 @@ fn main() {
                 linear_memory_dump: None,
                 asset_anomalies: asset_tracker.finalize(),
                 pprof_profile: pprof_profile_b64.clone(),
+                ledger_changes,
             };
 
             ipc::response::emit_response(&response);
@@ -1268,6 +1340,7 @@ fn main() {
                 linear_memory_dump: None,
                 asset_anomalies: vec![],
                 pprof_profile: pprof_profile_b64.clone(),
+                ledger_changes: vec![],
             };
             ipc::response::emit_response(&response);
         }
@@ -1327,6 +1400,7 @@ fn main() {
                 linear_memory_dump: None,
                 asset_anomalies: vec![],
                 pprof_profile: pprof_profile_b64.clone(),
+                ledger_changes: vec![],
             };
             ipc::response::emit_response(&response);
         }
@@ -1939,10 +2013,11 @@ mod auth_depth_tests {
     }
 
     fn run(op: Operation) -> Result<Vec<String>, SimHostError> {
-        let sim_host = runner::SimHost::new(HostConfig::default());
+        let mut sim_host = runner::SimHost::new(HostConfig::default());
         execute_operations(
-            &sim_host,
+            &mut sim_host,
             &[op],
+            None,
             &soroban_env_host::xdr::AccountId(
                 soroban_env_host::xdr::PublicKey::PublicKeyTypeEd25519(
                     soroban_env_host::xdr::Uint256([0u8; 32]),
@@ -1951,6 +2026,7 @@ mod auth_depth_tests {
             &request(),
             &mut CoverageTracker::default(),
         )
+        .map(|output| output.logs)
     }
 
     #[test]
@@ -1976,6 +2052,235 @@ mod auth_depth_tests {
             !matches!(err, SimHostError::AuthDepthExceeded(_)),
             "valid-depth tree was rejected: {err:?}"
         );
+    }
+}
+
+#[cfg(test)]
+mod ttl_operation_tests {
+    use super::*;
+    use crate::runner::SimHostError;
+    use crate::storage::FootprintOpError;
+    use sha2::{Digest, Sha256};
+    use soroban_env_host::xdr::{
+        AccountId, ContractDataDurability, ContractDataEntry, ContractId, ExtendFootprintTtlOp,
+        ExtensionPoint, Hash, LedgerEntry, LedgerEntryData, LedgerEntryExt, LedgerFootprint,
+        LedgerKey, LedgerKeyContractData, LedgerKeyTtl, Limits, PublicKey, RestoreFootprintOp,
+        ScAddress, ScVal, TtlEntry, Uint256,
+    };
+
+    const LEDGER: u32 = 1_000;
+
+    fn request() -> SimulationRequest {
+        serde_json::from_value(serde_json::json!({
+            "envelope_xdr": "",
+            "result_meta_xdr": "",
+            "enable_optimization_advisor": false,
+        }))
+        .expect("minimal request should deserialize")
+    }
+
+    fn data_key(id: u8, durability: ContractDataDurability) -> LedgerKey {
+        LedgerKey::ContractData(LedgerKeyContractData {
+            contract: ScAddress::Contract(ContractId(Hash([id; 32]))),
+            key: ScVal::U32(u32::from(id)),
+            durability,
+        })
+    }
+
+    fn ttl_key(key: &LedgerKey) -> LedgerKey {
+        LedgerKey::Ttl(LedgerKeyTtl {
+            key_hash: Hash(Sha256::digest(key.to_xdr(Limits::none()).unwrap()).into()),
+        })
+    }
+
+    /// A host at ledger [`LEDGER`] holding `key` with the given live-until ledger.
+    fn host_with_entry(key: &LedgerKey, live_until: u32) -> runner::SimHost {
+        let mut sim_host = runner::SimHost::new(HostConfig::default());
+        sim_host.set_ledger_context(LEDGER, None, None).unwrap();
+        let LedgerKey::ContractData(k) = key else {
+            unreachable!("tests only use contract data keys")
+        };
+        sim_host
+            .set_ledger_entry(
+                key.clone(),
+                LedgerEntry {
+                    last_modified_ledger_seq: 1,
+                    data: LedgerEntryData::ContractData(ContractDataEntry {
+                        ext: ExtensionPoint::V0,
+                        contract: k.contract.clone(),
+                        key: k.key.clone(),
+                        durability: k.durability,
+                        val: ScVal::U32(7),
+                    }),
+                    ext: LedgerEntryExt::V0,
+                },
+            )
+            .unwrap();
+        let LedgerKey::Ttl(ttl) = ttl_key(key) else {
+            unreachable!()
+        };
+        sim_host
+            .set_ledger_entry(
+                ttl_key(key),
+                LedgerEntry {
+                    last_modified_ledger_seq: 1,
+                    data: LedgerEntryData::Ttl(TtlEntry {
+                        key_hash: ttl.key_hash,
+                        live_until_ledger_seq: live_until,
+                    }),
+                    ext: LedgerEntryExt::V0,
+                },
+            )
+            .unwrap();
+        sim_host
+    }
+
+    /// The live-until ledger of `key`'s TTL entry in the host's ledger state.
+    fn stored_live_until(sim_host: &runner::SimHost, key: &LedgerKey) -> Option<u32> {
+        let snapshot = sim_host.capture_snapshot().unwrap();
+        let entry = snapshot.get(&ttl_key(key).to_xdr(Limits::none()).unwrap())?;
+        match entry.data {
+            LedgerEntryData::Ttl(ttl) => Some(ttl.live_until_ledger_seq),
+            _ => None,
+        }
+    }
+
+    fn run(
+        sim_host: &mut runner::SimHost,
+        body: OperationBody,
+        footprint: Option<&LedgerFootprint>,
+    ) -> Result<ExecutionOutput, SimHostError> {
+        execute_operations(
+            sim_host,
+            &[Operation {
+                source_account: None,
+                body,
+            }],
+            footprint,
+            &AccountId(PublicKey::PublicKeyTypeEd25519(Uint256([0u8; 32]))),
+            &request(),
+            &mut CoverageTracker::default(),
+        )
+    }
+
+    fn footprint(read_only: Vec<LedgerKey>, read_write: Vec<LedgerKey>) -> LedgerFootprint {
+        LedgerFootprint {
+            read_only: read_only.try_into().unwrap(),
+            read_write: read_write.try_into().unwrap(),
+        }
+    }
+
+    fn extend(extend_to: u32) -> OperationBody {
+        OperationBody::ExtendFootprintTtl(ExtendFootprintTtlOp {
+            ext: ExtensionPoint::V0,
+            extend_to,
+        })
+    }
+
+    fn restore() -> OperationBody {
+        OperationBody::RestoreFootprint(RestoreFootprintOp {
+            ext: ExtensionPoint::V0,
+        })
+    }
+
+    #[test]
+    fn extend_footprint_ttl_updates_the_ttl_entry() {
+        let key = data_key(1, ContractDataDurability::Persistent);
+        let mut sim_host = host_with_entry(&key, 1_200);
+
+        let output = run(
+            &mut sim_host,
+            extend(5_000),
+            Some(&footprint(vec![key.clone()], vec![])),
+        )
+        .expect("extend should replay");
+
+        assert_eq!(stored_live_until(&sim_host, &key), Some(LEDGER + 5_000));
+        assert_eq!(output.ledger_changes.len(), 1);
+        let change = &output.ledger_changes[0];
+        assert_eq!(change.operation, storage::EXTEND_FOOTPRINT_TTL);
+        assert_eq!(change.live_until_before, Some(1_200));
+        assert_eq!(change.live_until_after, LEDGER + 5_000);
+        assert!(output
+            .logs
+            .iter()
+            .any(|l| l.starts_with("Executing ExtendFootprintTtl")));
+        assert!(!output.logs.iter().any(|l| l.contains("Skipping")));
+    }
+
+    #[test]
+    fn restore_footprint_restores_an_archived_entry() {
+        let key = data_key(1, ContractDataDurability::Persistent);
+        let mut sim_host = host_with_entry(&key, 10);
+
+        let output = run(
+            &mut sim_host,
+            restore(),
+            Some(&footprint(vec![], vec![key.clone()])),
+        )
+        .expect("restore should replay");
+
+        // min_persistent_entry_ttl defaults to 4096 in the replay ledger info.
+        let expected = LEDGER + 4_096 - 1;
+        assert_eq!(stored_live_until(&sim_host, &key), Some(expected));
+        assert_eq!(output.ledger_changes.len(), 1);
+        assert_eq!(
+            output.ledger_changes[0].operation,
+            storage::RESTORE_FOOTPRINT
+        );
+        assert_eq!(output.ledger_changes[0].live_until_before, Some(10));
+        assert_eq!(output.ledger_changes[0].live_until_after, expected);
+    }
+
+    #[test]
+    fn restore_of_a_temporary_entry_fails_as_malformed() {
+        let key = data_key(1, ContractDataDurability::Temporary);
+        let mut sim_host = host_with_entry(&key, 10);
+
+        let err = run(
+            &mut sim_host,
+            restore(),
+            Some(&footprint(vec![], vec![key.clone()])),
+        )
+        .expect_err("a temporary entry cannot be restored");
+
+        assert!(
+            matches!(
+                err,
+                SimHostError::FootprintOp(FootprintOpError::Malformed { .. })
+            ),
+            "{err}"
+        );
+        assert_eq!(stored_live_until(&sim_host, &key), Some(10));
+    }
+
+    #[test]
+    fn ttl_operations_need_a_footprint() {
+        let key = data_key(1, ContractDataDurability::Persistent);
+        let mut sim_host = host_with_entry(&key, 1_200);
+
+        let err = run(&mut sim_host, extend(100), None).expect_err("no footprint");
+
+        assert!(
+            matches!(
+                err,
+                SimHostError::FootprintOp(FootprintOpError::MissingFootprint { .. })
+            ),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn classic_operations_are_reported_as_not_replayed() {
+        let mut sim_host = runner::SimHost::new(HostConfig::default());
+
+        let output = run(&mut sim_host, OperationBody::Inflation, None).unwrap();
+
+        assert_eq!(
+            output.logs,
+            vec!["Skipping Inflation: classic operation, not replayed".to_string()]
+        );
+        assert!(output.ledger_changes.is_empty());
     }
 }
 
