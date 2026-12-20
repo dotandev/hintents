@@ -526,6 +526,7 @@ mod contract_execution_tests {
             ledger_sequence: None,
             protocol_version: None,
             network_passphrase: None,
+            base_prng_seed: None,
         };
         let source = soroban_env_host::xdr::AccountId(
             soroban_env_host::xdr::PublicKey::PublicKeyTypeEd25519(soroban_env_host::xdr::Uint256(

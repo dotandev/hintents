@@ -265,6 +265,7 @@ pub struct HostConfig {
     budget_limits: Option<(u64, u64)>,
     calibration: Option<crate::types::ResourceCalibration>,
     memory_limit: Option<u64>,
+    base_prng_seed: Option<[u8; 32]>,
 }
 
 impl HostConfig {
@@ -288,6 +289,12 @@ impl HostConfig {
     #[must_use]
     pub fn with_memory_limit(mut self, memory_limit: Option<u64>) -> Self {
         self.memory_limit = memory_limit;
+        self
+    }
+
+    #[must_use]
+    pub fn with_base_prng_seed(mut self, base_prng_seed: Option<[u8; 32]>) -> Self {
+        self.base_prng_seed = base_prng_seed;
         self
     }
 }
@@ -414,7 +421,7 @@ impl SimHost {
 
         host.set_diagnostic_level(DiagnosticLevel::Debug)
             .expect("failed to set diagnostic level");
-        host.set_base_prng_seed(REPLAY_PRNG_SEED)
+        host.set_base_prng_seed(config.base_prng_seed.unwrap_or(REPLAY_PRNG_SEED))
             .expect("failed to seed host PRNG");
 
         debug!("simulator host initialized");
@@ -467,7 +474,7 @@ impl SimHost {
         let host = Host::with_storage_and_budget(Storage::default(), budget);
         Self::load_snapshot_into_host(&host, snapshot, &declared_footprint, replay_sequence)?;
         host.set_diagnostic_level(DiagnosticLevel::Debug)?;
-        host.set_base_prng_seed(REPLAY_PRNG_SEED)?;
+        host.set_base_prng_seed(config.base_prng_seed.unwrap_or(REPLAY_PRNG_SEED))?;
 
         debug!("simulator host restored from snapshot");
 
@@ -1139,5 +1146,43 @@ mod tests {
             .as_secs();
         // Should be within 1 second
         assert!((current as i64 - now as i64).abs() <= 1);
+    }
+
+    #[test]
+    fn test_base_prng_seed_changes_prng_output() {
+        use soroban_env_host::Env;
+
+        let default_host = SimHost::new(HostConfig::default());
+        let seeded_host =
+            SimHost::new(HostConfig::default().with_base_prng_seed(Some([0x42u8; 32])));
+
+        let default_val = default_host
+            .inner
+            .prng_u64_in_inclusive_range(0, u64::MAX)
+            .expect("prng_u64_in_inclusive_range with default seed");
+        let seeded_val = seeded_host
+            .inner
+            .prng_u64_in_inclusive_range(0, u64::MAX)
+            .expect("prng_u64_in_inclusive_range with custom seed");
+
+        assert_ne!(
+            default_val, seeded_val,
+            "setting a custom base_prng_seed must change prng_u64_in_inclusive_range output"
+        );
+
+        // Verify the custom seed is preserved across snapshot restore.
+        let mut restored_host =
+            SimHost::new(HostConfig::default().with_base_prng_seed(Some([0x42u8; 32])));
+        let snapshot = restored_host
+            .capture_snapshot()
+            .expect("snapshot should capture");
+        restored_host
+            .restore_from_snapshot(&snapshot)
+            .expect("restore should succeed");
+        let restored_val = restored_host
+            .inner
+            .prng_u64_in_inclusive_range(0, u64::MAX)
+            .expect("prng_u64_in_inclusive_range after restore");
+        assert_eq!(seeded_val, restored_val);
     }
 }

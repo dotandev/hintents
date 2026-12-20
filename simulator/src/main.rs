@@ -679,10 +679,34 @@ fn main() {
         None
     };
 
+    // Decode optional base PRNG seed (32-byte hex string)
+    let base_prng_seed = match &request.base_prng_seed {
+        Some(hex_seed) if !hex_seed.is_empty() => match hex::decode(hex_seed) {
+            Ok(bytes) if bytes.len() == 32 => {
+                let mut seed = [0u8; 32];
+                seed.copy_from_slice(&bytes);
+                Some(seed)
+            }
+            Ok(bytes) => {
+                send_error(format!(
+                    "Invalid base_prng_seed length: expected 32 bytes, got {}",
+                    bytes.len()
+                ));
+                return;
+            }
+            Err(e) => {
+                send_error(format!("Invalid base_prng_seed hex: {e}"));
+                return;
+            }
+        },
+        _ => None,
+    };
+
     // Initialize Host
     let host_config = HostConfig::default()
         .with_calibration(request.resource_calibration.clone())
-        .with_memory_limit(request.memory_limit);
+        .with_memory_limit(request.memory_limit)
+        .with_base_prng_seed(base_prng_seed);
     let mut sim_host = runner::SimHost::new(host_config);
     if let Err(e) = sim_host.apply_request_ledger_context(&request) {
         send_error(format!("Failed to set ledger context: {e}"));

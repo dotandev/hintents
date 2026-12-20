@@ -4,7 +4,17 @@
 package rpc
 
 import (
+	"bytes"
+	"context"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/binary"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
 
 	"github.com/dotandev/hintents/internal/errors"
 	"github.com/dotandev/hintents/internal/state"
@@ -497,4 +507,159 @@ func extractPostStateFromChanges(changes xdr.LedgerEntryChanges, after map[strin
 			}
 		}
 	}
+}
+
+// DeriveBasePRNGSeed computes the 32-byte base PRNG seed the same way
+// stellar-core does for a transaction in a ledger:
+// sha256(tx_set_hash || big_endian_uint32(tx_index)), returned as lowercase hex.
+func DeriveBasePRNGSeed(txSetHash [32]byte, txIndex uint32) string {
+	var buf [36]byte
+	copy(buf[:32], txSetHash[:])
+	binary.BigEndian.PutUint32(buf[32:], txIndex)
+	sum := sha256.Sum256(buf[:])
+	return hex.EncodeToString(sum[:])
+}
+
+// ExtractBasePRNGSeedFromLedgerCloseMeta decodes a base64 LedgerCloseMeta XDR,
+// locates the transaction matching txHashHex in apply order, and derives its
+// base PRNG seed from the ledger's tx-set hash and 0-based apply-order index.
+func ExtractBasePRNGSeedFromLedgerCloseMeta(lcmXDR string, txHashHex string) (string, error) {
+	raw, err := base64.StdEncoding.DecodeString(lcmXDR)
+	if err != nil {
+		return "", fmt.Errorf("decode ledger close meta base64: %w", err)
+	}
+
+	var lcm xdr.LedgerCloseMeta
+	if err := lcm.UnmarshalBinary(raw); err != nil {
+		return "", fmt.Errorf("unmarshal ledger close meta XDR: %w", err)
+	}
+
+	targetHash, err := hex.DecodeString(strings.TrimPrefix(strings.ToLower(txHashHex), "0x"))
+	if err != nil || len(targetHash) != 32 {
+		return "", fmt.Errorf("invalid transaction hash %q", txHashHex)
+	}
+
+	var txSetHash [32]byte
+	switch lcm.V {
+	case 0:
+		if lcm.V0 == nil {
+			return "", fmt.Errorf("ledger close meta v0 is nil")
+		}
+		txSetHash = lcm.V0.LedgerHeader.Header.ScpValue.TxSetHash
+		for i, txMeta := range lcm.V0.TxProcessing {
+			if bytes.Equal(txMeta.Result.TransactionHash[:], targetHash) {
+				return DeriveBasePRNGSeed(txSetHash, uint32(i)), nil
+			}
+		}
+	case 1:
+		if lcm.V1 == nil {
+			return "", fmt.Errorf("ledger close meta v1 is nil")
+		}
+		txSetHash = lcm.V1.LedgerHeader.Header.ScpValue.TxSetHash
+		for i, txMeta := range lcm.V1.TxProcessing {
+			if bytes.Equal(txMeta.Result.TransactionHash[:], targetHash) {
+				return DeriveBasePRNGSeed(txSetHash, uint32(i)), nil
+			}
+		}
+	case 2:
+		if lcm.V2 == nil {
+			return "", fmt.Errorf("ledger close meta v2 is nil")
+		}
+		txSetHash = lcm.V2.LedgerHeader.Header.ScpValue.TxSetHash
+		for i, txMeta := range lcm.V2.TxProcessing {
+			if bytes.Equal(txMeta.Result.TransactionHash[:], targetHash) {
+				return DeriveBasePRNGSeed(txSetHash, uint32(i)), nil
+			}
+		}
+	default:
+		return "", fmt.Errorf("unsupported ledger close meta version %d", lcm.V)
+	}
+
+	return "", fmt.Errorf("transaction %s not found in ledger close meta", txHashHex)
+}
+
+type getLedgersParams struct {
+	StartLedger uint32               `json:"startLedger"`
+	Pagination  getLedgersPagination `json:"pagination"`
+	XdrFormat   string               `json:"xdrFormat,omitempty"`
+}
+
+type getLedgersPagination struct {
+	Limit uint32 `json:"limit"`
+}
+
+type getLedgersResponse struct {
+	Result *struct {
+		Ledgers []struct {
+			Sequence    uint32 `json:"sequence"`
+			MetadataXdr string `json:"metadataXdr"`
+		} `json:"ledgers"`
+	} `json:"result,omitempty"`
+	Error *struct {
+		Code    int    `json:"code"`
+		Message string `json:"message"`
+	} `json:"error,omitempty"`
+}
+
+// DeriveReplayPRNGSeed fetches the ledger's LedgerCloseMeta via Soroban RPC
+// getLedgers (startLedger = ledgerSeq, limit = 1, XDR format) and derives the
+// transaction's base PRNG seed the same way stellar-core does.
+func (c *Client) DeriveReplayPRNGSeed(ctx context.Context, ledgerSeq uint32, txHash string) (string, error) {
+	if c == nil || c.SorobanURL == "" {
+		return "", fmt.Errorf("no Soroban RPC URL configured")
+	}
+	if ledgerSeq == 0 {
+		return "", fmt.Errorf("ledger sequence is zero")
+	}
+
+	payload := struct {
+		Jsonrpc string           `json:"jsonrpc"`
+		ID      int              `json:"id"`
+		Method  string           `json:"method"`
+		Params  getLedgersParams `json:"params"`
+	}{
+		Jsonrpc: "2.0",
+		ID:      1,
+		Method:  "getLedgers",
+		Params: getLedgersParams{
+			StartLedger: ledgerSeq,
+			Pagination:  getLedgersPagination{Limit: 1},
+			XdrFormat:   "base64",
+		},
+	}
+
+	reqBytes, err := json.Marshal(payload)
+	if err != nil {
+		return "", fmt.Errorf("marshal getLedgers request: %w", err)
+	}
+
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, c.SorobanURL, bytes.NewBuffer(reqBytes))
+	if err != nil {
+		return "", fmt.Errorf("create getLedgers request: %w", err)
+	}
+	httpReq.Header.Set("Content-Type", "application/json")
+
+	httpResp, err := c.getHTTPClient().Do(httpReq)
+	if err != nil {
+		return "", fmt.Errorf("soroban RPC getLedgers request: %w", err)
+	}
+	defer func() { _ = httpResp.Body.Close() }()
+
+	respBytes, err := io.ReadAll(httpResp.Body)
+	if err != nil {
+		return "", fmt.Errorf("read getLedgers response: %w", err)
+	}
+
+	var rpcResp getLedgersResponse
+	if err := json.Unmarshal(respBytes, &rpcResp); err != nil {
+		return "", fmt.Errorf("unmarshal getLedgers response: %w", err)
+	}
+	if rpcResp.Error != nil {
+		return "", fmt.Errorf("soroban RPC getLedgers error: %s", rpcResp.Error.Message)
+	}
+	if rpcResp.Result == nil || len(rpcResp.Result.Ledgers) == 0 || rpcResp.Result.Ledgers[0].MetadataXdr == "" {
+		return "", fmt.Errorf("soroban RPC getLedgers returned no metadata for ledger %d", ledgerSeq)
+	}
+
+	return ExtractBasePRNGSeedFromLedgerCloseMeta(rpcResp.Result.Ledgers[0].MetadataXdr, txHash)
 }

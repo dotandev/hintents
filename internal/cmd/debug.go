@@ -534,6 +534,13 @@ Local WASM Replay Mode:
 					collectedEntries = append(collectedEntries, snapshotEntry{ts: ts, entries: ledgerEntries})
 				}
 
+				prngSeed, prngErr := client.DeriveReplayPRNGSeed(ctx, resp.LedgerSequence, txHash)
+				prngSeedExact := prngErr == nil && prngSeed != ""
+				if !prngSeedExact {
+					logger.Logger.Warn("Could not derive exact replay PRNG seed; falling back to zeroed seed",
+						"ledger", resp.LedgerSequence, "tx", txHash, "error", prngErr)
+				}
+
 				fmt.Printf("Running simulation on %s...\n", networkFlag)
 				simReq := &simulator.SimulationRequest{
 					EnvelopeXdr:       resp.EnvelopeXdr,
@@ -542,6 +549,7 @@ Local WASM Replay Mode:
 					Timestamp:         ts,
 					LedgerSequence:    resp.LedgerSequence,
 					NetworkPassphrase: client.Config.NetworkPassphrase,
+					BasePRNGSeed:      prngSeed,
 					ProtocolVersion:   nil,
 					EnableSnapshots:   snapshotsFlag,
 					EnableAssetSafety: assetSafetyFlag,
@@ -562,6 +570,7 @@ Local WASM Replay Mode:
 				if err != nil {
 					return errors.WrapSimulationFailed(err, "")
 				}
+				simResp.PRNGSeedExact = &prngSeedExact
 				printSimulationResult(networkFlag, simResp)
 				reportFlamegraph(txHash, simResp)
 				if assetSafetyFlag {
@@ -601,6 +610,8 @@ Local WASM Replay Mode:
 						entries = simulator.MergeLedgerOverrides(entries, overrideEntries)
 						fmt.Printf("Applied %d mock ledger override entries to primary comparison\n", len(overrideEntries))
 					}
+					primaryPRNGSeed, primaryPRNGErr := client.DeriveReplayPRNGSeed(ctx, resp.LedgerSequence, txHash)
+					primaryPRNGExact := primaryPRNGErr == nil && primaryPRNGSeed != ""
 					primaryReq := &simulator.SimulationRequest{
 						EnvelopeXdr:       resp.EnvelopeXdr,
 						ResultMetaXdr:     resp.ResultMetaXdr,
@@ -609,9 +620,13 @@ Local WASM Replay Mode:
 						LedgerSequence:    resp.LedgerSequence,
 						EnableSnapshots:   snapshotsFlag,
 						NetworkPassphrase: client.Config.NetworkPassphrase,
+						BasePRNGSeed:      primaryPRNGSeed,
 					}
 					applySimulationFeeMocks(primaryReq)
 					primaryResult, primaryErr = runner.Run(ctx, primaryReq)
+					if primaryResult != nil {
+						primaryResult.PRNGSeedExact = &primaryPRNGExact
+					}
 				}()
 
 				go func() {
@@ -646,6 +661,8 @@ Local WASM Replay Mode:
 						fmt.Printf("Applied %d mock ledger override entries to compare comparison\n", len(overrideEntries))
 					}
 
+					comparePRNGSeed, comparePRNGErr := compareClient.DeriveReplayPRNGSeed(ctx, compareResp.LedgerSequence, txHash)
+					comparePRNGExact := comparePRNGErr == nil && comparePRNGSeed != ""
 					compareReq := &simulator.SimulationRequest{
 						EnvelopeXdr:       compareResp.EnvelopeXdr,
 						ResultMetaXdr:     compareResp.ResultMetaXdr,
@@ -654,9 +671,13 @@ Local WASM Replay Mode:
 						LedgerSequence:    compareResp.LedgerSequence,
 						EnableSnapshots:   snapshotsFlag,
 						NetworkPassphrase: compareClient.Config.NetworkPassphrase,
+						BasePRNGSeed:      comparePRNGSeed,
 					}
 					applySimulationFeeMocks(compareReq)
 					compareResult, compareErr = runner.Run(ctx, compareReq)
+					if compareResult != nil {
+						compareResult.PRNGSeedExact = &comparePRNGExact
+					}
 				}()
 
 				wg.Wait()
@@ -1359,6 +1380,13 @@ func printSimulationResult(network string, res *simulator.SimulationResponse) {
 	fmt.Printf("  %s  Snapshot: %s\n", visualizer.Info(), visualizer.Colorize(string(snapshotStatus), snapshotColor))
 	if !snapshotStatus.IsHealthy() {
 		fmt.Printf("       %s\n", visualizer.Colorize(snapshotStatus.StatusMessage(), "yellow"))
+	}
+
+	if res.PRNGSeedExact != nil && !*res.PRNGSeedExact {
+		fmt.Printf("  %s  PRNG Seed: %s\n",
+			visualizer.Warning(),
+			visualizer.Colorize("approximate (zeroed seed; contracts using PRNG may diverge)", "yellow"),
+		)
 	}
 
 	// Error message — always red
