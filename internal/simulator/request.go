@@ -28,6 +28,9 @@ type SimulationRequest struct {
 	// are bound to; with it auth entries are enforced as on chain, without it
 	// they are only recorded.
 	NetworkPassphrase string  `json:"network_passphrase,omitempty"`
+	// BasePRNGSeed is the 32-byte hex-encoded base PRNG seed derived from the
+	// ledger's transaction set (sha256(tx_set_hash || be32(tx_index))).
+	BasePRNGSeed      string  `json:"base_prng_seed,omitempty"`
 	MockBaseFee       *uint32 `json:"mock_base_fee,omitempty"`
 	MockGasPrice      *uint64 `json:"mock_gas_price,omitempty"`
 	MemoryLimit       *uint64 `json:"memory_limit,omitempty"`

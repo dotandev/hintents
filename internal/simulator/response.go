@@ -25,6 +25,7 @@ type SimulationResponse struct {
 	WasmOffset         *uint64              `json:"wasm_offset,omitempty"`
 	LinearMemoryDump   string               `json:"linear_memory_dump,omitempty"`
 	AssetAnomalies     []AssetAnomaly       `json:"asset_anomalies,omitempty"`
+	PRNGSeedExact      *bool                `json:"prng_seed_exact,omitempty"`
 }
 
 type AssetAnomaly struct {

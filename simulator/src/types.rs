@@ -85,6 +85,11 @@ pub struct SimulationRequest {
     /// chain; without it authorization is recorded instead of enforced.
     #[serde(default)]
     pub network_passphrase: Option<String>,
+    /// Optional 32-byte hex-encoded base PRNG seed derived from the ledger's
+    /// transaction set (`sha256(tx_set_hash || be32(tx_index))`). When omitted,
+    /// the host falls back to a zeroed seed.
+    #[serde(default)]
+    pub base_prng_seed: Option<String>,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone)]
