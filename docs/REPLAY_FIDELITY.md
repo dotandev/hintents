@@ -8,10 +8,10 @@ specific, diagnosed divergences between local replay and on-chain reality.
 
 The golden replay suite (`internal/simulator/golden_replay_test.go`,
 ROADMAP.md §1.2) is what surfaces these in practice: it replays real, pinned
-transactions and asserts the local result matches what the network recorded.
-All three fixtures currently match; divergences the repo knows about are
-tracked as `knownLimitations` entries in that file rather than hidden or
-silently passed.
+testnet and mainnet transactions (listed in `testdata/golden/README.md`) and
+asserts the local result matches what the network recorded. Divergences the
+repo knows about are tracked as `knownLimitations` entries in that file rather
+than hidden or silently passed.
 
 ## 1. Authorization did not reach the host (fixed)
 
@@ -84,23 +84,24 @@ full account.
 archive reader) is wired into the replay-state resolution path as a fallback
 when live RPC no longer has the data.
 
-## 3. Mainnet transactions currently can't be captured as golden fixtures at all
+## 3. Mainnet golden fixture capture requires a Soroban RPC endpoint (fixed)
 
-**Status: documented, not fixed; related to item 2 but distinct.**
+**Status: fixed for golden fixture capture.**
 
-Separately from the historical-data problem above, **current** mainnet
-transactions also failed fixture capture: Horizon no longer serves
-`result_meta_xdr` for mainnet transactions (confirmed directly — present and
-populated for a testnet transaction, empty for an equally recent mainnet
-one), and the client's fallback to Soroban RPC's `getTransaction` via the
-public demo endpoint (`ValidationCloudMainnet`) did not succeed either. The
-golden suite is testnet-only for now as a result; ROADMAP.md §1.2's ask for
-"mainnet and testnet" fixtures isn't fully met yet.
+Horizon no longer serves `result_meta_xdr` for mainnet transactions (confirmed
+directly — present and populated for a testnet transaction, empty for an
+equally recent mainnet one), and the public demo endpoint fallback
+(`ValidationCloudMainnet`) did not succeed during earlier capture attempts.
 
-**Closes when:** either a reliable mainnet Soroban RPC endpoint is identified
-and wired in (possibly requiring an API key rather than the public demo
-endpoint), or mainnet's own archival/history-archive access (item 2) covers
-this too.
+`TestGenerateGoldenFixtures` (`internal/simulator/golden_capture_test.go`) now
+reads `ERST_GOLDEN_MAINNET_RPC` from the environment and fetches
+`result_meta_xdr` directly from Soroban RPC's `getTransaction` for mainnet
+targets instead of relying on Horizon. When `ERST_GOLDEN_MAINNET_RPC` is unset,
+mainnet capture is skipped loudly. Three mainnet fixtures (two successes and
+one failure) are checked into `testdata/golden/`.
+
+Historical mainnet transactions outside Soroban RPC's rolling retention window
+remain subject to item 2 (no archival ledger-state source).
 
 ## 4. Every replay runs under ledger protocol 30
 

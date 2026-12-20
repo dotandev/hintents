@@ -4,9 +4,12 @@
 package simulator
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -56,51 +59,108 @@ type goldenFixtureTarget struct {
 	txHash  string
 }
 
-// goldenFixtureTargets are real, current testnet transactions, not
-// historical ones, and not mainnet. Two things ruled those out, both
-// documented in full in docs/REPLAY_FIDELITY.md:
+// goldenFixtureTargets are real, pinned testnet and mainnet transactions.
 //
-//   - An earlier attempt pinned transactions from testnet's protocol-27 era
-//     specifically (matching the pinned soroban-env-host build), found by
-//     binary-searching Horizon for the 27→28 ledger boundary. Every one
-//     failed ResolveReplayState with "EOF while decoding 4 bytes": Soroban
-//     RPC's getTransaction only retains result-meta XDR for a short rolling
-//     window, far shorter than Horizon's transaction history. By the time a
-//     network's protocol has moved past 27 (both already have, to 29), the
-//     XDR data needed to replay a transaction from that now-past era has
-//     typically already expired from RPC — it isn't just stale, it's gone.
-//     This is a sharper version of the "no archival ledger-state source" gap
-//     in ROADMAP.md §1.3.
-//   - Mainnet: Horizon no longer serves result_meta_xdr for mainnet
-//     transactions at all (confirmed directly — present and populated on
-//     testnet, empty on mainnet for an equally recent transaction), and the
-//     client's fallback to Soroban RPC's getTransaction via the public demo
-//     endpoint didn't succeed either. Scoped out for this pass rather than
-//     chasing a reliable mainnet RPC endpoint; see docs/REPLAY_FIDELITY.md.
+// Why current rather than historical transactions: Soroban RPC's getTransaction
+// only retains result-meta XDR for a short rolling window, far shorter than
+// Horizon's transaction history. Once a network's protocol moves past an older
+// era, the XDR data needed to replay a transaction from that era has typically
+// expired from RPC. See docs/REPLAY_FIDELITY.md §2.
 //
-// So: current testnet transactions, fully fetchable today. Their captured
-// ProtocolVersion is real (29 at capture time) but TestGoldenReplay does not
-// pass it to the simulator — the host is pinned to 27 and rejects a declared
-// protocol newer than itself with exactly the "contract protocol number is
-// newer than host" error ROADMAP §1.1 opens with. golden_replay_test.go
-// leaves ProtocolVersion unset, matching what `erst debug` does today
-// without an explicit --protocol-version override.
+// Mainnet capture requires ERST_GOLDEN_MAINNET_RPC to be set to a working
+// mainnet Soroban RPC endpoint (Horizon no longer serves result_meta_xdr for
+// mainnet transactions). When ERST_GOLDEN_MAINNET_RPC is unset, mainnet
+// targets are skipped loudly during TestGenerateGoldenFixtures.
 var goldenFixtureTargets = []goldenFixtureTarget{
+	// --- Testnet: existing baseline fixtures ---
 	// Clean success: on-chain succeeded, replay succeeds.
 	{network: rpc.Testnet, txHash: "255181d413307b6e466f5b146f8d37d503f3b08207ccf2b0afe86f6a335d16c9"},
 	// Clean failure: on-chain failed (archived contract-data entry, TTL
 	// expired before replay), replay fails the same way.
 	{network: rpc.Testnet, txHash: "f605fb6ad8d2d34f8ea0f6ad1832d2b1047ef17fad4ad1ea74f6b9d97f6eab11"},
-	// Known-limitation case, kept deliberately: on-chain SUCCEEDED
-	// (confirmed directly against Horizon), but replay fails with
-	// Auth/InvalidAction on a require_auth check. This is exactly the
-	// real-world shape of ROADMAP §1.3 item 2 ("network_id is zeroed...
-	// anything verifying an auth signature against the network passphrase
-	// will diverge") — see golden_replay_test.go's knownLimitations map and
-	// docs/REPLAY_FIDELITY.md. Kept in the suite as a live regression
-	// tracker: it will start failing TestGoldenReplay's own skip-assertion
-	// (and need the map entry removed) the day that gap gets fixed.
+	// Address-authenticated success (previously diverged before auth entries
+	// and network passphrase were wired into the host).
 	{network: rpc.Testnet, txHash: "4802624d9c980ab188a0a837419a22c2900febe094556e8cedf5e77363c97606"},
+
+	// --- Testnet: Soroban failure kinds ---
+	// Budget / resource limit exceeded (INVOKE_HOST_FUNCTION_RESOURCE_LIMIT_EXCEEDED).
+	{network: rpc.Testnet, txHash: "e52663548cfe7f07abd293e583daacda1c42f2be5bca098d2cce367c33f0127f"},
+	// Archived entry (needs restore): trying to access an archived contract data entry.
+	{network: rpc.Testnet, txHash: "3551a99362919fb994b576f44c3b505bfa0ad9292d77c6ad8db7ee8c1c4b1b29"},
+	// Authorization failure: Unauthorized function call for address.
+	{network: rpc.Testnet, txHash: "30eca47c0e841efbcaad800adf70f3729099b8a234fc181a1af15b9c0a4826b8"},
+	// Contract error (#[contracterror]): contract swap trapped with contract error.
+	{network: rpc.Testnet, txHash: "02c6d46105857d9e12b26201d25c23425d790c3c6786914df4b116154ad5de3f"},
+	// Insufficient refundable fee (INVOKE_HOST_FUNCTION_INSUFFICIENT_REFUNDABLE_FEE).
+	{network: rpc.Testnet, txHash: "5167ed71352ac02cfb24e2077ae07de960a52e301951571a33fe070cc0553961"},
+	// SAC native transfer below reserve ("resulting balance is not within the allowed range").
+	{network: rpc.Testnet, txHash: "6a5df0c76e32f5ce1e185097f8c7f0406ddbbc8fe05616154601b194556e8924"},
+
+	// --- Testnet: additional successes ---
+	// SAC transfer success.
+	{network: rpc.Testnet, txHash: "3f23df5ff635d7bf1ac2a494072e6e6be7ef0aa9061c497c593772d963a1908c"},
+	// Cross-contract call success (DEX swap invoking token transfer).
+	{network: rpc.Testnet, txHash: "a8a667d036ea84749b6a06d4c39592468f42bde7690194695856d11c94634d68"},
+
+	// --- Mainnet: successes and failure (captured via ERST_GOLDEN_MAINNET_RPC) ---
+	// Mainnet success 1.
+	{network: rpc.Mainnet, txHash: "3942f520b2519ee59e91a0281762f39dff5e14a2cfb15f2bed5eedc3106da585"},
+	// Mainnet success 2.
+	{network: rpc.Mainnet, txHash: "a129b5c660f6b2de06b787b51cb88c050a5c0fd847e67b78cacb2c9a86c468cb"},
+	// Mainnet failure 1.
+	{network: rpc.Mainnet, txHash: "6a65026ef6cec2572e7165dc8a796498d38ba36e69963fb390ec65d51480e9d1"},
+}
+
+// fetchMainnetResultMeta queries Soroban RPC's getTransaction directly for
+// resultMetaXdr, because Horizon no longer populates result_meta_xdr for
+// mainnet transactions.
+func fetchMainnetResultMeta(ctx context.Context, rpcURL, txHash string) (string, error) {
+	payload, err := json.Marshal(map[string]any{
+		"jsonrpc": "2.0",
+		"id":      1,
+		"method":  "getTransaction",
+		"params":  map[string]string{"hash": txHash},
+	})
+	if err != nil {
+		return "", fmt.Errorf("marshal getTransaction request: %w", err)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, rpcURL, bytes.NewReader(payload))
+	if err != nil {
+		return "", fmt.Errorf("create getTransaction request: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("soroban RPC getTransaction: %w", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return "", fmt.Errorf("read getTransaction response: %w", err)
+	}
+
+	var rpcResp struct {
+		Result *struct {
+			Status        string `json:"status"`
+			ResultMetaXdr string `json:"resultMetaXdr"`
+		} `json:"result"`
+		Error *struct {
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(body, &rpcResp); err != nil {
+		return "", fmt.Errorf("unmarshal getTransaction response: %w", err)
+	}
+	if rpcResp.Error != nil {
+		return "", fmt.Errorf("soroban RPC error: %s", rpcResp.Error.Message)
+	}
+	if rpcResp.Result == nil || rpcResp.Result.ResultMetaXdr == "" {
+		return "", fmt.Errorf("soroban RPC getTransaction returned no resultMetaXdr for %s", txHash)
+	}
+	return rpcResp.Result.ResultMetaXdr, nil
 }
 
 // TestGenerateGoldenFixtures captures goldenFixtureTargets from live RPC and
@@ -123,10 +183,22 @@ func TestGenerateGoldenFixtures(t *testing.T) {
 		t.Fatalf("failed to create %s: %v", outDir, err)
 	}
 
+	mainnetRPC := os.Getenv("ERST_GOLDEN_MAINNET_RPC")
+
 	for _, target := range goldenFixtureTargets {
 		target := target
 		t.Run(fmt.Sprintf("%s_%s", target.network, target.txHash[:12]), func(t *testing.T) {
-			client, err := rpc.NewClient(rpc.WithNetwork(target.network))
+			opts := []rpc.ClientOption{rpc.WithNetwork(target.network)}
+			if target.network == rpc.Mainnet {
+				if mainnetRPC == "" {
+					t.Skipf("Skipping mainnet fixture %s: ERST_GOLDEN_MAINNET_RPC is not set "+
+						"(set ERST_GOLDEN_MAINNET_RPC to a mainnet Soroban RPC URL to capture mainnet fixtures)",
+						target.txHash)
+				}
+				opts = append(opts, rpc.WithSorobanURL(mainnetRPC))
+			}
+
+			client, err := rpc.NewClient(opts...)
 			if err != nil {
 				t.Fatalf("failed to build RPC client: %v", err)
 			}
@@ -137,6 +209,16 @@ func TestGenerateGoldenFixtures(t *testing.T) {
 			resp, err := client.GetTransaction(ctx, target.txHash)
 			if err != nil {
 				t.Fatalf("GetTransaction(%s): %v", target.txHash, err)
+			}
+
+			// Horizon no longer returns result_meta_xdr for mainnet transactions;
+			// always read it from Soroban RPC getTransaction for mainnet.
+			if target.network == rpc.Mainnet {
+				metaXdr, err := fetchMainnetResultMeta(ctx, mainnetRPC, target.txHash)
+				if err != nil {
+					t.Fatalf("fetchMainnetResultMeta(%s): %v", target.txHash, err)
+				}
+				resp.ResultMetaXdr = metaXdr
 			}
 
 			ledgerEntries, err := client.ResolveReplayState(ctx, resp.EnvelopeXdr, resp.ResultMetaXdr)
