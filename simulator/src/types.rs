@@ -134,7 +134,7 @@ pub struct SimulationResponse {
     pub pprof_profile: Option<String>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Clone)]
 pub struct DiagnosticEvent {
     pub event_type: String,
     pub contract_id: Option<String>,
@@ -157,6 +157,14 @@ pub struct DiagnosticEvent {
 pub struct CategorizedEvent {
     pub category: String,
     pub event: DiagnosticEvent,
+}
+
+#[derive(Debug, Default)]
+pub struct InvocationEvents {
+    pub events: Vec<String>,
+    pub diagnostic_events: Vec<DiagnosticEvent>,
+    pub categorized_events: Vec<CategorizedEvent>,
+    pub logs: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]

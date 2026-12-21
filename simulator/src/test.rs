@@ -492,8 +492,9 @@ mod contract_execution_tests {
 
         // Create empty operations vector
         let operations: VecM<Operation, 100> = VecM::default();
-        let sim_host = crate::runner::SimHost::new(crate::runner::HostConfig::default());
+        let mut sim_host = crate::runner::SimHost::new(crate::runner::HostConfig::default());
         let mut coverage = CoverageTracker::default();
+        let mut invocation_events = crate::types::InvocationEvents::default();
 
         // Should succeed with empty operations
         let request = crate::types::SimulationRequest {
@@ -532,7 +533,15 @@ mod contract_execution_tests {
                 [0u8; 32],
             )),
         );
-        let result = execute_operations(&sim_host, &operations, &source, &request, &mut coverage);
+        let result = execute_operations(
+            &mut sim_host,
+            &operations,
+            &source,
+            &request,
+            None,
+            &mut coverage,
+            &mut invocation_events,
+        );
         assert!(result.is_ok());
 
         let logs = result.unwrap();
