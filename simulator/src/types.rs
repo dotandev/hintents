@@ -85,6 +85,9 @@ pub struct SimulationRequest {
     /// protocol this host build supports.
     #[serde(default)]
     pub protocol_version: Option<u32>,
+    /// Ledger base reserve in stroops, used for native-asset minimum-balance checks.
+    #[serde(default)]
+    pub base_reserve: Option<u32>,
     /// Passphrase of the network the transaction ran on. Its SHA-256 is the
     /// network id every address-credential signature is bound to, so with it
     /// the transaction's authorization entries are enforced exactly as on

@@ -88,6 +88,8 @@ var (
 	stepBackFlag         int
 )
 
+const fallbackBaseReserve uint32 = 5_000_000
+
 // DebugCommand holds dependencies for the debug command
 type DebugCommand struct {
 	Runner simulator.RunnerInterface
@@ -501,18 +503,25 @@ Local WASM Replay Mode:
 		defer runner.Close()
 
 		var ledgerProtocol uint32
+		baseReserve := fallbackBaseReserve
 		if resp.LedgerSequence > 0 {
 			header, headerErr := client.GetLedgerHeader(ctx, resp.LedgerSequence)
 			if headerErr != nil {
-				fmt.Printf("%s Could not fetch ledger protocol for ledger %d: %v\n",
-					visualizer.Warning(), resp.LedgerSequence, headerErr)
+				fmt.Printf("%s Could not fetch ledger header for ledger %d: %v; using fallback base reserve %d stroops.\n",
+					visualizer.Warning(), resp.LedgerSequence, headerErr, fallbackBaseReserve)
 			} else {
 				ledgerProtocol = header.ProtocolVersion
 				fmt.Printf("Transaction ledger protocol: %d\n", ledgerProtocol)
+				if header.BaseReserve > 0 {
+					baseReserve = uint32(header.BaseReserve)
+				} else {
+					fmt.Printf("%s Ledger header has no positive base reserve; using fallback %d stroops.\n",
+						visualizer.Warning(), fallbackBaseReserve)
+				}
 			}
 		} else {
-			fmt.Printf("%s Transaction response has no ledger sequence; using default simulator host protocol %d.\n",
-				visualizer.Warning(), simulator.HostProtocolVersion)
+			fmt.Printf("%s Transaction response has no ledger sequence; using default simulator host protocol %d and fallback base reserve %d stroops.\n",
+				visualizer.Warning(), simulator.HostProtocolVersion, fallbackBaseReserve)
 		}
 
 		targetProtocol := ledgerProtocol
@@ -609,6 +618,7 @@ Local WASM Replay Mode:
 					LedgerSequence:    resp.LedgerSequence,
 					NetworkPassphrase: client.Config.NetworkPassphrase,
 					ProtocolVersion:   primaryProtocolVersion,
+					BaseReserve:       &baseReserve,
 					EnableSnapshots:   snapshotsFlag,
 					EnableAssetSafety: assetSafetyFlag,
 					Profile:           ProfileFlag,
@@ -707,6 +717,7 @@ Local WASM Replay Mode:
 						EnableSnapshots:   snapshotsFlag,
 						NetworkPassphrase: client.Config.NetworkPassphrase,
 						ProtocolVersion:   primaryProtocolVersion,
+						BaseReserve:       &baseReserve,
 					}
 					applyStateArchivalSettings(primaryReq, archivalSettings)
 					applySimulationFeeMocks(primaryReq)
@@ -739,14 +750,26 @@ Local WASM Replay Mode:
 						return
 					}
 					compareProtocol := protocolVersionFlag
-					if compareProtocol == 0 && compareResp.LedgerSequence > 0 {
+					compareBaseReserve := fallbackBaseReserve
+					if compareResp.LedgerSequence > 0 {
 						header, headerErr := compareClient.GetLedgerHeader(ctx, compareResp.LedgerSequence)
 						if headerErr != nil {
-							fmt.Printf("%s Could not fetch ledger protocol for %s ledger %d: %v\n",
-								visualizer.Warning(), compareNetworkFlag, compareResp.LedgerSequence, headerErr)
+							fmt.Printf("%s Could not fetch ledger header for %s ledger %d: %v; using fallback base reserve %d stroops.\n",
+								visualizer.Warning(), compareNetworkFlag, compareResp.LedgerSequence, headerErr, fallbackBaseReserve)
 						} else {
-							compareProtocol = header.ProtocolVersion
+							if compareProtocol == 0 {
+								compareProtocol = header.ProtocolVersion
+							}
+							if header.BaseReserve > 0 {
+								compareBaseReserve = uint32(header.BaseReserve)
+							} else {
+								fmt.Printf("%s %s ledger header has no positive base reserve; using fallback %d stroops.\n",
+									visualizer.Warning(), compareNetworkFlag, fallbackBaseReserve)
+							}
 						}
+					} else {
+						fmt.Printf("%s %s transaction has no ledger sequence; using fallback base reserve %d stroops.\n",
+							visualizer.Warning(), compareNetworkFlag, fallbackBaseReserve)
 					}
 					compareRunner, compareProtocolVersion := runner, (*uint32)(nil)
 					if compareProtocol > 0 {
@@ -781,6 +804,7 @@ Local WASM Replay Mode:
 						EnableSnapshots:   snapshotsFlag,
 						NetworkPassphrase: compareClient.Config.NetworkPassphrase,
 						ProtocolVersion:   compareProtocolVersion,
+						BaseReserve:       &compareBaseReserve,
 					}
 					applyStateArchivalSettings(compareReq, compareArchivalSettings)
 					applySimulationFeeMocks(compareReq)

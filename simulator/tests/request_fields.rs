@@ -76,11 +76,13 @@ fn protocol_version_and_clock_fields_reach_host_ledger_info() {
         "ledger_timestamp": 1_700_000_000_u64,
         "clock_advance_seconds": 3_600_i64,
         "protocol_version": expected_proto,
+        "base_reserve": 5_000_000,
     }));
 
     let request: SimulationRequest =
         serde_json::from_str(&payload).expect("SimulationRequest JSON should deserialize");
     assert_eq!(request.protocol_version, Some(expected_proto));
+    assert_eq!(request.base_reserve, Some(5_000_000));
     assert_eq!(request.ledger_timestamp, Some(1_700_000_000));
     assert_eq!(request.clock_advance_seconds, Some(3_600));
 
@@ -94,6 +96,7 @@ fn protocol_version_and_clock_fields_reach_host_ledger_info() {
     assert_eq!(info.protocol_version, expected_proto);
     assert_eq!(info.sequence_number, 512);
     assert_eq!(info.timestamp, 1_700_003_600);
+    assert_eq!(info.base_reserve, 5_000_000);
     assert_eq!(host.get_clock(), 1_700_003_600);
 }
 

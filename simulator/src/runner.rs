@@ -37,6 +37,8 @@ pub fn host_protocol_version() -> u32 {
 const DEFAULT_MIN_TEMP_ENTRY_TTL: u32 = 16;
 const DEFAULT_MIN_PERSISTENT_ENTRY_TTL: u32 = 4096;
 const DEFAULT_MAX_ENTRY_TTL: u32 = 6_312_000;
+// Stellar's ledger header stores the network base reserve in stroops.
+const DEFAULT_BASE_RESERVE: u32 = 5_000_000;
 
 fn enforce_disk_read_bytes(
     resources: &SorobanResources,
@@ -1188,7 +1190,7 @@ impl SimHost {
             sequence_number: sequence,
             timestamp: timestamp.unwrap_or_else(|| self.clock.get_clock()),
             network_id: [0u8; 32],
-            base_reserve: 10,
+            base_reserve: DEFAULT_BASE_RESERVE,
             min_temp_entry_ttl: DEFAULT_MIN_TEMP_ENTRY_TTL,
             min_persistent_entry_ttl: DEFAULT_MIN_PERSISTENT_ENTRY_TTL,
             max_entry_ttl: DEFAULT_MAX_ENTRY_TTL,
@@ -1200,6 +1202,9 @@ impl SimHost {
         }
         if let Some(version) = protocol_version {
             info.protocol_version = version;
+        }
+        if let Some(base_reserve) = request.and_then(|request| request.base_reserve) {
+            info.base_reserve = base_reserve;
         }
         if let Some(min_temp_entry_ttl) = request.and_then(|request| request.min_temp_entry_ttl) {
             info.min_temp_entry_ttl = min_temp_entry_ttl;
@@ -1308,11 +1313,14 @@ impl Drop for SimHost {
 mod tests {
     use super::*;
     use crate::soroban_env_host::xdr::{
-        AccountId, ContractDataDurability, ContractDataEntry, ContractId, Hash, LedgerEntry,
+        AccountEntry, AccountEntryExt, AccountId, Asset, ContractDataDurability,
+        ContractDataEntry, ContractId, Hash, Int128Parts, InvokeContractArgs, LedgerEntry,
         LedgerEntryData, LedgerEntryExt, LedgerFootprint, LedgerKey, LedgerKeyAccount,
-        LedgerKeyContractData, PublicKey, ScAddress, ScVal, SorobanResources, Uint256,
+        LedgerKeyContractData, PublicKey, ScAddress, ScSymbol, ScVal, SequenceNumber,
+        SorobanResources, String32, StringM, Thresholds, Uint256,
     };
     use crate::soroban_env_host::EnvBase;
+    use std::str::FromStr;
 
     const TIMEOUT_TEST_SLEEP_ENV: &str = "ERST_SIM_TIMEOUT_TEST_SLEEP";
 
@@ -1406,6 +1414,7 @@ mod tests {
         let info = host.ledger_info().expect("ledger info should be available");
         assert_eq!(info.sequence_number, 0);
         assert_eq!(info.protocol_version, host_protocol_version());
+        assert_eq!(info.base_reserve, DEFAULT_BASE_RESERVE);
     }
 
     #[test]
@@ -1428,6 +1437,97 @@ mod tests {
         assert_eq!(info.min_temp_entry_ttl, 23);
         assert_eq!(info.min_persistent_entry_ttl, 4567);
         assert_eq!(info.max_entry_ttl, 7_654_321);
+    }
+
+    #[test]
+    fn request_base_reserve_is_applied_to_ledger_info() {
+        for expected_base_reserve in [5_000_000, 10] {
+            let mut host = SimHost::new(HostConfig::default());
+            let request: crate::types::SimulationRequest =
+                serde_json::from_value(serde_json::json!({
+                    "envelope_xdr": "",
+                    "result_meta_xdr": "",
+                    "enable_optimization_advisor": false,
+                    "base_reserve": expected_base_reserve,
+                }))
+                .expect("request with base reserve should deserialize");
+
+            host.apply_request_ledger_context(&request)
+                .expect("request ledger context should be applied");
+
+            let info = host.ledger_info().expect("ledger info should be available");
+            assert_eq!(info.base_reserve, expected_base_reserve);
+        }
+    }
+
+    fn add_test_account(host: &Host, account_id: AccountId, balance: i64) {
+        let key = Rc::new(LedgerKey::Account(LedgerKeyAccount {
+            account_id: account_id.clone(),
+        }));
+        let entry = Rc::new(LedgerEntry {
+            last_modified_ledger_seq: 1,
+            data: LedgerEntryData::Account(AccountEntry {
+                account_id,
+                balance,
+                seq_num: SequenceNumber(0),
+                num_sub_entries: 0,
+                inflation_dest: None,
+                flags: 0,
+                home_domain: String32(StringM::from_str("").unwrap()),
+                thresholds: Thresholds([1, 0, 0, 0]),
+                signers: Default::default(),
+                ext: AccountEntryExt::V0,
+            }),
+            ext: LedgerEntryExt::V0,
+        });
+        host.setup_storage_entry(key, Some((entry, None)), AccessType::ReadWrite)
+            .expect("test account should be stored");
+    }
+
+    fn run_native_sac_transfer(base_reserve: u32) -> Result<ScVal, HostError> {
+        let host = Host::test_host_with_recording_footprint();
+        host.with_mut_ledger_info(|info| info.base_reserve = base_reserve)?;
+
+        let sender = AccountId(PublicKey::PublicKeyTypeEd25519(Uint256([1; 32])));
+        let recipient = AccountId(PublicKey::PublicKeyTypeEd25519(Uint256([2; 32])));
+        add_test_account(&host, sender.clone(), 11_000_000);
+        add_test_account(&host, recipient.clone(), 20_000_000);
+
+        let asset_xdr = Asset::Native
+            .to_xdr(Limits::none())
+            .expect("native asset should serialize");
+        let asset = host.bytes_new_from_slice(&asset_xdr)?;
+        let sac_address = host.create_asset_contract(asset)?;
+        let contract_address = host.scaddress_from_address(sac_address)?;
+        host.set_source_account(sender.clone())?;
+        host.switch_to_recording_auth(false)?;
+
+        host.invoke_function(HostFunction::InvokeContract(InvokeContractArgs {
+            contract_address,
+            function_name: ScSymbol("transfer".try_into().unwrap()),
+            args: vec![
+                ScVal::Address(ScAddress::Account(sender)),
+                ScVal::Address(ScAddress::Account(recipient)),
+                ScVal::I128(Int128Parts {
+                    hi: 0,
+                    lo: 2_000_000,
+                }),
+            ]
+            .try_into()
+            .unwrap(),
+        }))
+    }
+
+    #[test]
+    fn sac_native_transfer_respects_ledger_base_reserve() {
+        assert!(
+            run_native_sac_transfer(5_000_000).is_err(),
+            "transfer below the two-reserve minimum must fail"
+        );
+        assert!(
+            run_native_sac_transfer(10).is_ok(),
+            "the same transfer should pass with a 10-stroop reserve"
+        );
     }
 
     #[test]
