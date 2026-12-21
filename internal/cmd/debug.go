@@ -173,11 +173,17 @@ func (d *DebugCommand) runDebug(cmd *cobra.Command, cmdArgs []string) error {
 	}
 
 	fmt.Printf("Transaction fetched successfully. Envelope size: %d bytes\n", len(resp.EnvelopeXdr))
+	archivalSettings, settingsErr := client.GetStateArchivalSettings(cmd.Context())
+	if settingsErr != nil {
+		fmt.Printf("%s Could not fetch state archival TTL settings from %s: %v; replay will use simulator fallback values.\n",
+			visualizer.Warning(), networkFlag, settingsErr)
+	}
 
 	simReq := &simulator.SimulationRequest{
 		EnvelopeXdr:   resp.EnvelopeXdr,
 		ResultMetaXdr: resp.ResultMetaXdr,
 	}
+	applyStateArchivalSettings(simReq, archivalSettings)
 	_, err = d.Runner.Run(cmd.Context(), simReq)
 	if err != nil {
 		return errors.WrapSimulationFailed(err, txHash)
@@ -458,6 +464,11 @@ Local WASM Replay Mode:
 		}
 
 		fmt.Printf("Transaction fetched successfully. Envelope size: %d bytes\n", len(resp.EnvelopeXdr))
+		archivalSettings, archivalSettingsErr := client.GetStateArchivalSettings(ctx)
+		if archivalSettingsErr != nil {
+			fmt.Printf("%s Could not fetch state archival TTL settings from %s: %v; replay will use simulator fallback values.\n",
+				visualizer.Warning(), networkFlag, archivalSettingsErr)
+		}
 
 		// Load config to get MaxTraceDepth for decoder calls
 		cfg, _ := config.Load()
@@ -547,6 +558,7 @@ Local WASM Replay Mode:
 					EnableAssetSafety: assetSafetyFlag,
 					Profile:           ProfileFlag,
 				}
+				applyStateArchivalSettings(simReq, archivalSettings)
 
 				// Apply protocol version override if specified
 				if protocolVersionFlag > 0 {
@@ -610,6 +622,7 @@ Local WASM Replay Mode:
 						EnableSnapshots:   snapshotsFlag,
 						NetworkPassphrase: client.Config.NetworkPassphrase,
 					}
+					applyStateArchivalSettings(primaryReq, archivalSettings)
 					applySimulationFeeMocks(primaryReq)
 					primaryResult, primaryErr = runner.Run(ctx, primaryReq)
 				}()
@@ -627,6 +640,11 @@ Local WASM Replay Mode:
 					}
 					if noCacheFlag {
 						compareClient.CacheEnabled = false
+					}
+					compareArchivalSettings, settingsErr := compareClient.GetStateArchivalSettings(ctx)
+					if settingsErr != nil {
+						fmt.Printf("%s Could not fetch state archival TTL settings from %s: %v; replay will use simulator fallback values.\n",
+							visualizer.Warning(), compareNetworkFlag, settingsErr)
 					}
 
 					compareResp, txErr := compareClient.GetTransaction(ctx, txHash)
@@ -655,6 +673,7 @@ Local WASM Replay Mode:
 						EnableSnapshots:   snapshotsFlag,
 						NetworkPassphrase: compareClient.Config.NetworkPassphrase,
 					}
+					applyStateArchivalSettings(compareReq, compareArchivalSettings)
 					applySimulationFeeMocks(compareReq)
 					compareResult, compareErr = runner.Run(ctx, compareReq)
 				}()
@@ -819,6 +838,7 @@ Local WASM Replay Mode:
 			ResultMetaXdr:   resp.ResultMetaXdr,
 			EnableSnapshots: snapshotsFlag,
 		}
+		applyStateArchivalSettings(simReq, archivalSettings)
 		applySimulationFeeMocks(simReq)
 		simReqJSON, err := json.Marshal(simReq)
 		if err != nil {
@@ -1671,6 +1691,19 @@ func applySimulationFeeMocks(req *simulator.SimulationRequest) {
 		gasPrice := mockGasPriceFlag
 		req.MockGasPrice = &gasPrice
 	}
+}
+
+func applyStateArchivalSettings(req *simulator.SimulationRequest, settings *rpc.StateArchivalSettings) {
+	if req == nil || settings == nil {
+		return
+	}
+
+	minTempEntryTTL := settings.MinTempEntryTTL
+	minPersistentEntryTTL := settings.MinPersistentEntryTTL
+	maxEntryTTL := settings.MaxEntryTTL
+	req.MinTempEntryTTL = &minTempEntryTTL
+	req.MinPersistentEntryTTL = &minPersistentEntryTTL
+	req.MaxEntryTTL = &maxEntryTTL
 }
 
 var deprecatedSorobanHostFunctions = []string{

@@ -23,7 +23,7 @@ use sha2::{Digest, Sha256};
 use crate::memory;
 use crate::snapshot::{LedgerSnapshot, SnapshotError};
 use crate::time::ClockDrift;
-use tracing::{debug, instrument};
+use tracing::{debug, instrument, warn};
 
 /// The highest ledger protocol version this build of the host understands.
 ///
@@ -33,6 +33,10 @@ use tracing::{debug, instrument};
 pub fn host_protocol_version() -> u32 {
     soroban_env_host::meta::INTERFACE_VERSION.protocol
 }
+
+const DEFAULT_MIN_TEMP_ENTRY_TTL: u32 = 16;
+const DEFAULT_MIN_PERSISTENT_ENTRY_TTL: u32 = 4096;
+const DEFAULT_MAX_ENTRY_TTL: u32 = 6_312_000;
 
 fn enforce_disk_read_bytes(
     resources: &SorobanResources,
@@ -1150,7 +1154,7 @@ impl SimHost {
     /// Sets the replay ledger sequence number on the host's ledger info.
     #[allow(dead_code)]
     pub fn set_ledger_sequence(&self, sequence: u32) -> Result<(), SimHostError> {
-        self.set_ledger_context(sequence, None, None)
+        self.set_ledger_context(sequence, None, None, None)
     }
 
     /// Establishes the ledger a replay runs against.
@@ -1165,20 +1169,30 @@ impl SimHost {
         sequence: u32,
         timestamp: Option<u64>,
         protocol_version: Option<u32>,
+        request: Option<&crate::types::SimulationRequest>,
     ) -> Result<(), SimHostError> {
-        let mut info = self
-            .inner
-            .with_ledger_info(|li| Ok(li.clone()))
-            .unwrap_or_else(|_| soroban_env_host::LedgerInfo {
-                protocol_version: host_protocol_version(),
-                sequence_number: sequence,
-                timestamp: timestamp.unwrap_or_else(|| self.clock.get_clock()),
-                network_id: [0u8; 32],
-                base_reserve: 10,
-                min_temp_entry_ttl: 16,
-                min_persistent_entry_ttl: 4096,
-                max_entry_ttl: 6_312_000,
-            });
+        let existing_info = self.inner.with_ledger_info(|li| Ok(li.clone())).ok();
+        if existing_info.is_none()
+            && request.map_or(true, |request| {
+                request.min_temp_entry_ttl.is_none()
+                    || request.min_persistent_entry_ttl.is_none()
+                    || request.max_entry_ttl.is_none()
+            })
+        {
+            warn!(
+                "state archival TTL settings were not supplied; using simulator fallback values"
+            );
+        }
+        let mut info = existing_info.unwrap_or_else(|| soroban_env_host::LedgerInfo {
+            protocol_version: host_protocol_version(),
+            sequence_number: sequence,
+            timestamp: timestamp.unwrap_or_else(|| self.clock.get_clock()),
+            network_id: [0u8; 32],
+            base_reserve: 10,
+            min_temp_entry_ttl: DEFAULT_MIN_TEMP_ENTRY_TTL,
+            min_persistent_entry_ttl: DEFAULT_MIN_PERSISTENT_ENTRY_TTL,
+            max_entry_ttl: DEFAULT_MAX_ENTRY_TTL,
+        });
 
         info.sequence_number = sequence;
         if let Some(ts) = timestamp {
@@ -1186,6 +1200,17 @@ impl SimHost {
         }
         if let Some(version) = protocol_version {
             info.protocol_version = version;
+        }
+        if let Some(min_temp_entry_ttl) = request.and_then(|request| request.min_temp_entry_ttl) {
+            info.min_temp_entry_ttl = min_temp_entry_ttl;
+        }
+        if let Some(min_persistent_entry_ttl) =
+            request.and_then(|request| request.min_persistent_entry_ttl)
+        {
+            info.min_persistent_entry_ttl = min_persistent_entry_ttl;
+        }
+        if let Some(max_entry_ttl) = request.and_then(|request| request.max_entry_ttl) {
+            info.max_entry_ttl = max_entry_ttl;
         }
 
         self.inner.set_ledger_info(info).map_err(SimHostError::Host)
@@ -1225,6 +1250,9 @@ impl SimHost {
             || request.clock_advance_seconds.is_some()
             || request.protocol_version.is_some()
             || request.network_passphrase.is_some()
+            || request.min_temp_entry_ttl.is_some()
+            || request.min_persistent_entry_ttl.is_some()
+            || request.max_entry_ttl.is_some()
             || self.get_ledger_sequence().is_none()
         {
             let seq = request
@@ -1240,7 +1268,12 @@ impl SimHost {
             if let Some(version) = request.protocol_version {
                 check_replay_protocol(version)?;
             }
-            self.set_ledger_context(seq, effective_timestamp, request.protocol_version)?;
+            self.set_ledger_context(
+                seq,
+                effective_timestamp,
+                request.protocol_version,
+                Some(request),
+            )?;
             if let Some(passphrase) = &request.network_passphrase {
                 self.set_network_id(crate::replay::network_id(passphrase))?;
             }
@@ -1373,6 +1406,28 @@ mod tests {
         let info = host.ledger_info().expect("ledger info should be available");
         assert_eq!(info.sequence_number, 0);
         assert_eq!(info.protocol_version, host_protocol_version());
+    }
+
+    #[test]
+    fn request_archival_ttl_settings_are_applied_to_ledger_info() {
+        let mut host = SimHost::new(HostConfig::default());
+        let request: crate::types::SimulationRequest = serde_json::from_value(serde_json::json!({
+            "envelope_xdr": "",
+            "result_meta_xdr": "",
+            "enable_optimization_advisor": false,
+            "min_temp_entry_ttl": 23,
+            "min_persistent_entry_ttl": 4567,
+            "max_entry_ttl": 7654321,
+        }))
+        .expect("request with archival TTL settings should deserialize");
+
+        host.apply_request_ledger_context(&request)
+            .expect("request ledger context should be applied");
+
+        let info = host.ledger_info().expect("ledger info should be available");
+        assert_eq!(info.min_temp_entry_ttl, 23);
+        assert_eq!(info.min_persistent_entry_ttl, 4567);
+        assert_eq!(info.max_entry_ttl, 7_654_321);
     }
 
     #[test]
