@@ -260,11 +260,13 @@ fn load_ledger_entries(
 }
 
 fn execute_operations(
-    sim_host: &runner::SimHost,
+    sim_host: &mut runner::SimHost,
     operations: &[Operation],
     tx_source: &soroban_env_host::xdr::AccountId,
     request: &SimulationRequest,
+    resources: Option<&soroban_env_host::xdr::SorobanResources>,
     coverage: &mut CoverageTracker,
+    invocation_events: &mut InvocationEvents,
 ) -> Result<Vec<String>, crate::runner::SimHostError> {
     // Signatures can only be checked against the real network id; without
     // the passphrase, record authorization instead of failing every
@@ -297,13 +299,33 @@ fn execute_operations(
                     }
                 }
 
-                sim_host.prepare_invocation(
-                    replay::operation_source_account(op.source_account.as_ref(), tx_source),
-                    invoke_op.auth.to_vec(),
-                    enforce_auth,
-                )?;
-                let val = sim_host.invoke_function(invoke_op.host_function.clone())?;
-                logs.push(format!("Result: {val:?}"));
+                let source_account =
+                    replay::operation_source_account(op.source_account.as_ref(), tx_source);
+                if let Some(resources) = resources {
+                    let output = sim_host.invoke_transaction_function(
+                        invoke_op.host_function.clone(),
+                        resources,
+                        source_account,
+                        &invoke_op.auth,
+                        enforce_auth,
+                    )?;
+                    logs.extend(output.logs);
+                    invocation_events.events.extend(output.events);
+                    invocation_events
+                        .diagnostic_events
+                        .extend(output.diagnostic_events);
+                    invocation_events
+                        .categorized_events
+                        .extend(output.categorized_events);
+                } else {
+                    sim_host.prepare_invocation(
+                        source_account,
+                        invoke_op.auth.to_vec(),
+                        enforce_auth,
+                    )?;
+                    let val = sim_host.invoke_function(invoke_op.host_function.clone())?;
+                    logs.push(format!("Result: {val:?}"));
+                }
                 sim_host.check_memory_limit();
             }
             _ => {
@@ -760,15 +782,25 @@ fn main() {
 
     // Wrap the operation execution in panic protection.
     let mut coverage = CoverageTracker::default();
+    let mut invocation_events = InvocationEvents::default();
+    let resources = replay::soroban_resources(&envelope);
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        execute_operations(&sim_host, operations, &tx_source, &request, &mut coverage)
+        execute_operations(
+            &mut sim_host,
+            operations,
+            &tx_source,
+            &request,
+            resources,
+            &mut coverage,
+            &mut invocation_events,
+        )
     }));
 
     let mut lcov_report = None;
     let mut lcov_report_path = None;
 
     let budget_result = catch_unwind_safe(|| {
-        let budget = sim_host.inner.budget_cloned();
+        let budget = sim_host.invocation_budget();
         let cpu_insns = budget.get_cpu_insns_consumed().unwrap_or(0);
         let mem_bytes = budget.get_mem_bytes_consumed().unwrap_or(0);
         (budget, cpu_insns, mem_bytes)
@@ -799,14 +831,17 @@ fn main() {
         }
     };
 
-    let cpu_usage_percent = (cpu_insns as f64 / CPU_LIMIT as f64) * 100.0;
+    let cpu_limit = resources
+        .map(|resources| resources.instructions as u64)
+        .unwrap_or(CPU_LIMIT);
+    let cpu_usage_percent = (cpu_insns as f64 / cpu_limit.max(1) as f64) * 100.0;
     let memory_usage_percent = (mem_bytes as f64 / MEMORY_LIMIT as f64) * 100.0;
 
     let budget_usage = BudgetUsage {
         cpu_instructions: cpu_insns,
         memory_bytes: mem_bytes,
         operations_count: operations.len(),
-        cpu_limit: CPU_LIMIT,
+        cpu_limit,
         memory_limit: MEMORY_LIMIT,
         cpu_usage_percent,
         memory_usage_percent,
@@ -873,13 +908,11 @@ fn main() {
         lcov_report = Some(report);
     }
 
-    let diagnostic_events: Vec<DiagnosticEvent> = vec![];
-
     match result {
         Ok(Ok(exec_logs)) => {
             let mut asset_tracker = asset_tracker::AssetTracker::new(request.enable_asset_safety);
 
-            let (events, diagnostic_events): (Vec<String>, Vec<DiagnosticEvent>) =
+            let (mut events, mut diagnostic_events): (Vec<String>, Vec<DiagnosticEvent>) =
                 match catch_unwind_safe(|| sim_host.events().map_err(|err| format!("{err:?}"))) {
                     Ok(Ok(evs)) => {
                         let mut raw_events: Vec<String> = Vec::with_capacity(evs.0.len());
@@ -970,7 +1003,7 @@ fn main() {
                     }
                 };
 
-            let categorized_events =
+            let mut categorized_events =
                 match catch_unwind_safe(|| sim_host.events().map_err(|err| format!("{err:?}"))) {
                     Ok(Ok(evs)) => categorize_events(&evs, Some(cpu_insns), Some(mem_bytes)),
                     Ok(Err(err_msg)) => {
@@ -994,6 +1027,9 @@ fn main() {
                         return;
                     }
                 };
+            events.extend(invocation_events.events);
+            diagnostic_events.extend(invocation_events.diagnostic_events);
+            categorized_events.extend(invocation_events.categorized_events);
 
             let mut final_logs = vec![
                 format!("Host Initialized with Budget: {:?}", budget),
@@ -1036,6 +1072,7 @@ fn main() {
                     }
                 };
             final_logs.extend(contract_debug_logs);
+            final_logs.extend(invocation_events.logs);
             final_logs.extend(exec_logs);
 
             if let Some(required_fee) = mocked_required_fee_stroops(
@@ -1939,9 +1976,9 @@ mod auth_depth_tests {
     }
 
     fn run(op: Operation) -> Result<Vec<String>, SimHostError> {
-        let sim_host = runner::SimHost::new(HostConfig::default());
+        let mut sim_host = runner::SimHost::new(HostConfig::default());
         execute_operations(
-            &sim_host,
+            &mut sim_host,
             &[op],
             &soroban_env_host::xdr::AccountId(
                 soroban_env_host::xdr::PublicKey::PublicKeyTypeEd25519(
@@ -1949,7 +1986,9 @@ mod auth_depth_tests {
                 ),
             ),
             &request(),
+            None,
             &mut CoverageTracker::default(),
+            &mut InvocationEvents::default(),
         )
     }
 

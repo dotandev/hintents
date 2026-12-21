@@ -7,16 +7,18 @@ use soroban_env_host::{
     events::{Events, HostEvent},
     storage::{AccessType, Storage},
     xdr::{
-        AccountId, Hash, HostFunction, LedgerKey, Limits, ScErrorCode, ScErrorType, ScVal,
-        SorobanAuthorizationEntry, WriteXdr,
+        AccountId, ContractEvent, Hash, HostFunction, LedgerEntry, LedgerEntryData,
+        LedgerEntryExt, LedgerKey, LedgerKeyTtl, Limits, ReadXdr, ScErrorCode, ScErrorType,
+        ScVal, SorobanAuthorizationEntry, SorobanResources, TtlEntry, WriteXdr,
     },
-    DiagnosticLevel, Error as EnvError, Host, HostError, TryIntoVal, Val,
+    DiagnosticLevel, Error as EnvError, Host, HostError, TraceHook, TryIntoVal, Val,
 };
 use std::io::{Read, Write};
 use std::process::{Command, ExitStatus, Stdio};
 use std::rc::Rc;
 use std::thread;
 use std::time::{Duration, Instant};
+use sha2::{Digest, Sha256};
 
 use crate::memory;
 use crate::snapshot::{LedgerSnapshot, SnapshotError};
@@ -30,6 +32,48 @@ use tracing::{debug, instrument};
 /// that silently becomes "too old for host" after a dependency bump.
 pub fn host_protocol_version() -> u32 {
     soroban_env_host::meta::INTERFACE_VERSION.protocol
+}
+
+fn enforce_disk_read_bytes(
+    resources: &SorobanResources,
+    entries: &[(Option<Vec<u8>>, Option<soroban_env_host::e2e_invoke::TtlLedgerEntryMeta>)],
+) -> Result<(), HostError> {
+    let keys = resources
+        .footprint
+        .read_only
+        .iter()
+        .chain(resources.footprint.read_write.iter());
+    let read_bytes = keys
+        .zip(entries)
+        .filter_map(|(key, (entry, _))| {
+            let is_disk_entry = !matches!(
+                key,
+                LedgerKey::ContractData(_) | LedgerKey::ContractCode(_) | LedgerKey::Ttl(_)
+            );
+            is_disk_entry
+                .then(|| entry.as_ref().map_or(0, |bytes| bytes.len() as u64))
+        })
+        .fold(0u64, u64::saturating_add);
+    if read_bytes > resources.disk_read_bytes as u64 {
+        return Err((ScErrorType::Budget, ScErrorCode::ExceededLimit).into());
+    }
+    Ok(())
+}
+
+fn enforce_write_bytes(
+    declared_limit: u32,
+    changes: &[soroban_env_host::e2e_invoke::LedgerEntryChange],
+) -> Result<(), HostError> {
+    let write_bytes = changes
+        .iter()
+        .filter(|change| !change.read_only)
+        .filter_map(|change| change.encoded_new_value.as_ref())
+        .map(|entry| entry.len() as u64)
+        .fold(0u64, u64::saturating_add);
+    if write_bytes > declared_limit as u64 {
+        return Err((ScErrorType::Budget, ScErrorCode::ExceededLimit).into());
+    }
+    Ok(())
 }
 
 /// Rejects a ledger protocol override this host cannot run, with a reason a
@@ -260,6 +304,19 @@ fn duration_millis(duration: Duration) -> u64 {
     u64::try_from(duration.as_millis()).unwrap_or(u64::MAX)
 }
 
+fn encode_xdr<T: WriteXdr>(value: &T) -> Result<Vec<u8>, SimHostError> {
+    value
+        .to_xdr(Limits::none())
+        .map_err(|error| SnapshotError::XdrEncoding(error.to_string()).into())
+}
+
+fn scval_to_xdr_base64(val: &ScVal) -> String {
+    base64::engine::general_purpose::STANDARD.encode(
+        val.to_xdr(Limits::none())
+            .unwrap_or_default(),
+    )
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct HostConfig {
     budget_limits: Option<(u64, u64)>,
@@ -302,6 +359,8 @@ pub struct SimHost {
     /// Kept outside the Soroban `Host` because every ledger-entry injection
     /// rebuilds that host from the snapshot.
     declared_footprint: Rc<Vec<(Rc<LedgerKey>, AccessType)>>,
+    transaction_budget: Option<Budget>,
+    trace_hook: Option<TraceHook>,
 }
 
 /// Seed for the host's base PRNG. stellar-core derives it from the
@@ -338,6 +397,291 @@ impl SimHost {
     pub fn invoke_function(&self, host_function: HostFunction) -> Result<ScVal, SimHostError> {
         self.with_panic_recovery(|| self.inner.invoke_function(host_function))
             .and_then(|result| result.map_err(SimHostError::Host))
+    }
+
+    /// Invokes one operation through the same resource-enforcing entry point
+    /// used by stellar-core.
+    pub fn invoke_transaction_function(
+        &mut self,
+        host_function: HostFunction,
+        resources: &SorobanResources,
+        source_account: AccountId,
+        auth_entries: &[SorobanAuthorizationEntry],
+        enforce_auth: bool,
+    ) -> Result<crate::types::InvocationEvents, SimHostError> {
+        let budget = match &self.transaction_budget {
+            Some(budget) => budget.clone(),
+            None => {
+                let budget = Budget::default();
+                let memory_limit = self
+                    .config
+                    .budget_limits
+                    .map(|(_, mem)| mem)
+                    .or(self.config.memory_limit)
+                    .unwrap_or(u32::MAX as u64);
+                budget.reset_limits(resources.instructions as u64, memory_limit)?;
+                self.transaction_budget = Some(budget.clone());
+                budget
+            }
+        };
+        let ledger_info = self.ledger_info()?;
+        let encoded_host_function = encode_xdr(&host_function)?;
+        let encoded_resources = encode_xdr(resources)?;
+        let encoded_source_account = encode_xdr(&source_account)?;
+        let encoded_auth_entries = auth_entries
+            .iter()
+            .map(encode_xdr)
+            .collect::<Result<Vec<_>, _>>()?;
+        let encoded_ledger_entries = self.encoded_ledger_entries(resources)?;
+        enforce_disk_read_bytes(resources, &encoded_ledger_entries)?;
+
+        let mut diagnostic_xdr = Vec::new();
+        let trace_hook = if enforce_auth {
+            self.trace_hook.clone()
+        } else {
+            let existing_hook = self.trace_hook.clone();
+            Some(Rc::new(move |host: &Host, event| {
+                if matches!(&event, soroban_env_host::TraceEvent::Begin) {
+                    host.switch_to_recording_auth(false)?;
+                }
+                if let Some(trace_hook) = &existing_hook {
+                    trace_hook(host, event)?;
+                }
+                Ok(())
+            }) as TraceHook)
+        };
+        let result = self.with_panic_recovery(|| {
+            soroban_env_host::e2e_invoke::invoke_host_function(
+                &budget,
+                true,
+                encoded_host_function,
+                encoded_resources,
+                &[],
+                encoded_source_account,
+                encoded_auth_entries.into_iter(),
+                ledger_info,
+                encoded_ledger_entries.into_iter(),
+                REPLAY_PRNG_SEED.to_vec(),
+                &mut diagnostic_xdr,
+                trace_hook,
+                None,
+            )
+        })??;
+
+        if result.encoded_invoke_result.is_ok() {
+            enforce_write_bytes(resources.write_bytes, &result.ledger_changes)?;
+        }
+        let value_xdr = result
+            .encoded_invoke_result
+            .map_err(SimHostError::Host)?;
+        let value = ScVal::from_xdr(value_xdr, Limits::none()).map_err(|error| {
+            SimHostError::Snapshot(SnapshotError::XdrParse(format!(
+                "invoke result: {error}"
+            )))
+        })?;
+
+        self.apply_ledger_changes(&result.ledger_changes)?;
+        let value_log = format!("Result: {value:?}");
+        let cpu = budget.get_cpu_insns_consumed().unwrap_or(0);
+        let mem = budget.get_mem_bytes_consumed().unwrap_or(0);
+        let mut output = crate::types::InvocationEvents::default();
+        let host_events = diagnostic_xdr
+            .iter()
+            .map(|event| HostEvent {
+                event: event.event.clone(),
+                failed_call: !event.in_successful_contract_call,
+            })
+            .collect();
+        output.logs.extend(
+            crate::debug_host_fn::extract_debug_logs(&Events(host_events))
+                .into_iter()
+                .map(|message| format!("[debug] {message}")),
+        );
+        for event_xdr in result.encoded_contract_events {
+            let event = ContractEvent::from_xdr(event_xdr, Limits::none()).map_err(|error| {
+                SimHostError::Snapshot(SnapshotError::XdrParse(format!(
+                    "contract event: {error}"
+                )))
+            })?;
+            output.events.push(format!("{event:?}"));
+        }
+        for event in diagnostic_xdr {
+            let event_type = match event.event.type_ {
+                soroban_env_host::xdr::ContractEventType::Contract => "contract",
+                soroban_env_host::xdr::ContractEventType::System => "system",
+                soroban_env_host::xdr::ContractEventType::Diagnostic => "diagnostic",
+            };
+            let contract_id = event
+                .event
+                .contract_id
+                .as_ref()
+                .map(|id| hex::encode(&id.0 .0[..]));
+            let (topics, data) = match &event.event.body {
+                soroban_env_host::xdr::ContractEventBody::V0(body) => (
+                    body.topics
+                        .iter()
+                        .map(scval_to_xdr_base64)
+                        .collect::<Vec<_>>(),
+                    scval_to_xdr_base64(&body.data),
+                ),
+            };
+            let metadata =
+                crate::events::build_snapshot_metadata(cpu, topics.len() as u32);
+            if event.event.type_ == soroban_env_host::xdr::ContractEventType::Diagnostic {
+                output.events.push(format!(
+                    "{:?} [snapshot_id={}]",
+                    event.event, metadata.id
+                ));
+            }
+            let diagnostic = crate::types::DiagnosticEvent {
+                event_type: event_type.to_owned(),
+                contract_id,
+                topics,
+                data,
+                in_successful_contract_call: event.in_successful_contract_call,
+                snapshot_id: Some(metadata.id.clone()),
+                snapshot_metadata: Some(metadata),
+                wasm_instruction: None,
+                cpu: Some(cpu),
+                mem: Some(mem),
+            };
+            let category = match event_type {
+                "contract" => "Contract",
+                "system" => "System",
+                _ => "Diagnostic",
+            };
+            output.categorized_events.push(crate::types::CategorizedEvent {
+                category: category.to_owned(),
+                event: diagnostic.clone(),
+            });
+            output.diagnostic_events.push(diagnostic);
+        }
+        output.logs.push(value_log);
+        Ok(output)
+    }
+
+    fn encoded_ledger_entries(
+        &self,
+        resources: &SorobanResources,
+    ) -> Result<
+        Vec<(
+            Option<Vec<u8>>,
+            Option<soroban_env_host::e2e_invoke::TtlLedgerEntryMeta>,
+        )>,
+        SimHostError,
+    > {
+        let rent_budget = Budget::default();
+        let mut entries = std::collections::HashMap::new();
+        let mut ttl_by_hash = std::collections::HashMap::new();
+        for (key_bytes, entry) in self.ledger_snapshot.iter() {
+            if let LedgerEntryData::Ttl(ttl) = &entry.data {
+                ttl_by_hash.insert(ttl.key_hash.clone(), ttl.live_until_ledger_seq);
+            } else {
+                entries.insert(key_bytes, entry);
+            }
+        }
+        let replay_sequence = self.get_ledger_sequence().unwrap_or(0);
+
+        resources
+            .footprint
+            .read_only
+            .iter()
+            .chain(resources.footprint.read_write.iter())
+            .map(|key| {
+                let key_bytes = key
+                    .to_xdr(Limits::none())
+                    .map_err(|error| SnapshotError::XdrEncoding(error.to_string()))?;
+                let Some(entry) = entries.get(&key_bytes) else {
+                    return Ok((None, None));
+                };
+                let encoded_entry = encode_xdr(entry)?;
+                let ttl_meta = match &entry.data {
+                    LedgerEntryData::ContractData(_) | LedgerEntryData::ContractCode(_) => {
+                        let key_hash = Hash(Sha256::digest(&key_bytes).into());
+                        let live_until_ledger = ttl_by_hash
+                            .get(&key_hash)
+                            .copied()
+                            .unwrap_or(replay_sequence);
+                        Some({
+                            let encoded_len =
+                                u32::try_from(encoded_entry.len()).unwrap_or(u32::MAX);
+                            soroban_env_host::e2e_invoke::entry_size_for_rent(
+                                &rent_budget,
+                                entry,
+                                encoded_len,
+                            )
+                            .map(|entry_size_for_rent| {
+                                soroban_env_host::e2e_invoke::TtlLedgerEntryMeta {
+                                    live_until_ledger,
+                                    entry_size_for_rent,
+                                }
+                            })
+                        })
+                    }
+                    _ => None,
+                };
+                let ttl_meta = match ttl_meta {
+                    Some(result) => Some(result.map_err(SimHostError::Host)?),
+                    None => None,
+                };
+                Ok((Some(encoded_entry), ttl_meta))
+            })
+            .collect()
+    }
+
+    fn apply_ledger_changes(
+        &mut self,
+        changes: &[soroban_env_host::e2e_invoke::LedgerEntryChange],
+    ) -> Result<(), SimHostError> {
+        for change in changes {
+            if !change.read_only {
+                if let Some(entry_xdr) = &change.encoded_new_value {
+                    let entry = LedgerEntry::from_xdr(entry_xdr, Limits::none()).map_err(
+                        |error| SnapshotError::XdrParse(format!("ledger change entry: {error}")),
+                    )?;
+                    self.ledger_snapshot.insert(change.encoded_key.clone(), entry);
+                } else {
+                    self.ledger_snapshot.delete(&change.encoded_key);
+                }
+            }
+
+            if let Some(ttl_change) = &change.ttl_change {
+                let key_hash: [u8; 32] = ttl_change.key_hash.as_slice().try_into().map_err(|_| {
+                    SnapshotError::XdrParse("ledger change TTL hash has invalid length".to_owned())
+                })?;
+                let ttl_key = LedgerKey::Ttl(LedgerKeyTtl {
+                    key_hash: Hash(key_hash),
+                });
+                let ttl_key_xdr = encode_xdr(&ttl_key)?;
+                if !change.read_only && change.encoded_new_value.is_none() {
+                    self.ledger_snapshot.delete(&ttl_key_xdr);
+                } else {
+                    let sequence = self.get_ledger_sequence().unwrap_or(0);
+                    let ttl_entry = LedgerEntry {
+                        last_modified_ledger_seq: sequence,
+                        data: LedgerEntryData::Ttl(TtlEntry {
+                            key_hash: Hash(key_hash),
+                            live_until_ledger_seq: ttl_change.new_live_until_ledger,
+                        }),
+                        ext: LedgerEntryExt::V0,
+                    };
+                    self.ledger_snapshot.insert(ttl_key_xdr, ttl_entry);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Returns the budget used for this invocation, if one has been created.
+    pub fn invocation_budget(&self) -> Budget {
+        self.transaction_budget
+            .clone()
+            .unwrap_or_else(|| self.inner.budget_cloned())
+    }
+
+    /// Sets the trace hook forwarded to the transaction-level invocation API.
+    pub fn set_trace_hook(&mut self, trace_hook: Option<TraceHook>) {
+        self.trace_hook = trace_hook;
     }
 
     /// Declares the replayed transaction's footprint and rebuilds host storage
@@ -426,6 +770,8 @@ impl SimHost {
             pending_events: Vec::new(),
             clock: ClockDrift::new(),
             declared_footprint: Rc::default(),
+            transaction_budget: None,
+            trace_hook: None,
         }
     }
 
@@ -478,6 +824,8 @@ impl SimHost {
             pending_events: Vec::new(),
             clock: ClockDrift::new(),
             declared_footprint,
+            transaction_budget: None,
+            trace_hook: None,
         })
     }
 
@@ -489,7 +837,7 @@ impl SimHost {
     /// memory consumed than the configured `memory_limit`.
     pub fn check_memory_limit(&self) {
         if let Some(limit) = self.config.memory_limit {
-            if let Ok(consumed) = self.inner.budget_cloned().get_mem_bytes_consumed() {
+            if let Ok(consumed) = self.invocation_budget().get_mem_bytes_consumed() {
                 memory::check_memory_limit(consumed, limit);
             }
         }
@@ -515,7 +863,7 @@ impl SimHost {
     pub fn restore_from_snapshot(&mut self, snapshot: &LedgerSnapshot) -> Result<(), SimHostError> {
         debug!("restoring current host from snapshot");
         let preserved_ledger_info = self.inner.with_ledger_info(|li| Ok(li.clone())).ok();
-        let restored = Self::from_snapshot_with_footprint(
+        let mut restored = Self::from_snapshot_with_footprint(
             self.config.clone(),
             snapshot,
             Rc::clone(&self.declared_footprint),
@@ -536,6 +884,7 @@ impl SimHost {
         // through here, so without this a ledger context established before
         // loading state would be discarded by the very first entry and the host
         // would fail execution with "missing ledger info".
+        restored.trace_hook = self.trace_hook.clone();
         *self = restored;
         self.clock = preserved_clock;
         if let Some(info) = preserved_ledger_info {
@@ -925,12 +1274,41 @@ impl Drop for SimHost {
 mod tests {
     use super::*;
     use soroban_env_host::xdr::{
-        ContractDataDurability, ContractDataEntry, ContractId, Hash, LedgerEntry, LedgerEntryData,
-        LedgerEntryExt, LedgerKey, LedgerKeyContractData, ScAddress, ScVal,
+        AccountId, ContractDataDurability, ContractDataEntry, ContractId, Hash, LedgerEntry,
+        LedgerEntryData, LedgerEntryExt, LedgerFootprint, LedgerKey, LedgerKeyAccount,
+        LedgerKeyContractData, PublicKey, ScAddress, ScVal, SorobanResources, Uint256,
     };
     use soroban_env_host::EnvBase;
 
     const TIMEOUT_TEST_SLEEP_ENV: &str = "ERST_SIM_TIMEOUT_TEST_SLEEP";
+
+    #[test]
+    fn declared_disk_read_bytes_must_cover_footprint_entries() {
+        let account_key = LedgerKey::Account(LedgerKeyAccount {
+            account_id: AccountId(PublicKey::PublicKeyTypeEd25519(Uint256([1; 32]))),
+        });
+        let entry_bytes = vec![0; 128];
+        let footprint = LedgerFootprint {
+            read_only: vec![account_key].try_into().unwrap(),
+            read_write: Default::default(),
+        };
+        let entries = vec![(Some(entry_bytes.clone()), None)];
+        let mut resources = SorobanResources {
+            footprint,
+            instructions: 1_000_000,
+            disk_read_bytes: (entry_bytes.len() - 1) as u32,
+            write_bytes: 0,
+        };
+
+        let error = enforce_disk_read_bytes(&resources, &entries)
+            .expect_err("undersized disk-read declaration must fail");
+        assert!(format!("{error:?}").contains("Budget"));
+        assert!(format!("{error:?}").contains("ExceededLimit"));
+
+        resources.disk_read_bytes = entry_bytes.len() as u32;
+        enforce_disk_read_bytes(&resources, &entries)
+            .expect("exact disk-read declaration must succeed");
+    }
 
     #[test]
     fn timeout_test_worker() {
