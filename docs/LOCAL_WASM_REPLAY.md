@@ -24,6 +24,51 @@ erst debug --wasm ./contract.wasm --args "arg1" --args "arg2" --args "arg3"
 erst debug --wasm ./contract.wasm --args "hello" --verbose
 ```
 
+### Replaying a Real Transaction with a Local Build
+
+`--wasm` runs a contract against mock state. To check that a fix works against
+the exact ledger state that broke on the network, replay the real transaction
+and swap in your local build:
+
+```bash
+erst debug <tx-hash> --network mainnet \
+  --wasm-override CDL7...IGWA=./target/wasm32v1-none/release/my_contract.wasm
+```
+
+After fetching the transaction's replay state, erst:
+
+1. hashes the local WASM and adds a `ContractCode` entry for it;
+2. rewrites the contract's instance entry to point at that hash;
+3. replays the transaction unchanged (same envelope, same footprint, same
+   ledger state for everything else).
+
+The deployed code entry stays in the replay state, so other contracts that
+share it still run the deployed code.
+
+The flag can be given more than once, once per contract:
+
+```bash
+erst debug <tx-hash> \
+  --wasm-override CAAA...=./router.wasm \
+  --wasm-override CBBB...=./pool.wasm
+```
+
+The result is marked so it is never mistaken for a replay of the deployed code:
+
+```
+[WARN]  Replayed with local WASM for CDL7…IGWA (hash 3f9a1c0b7e2d…), not the deployed code.
+```
+
+Restrictions:
+
+- Only contracts the transaction uses can be overridden: the contract's
+  instance must be in the replay state.
+- Stellar Asset Contracts have no WASM and cannot be overridden.
+- `--wasm-override` cannot be combined with `--wasm` (mock state) or
+  `--compare-network`.
+- The footprint report may list the deployed code key as unused, since the
+  replay no longer reads it.
+
 ## Features
 
 -  Load WASM files from local filesystem
@@ -48,18 +93,22 @@ This mode is intended for:
 
 ## Architecture
 
+Local code always reaches the simulator as ledger state; the simulator never
+reads WASM files itself.
+
 ### CLI Layer (Go)
-- `internal/cmd/debug.go`: Handles the `--wasm` flag and coordinates local replay
-- `internal/simulator/schema.go`: Extended to support `wasm_path` and `mock_args`
+- `internal/cmd/debug.go`: Handles `--wasm` and `--wasm-override`.
+- `internal/cmd/local_invoke.go` (`buildLocalInvocation`): for `--wasm`, builds
+  an envelope invoking the contract plus mock ledger entries holding its code
+  and instance.
+- `internal/rpc/wasm_override.go`: for `--wasm-override`, adds the local code
+  entry to the fetched replay state and repoints the contract's instance.
 
 ### Simulator Layer (Rust)
-- `simulator/src/main.rs`: Contains `run_local_wasm_replay()` function
-- Loads WASM files from disk
-- Initializes Soroban Host
-- Deploys contract to host
-- Parses arguments (supports Integers and Symbols)
-- Invokes contract function
-- Captures diagnostic events and logs
+- `simulator/src/main.rs`: replays the envelope against the ledger entries it
+  is given, like any other transaction.
+- The request's `wasm_path` is only used as the source-file name in LCOV
+  coverage reports.
 
 ### Soroban Compatibility & Determinism
 - The simulator enforces Soroban VM compatibility by rejecting WASM binaries

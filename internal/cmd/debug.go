@@ -84,6 +84,7 @@ var (
 	wasmFunctionFlag     string
 	assetSafetyFlag      bool
 	stepBackFlag         int
+	wasmOverrideFlags    []string
 )
 
 // DebugCommand holds dependencies for the debug command
@@ -201,7 +202,9 @@ through the local simulator, and displays detailed execution traces including:
 The simulation results are stored in a session that can be saved for later analysis.
 
 Local WASM Replay Mode:
-  Use --wasm flag to test contracts locally without network data.`,
+  Use --wasm flag to test contracts locally without network data.
+  Use --wasm-override to replay a real transaction with a local build of one
+  of its contracts in place of the deployed code.`,
 	Example: `  # Debug a transaction on mainnet
   erst debug 5c0a1234567890abcdef1234567890abcdef1234567890abcdef1234567890ab
 
@@ -220,12 +223,23 @@ Local WASM Replay Mode:
   # Local WASM replay (no network required)
   erst debug --wasm ./contract.wasm --function transfer --args GABC... --args GXYZ... --args 100
 
+  # Replay a real transaction with a local build of one of its contracts
+  erst debug <tx-hash> --wasm-override CDL7...IGWA=./target/wasm32v1-none/release/contract.wasm
+
   # Demo mode (test color output, no network required)
   erst debug --demo`,
 	Args: cobra.MaximumNArgs(1),
 	PreRunE: func(cmd *cobra.Command, args []string) error {
 		if hotReloadFlag && wasmPath == "" {
 			return errors.WrapValidationError("--hot-reload requires --wasm")
+		}
+		if len(wasmOverrideFlags) > 0 {
+			if wasmPath != "" {
+				return errors.WrapValidationError("--wasm-override replays a real transaction with local code; it cannot be combined with --wasm")
+			}
+			if compareNetworkFlag != "" {
+				return errors.WrapValidationError("--wasm-override cannot be combined with --compare-network")
+			}
 		}
 
 		// Demo mode, local WASM replay, and offline registry load don't need a
@@ -312,6 +326,13 @@ Local WASM Replay Mode:
 		// Network transaction replay mode
 		ctx := cmd.Context()
 		txHash := cmdArgs[0]
+
+		// Read local WASM overrides before touching the network, so a bad
+		// path fails fast.
+		wasmOverrides, err := rpc.LoadWasmOverrides(wasmOverrideFlags)
+		if err != nil {
+			return errors.WrapValidationError(err.Error())
+		}
 
 		// Load persisted viewer state for this transaction (best-effort).
 		var uiStore *session.UIStateStore
@@ -530,6 +551,16 @@ Local WASM Replay Mode:
 					fmt.Printf("Applied %d mock ledger override entries\n", len(overrideEntries))
 				}
 
+				if len(wasmOverrides) > 0 {
+					ledgerEntries, err = rpc.ApplyWasmOverrides(ledgerEntries, wasmOverrides)
+					if err != nil {
+						return errors.WrapValidationError(err.Error())
+					}
+					for _, o := range wasmOverrides {
+						fmt.Printf("Using local WASM %s for %s\n", o.Path, o.ContractID)
+					}
+				}
+
 				if saveSnapshotsFlag != "" {
 					collectedEntries = append(collectedEntries, snapshotEntry{ts: ts, entries: ledgerEntries})
 				}
@@ -563,6 +594,9 @@ Local WASM Replay Mode:
 					return errors.WrapSimulationFailed(err, "")
 				}
 				printSimulationResult(networkFlag, simResp)
+				for _, o := range wasmOverrides {
+					fmt.Printf("\n  %s  %s\n", visualizer.Warning(), visualizer.Colorize(o.Summary(), "yellow"))
+				}
 				reportFlamegraph(txHash, simResp)
 				if assetSafetyFlag {
 					analyzer.PrintAssetAnomalies(simResp.AssetAnomalies)
@@ -1381,6 +1415,9 @@ func printSimulationResult(network string, res *simulator.SimulationResponse) {
 		displaySourceLocation(res.SourceLocation)
 	}
 
+	// Declared footprint keys that were unused or had the wrong access type
+	printFootprintReport(res.FootprintReport)
+
 	// Budget / resource usage
 	if res.BudgetUsage != nil {
 		fmt.Printf("\n  %s  Resource Usage:\n", visualizer.Colorize("──", "bold"))
@@ -1771,6 +1808,7 @@ func init() {
 	debugCmd.Flags().BoolVarP(&verbose, "verbose", "v", false, "Enable verbose output")
 	debugCmd.Flags().StringVar(&wasmPath, "wasm", "", "Path to local WASM file for local replay (no network required)")
 	debugCmd.Flags().StringVar(&wasmFunctionFlag, "function", "", "Contract function to call with --wasm (optional when the contract has one function)")
+	debugCmd.Flags().StringArrayVar(&wasmOverrideFlags, "wasm-override", nil, "Replay the transaction with a local WASM in place of a deployed contract's code: <contract-id>=<path.wasm>; repeatable")
 	debugCmd.Flags().StringArrayVar(&args, "args", []string{}, "Argument for the --wasm call, typed from the contract spec; repeat for each argument (vectors as JSON arrays)")
 	debugCmd.Flags().StringSliceVar(&mockLedgerEntryFlags, "mock-ledger-entry", []string{}, "Override ledger entries before simulation using key:value; repeatable")
 	debugCmd.Flags().StringVar(&mockLedgerManifest, "mock-ledger-manifest", "", "Path to a JSON manifest containing ledger_entries for override state")

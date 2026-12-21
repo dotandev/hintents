@@ -25,6 +25,39 @@ type SimulationResponse struct {
 	WasmOffset         *uint64              `json:"wasm_offset,omitempty"`
 	LinearMemoryDump   string               `json:"linear_memory_dump,omitempty"`
 	AssetAnomalies     []AssetAnomaly       `json:"asset_anomalies,omitempty"`
+	FootprintReport    *FootprintReport     `json:"footprint_report,omitempty"`
+}
+
+// FootprintReport lists declared footprint keys whose use during the replay
+// did not match their declaration. The simulator omits it when there are none.
+type FootprintReport struct {
+	// Unused are declared keys the host never accessed: read bytes and fee
+	// paid for nothing.
+	Unused []FootprintKey `json:"unused,omitempty"`
+	// Downgradable are keys declared read-write that were only read: write
+	// fee and contention paid for nothing.
+	Downgradable []FootprintKey `json:"downgradable,omitempty"`
+	// WriteToReadOnly are keys declared read-only that the transaction wrote,
+	// which fails on chain. Only reported for failed replays.
+	WriteToReadOnly []FootprintKey `json:"write_to_read_only,omitempty"`
+}
+
+// IsEmpty reports whether the report has no findings.
+func (r *FootprintReport) IsEmpty() bool {
+	return r == nil || len(r.Unused)+len(r.Downgradable)+len(r.WriteToReadOnly) == 0
+}
+
+// FootprintKey is one footprint ledger key, decoded for display.
+type FootprintKey struct {
+	Key            string `json:"key"`
+	KeyType        string `json:"key_type"`
+	DeclaredAccess string `json:"declared_access"`
+	ContractID     string `json:"contract_id,omitempty"`
+	DataKey        string `json:"data_key,omitempty"`
+	Durability     string `json:"durability,omitempty"`
+	Account        string `json:"account,omitempty"`
+	Asset          string `json:"asset,omitempty"`
+	Description    string `json:"description"`
 }
 
 type AssetAnomaly struct {

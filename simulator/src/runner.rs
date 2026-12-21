@@ -7,8 +7,8 @@ use soroban_env_host::{
     events::{Events, HostEvent},
     storage::{AccessType, Storage},
     xdr::{
-        AccountId, Hash, HostFunction, LedgerKey, Limits, ScErrorCode, ScErrorType, ScVal,
-        SorobanAuthorizationEntry, WriteXdr,
+        AccountId, Hash, HostFunction, LedgerEntry, LedgerFootprint, LedgerKey, Limits,
+        ScErrorCode, ScErrorType, ScVal, SorobanAuthorizationEntry, WriteXdr,
     },
     DiagnosticLevel, Error as EnvError, Host, HostError, TryIntoVal, Val,
 };
@@ -304,6 +304,53 @@ pub struct SimHost {
     declared_footprint: Rc<Vec<(Rc<LedgerKey>, AccessType)>>,
 }
 
+/// Serves the replay's ledger snapshot to a recording-mode host, with each
+/// contract entry's live-until ledger folded in the same way
+/// [`SimHost::load_snapshot_into_host`] does.
+struct RecordingSnapshotSource {
+    entries: std::collections::HashMap<Vec<u8>, (Rc<LedgerEntry>, Option<u32>)>,
+}
+
+impl RecordingSnapshotSource {
+    fn new(snapshot: &LedgerSnapshot, replay_sequence: Option<u32>) -> Self {
+        use sha2::Digest;
+        use soroban_env_host::xdr::LedgerEntryData;
+        let mut ttl_by_hash = std::collections::HashMap::new();
+        for (_, entry) in snapshot.iter() {
+            if let LedgerEntryData::Ttl(ref ttl) = entry.data {
+                ttl_by_hash.insert(ttl.key_hash.clone(), ttl.live_until_ledger_seq);
+            }
+        }
+        let mut entries = std::collections::HashMap::new();
+        for (key_bytes, entry) in snapshot.iter() {
+            if matches!(entry.data, LedgerEntryData::Ttl(_)) {
+                continue;
+            }
+            let live_until = match &entry.data {
+                LedgerEntryData::ContractData(_) | LedgerEntryData::ContractCode(_) => {
+                    let hash: [u8; 32] = sha2::Sha256::digest(&key_bytes).into();
+                    ttl_by_hash.get(&Hash(hash)).copied().or(replay_sequence)
+                }
+                _ => None,
+            };
+            entries.insert(key_bytes, (Rc::new(entry), live_until));
+        }
+        Self { entries }
+    }
+}
+
+impl soroban_env_host::storage::SnapshotSource for RecordingSnapshotSource {
+    fn get(
+        &self,
+        key: &Rc<LedgerKey>,
+    ) -> Result<Option<soroban_env_host::storage::EntryWithLiveUntil>, HostError> {
+        let key_bytes = key
+            .to_xdr(Limits::none())
+            .map_err(|_| HostError::from((ScErrorType::Context, ScErrorCode::InternalError)))?;
+        Ok(self.entries.get(&key_bytes).cloned())
+    }
+}
+
 /// Seed for the host's base PRNG. stellar-core derives it from the
 /// transaction set, which a replay does not have; a fixed seed at least keeps
 /// `prng_*` host functions working and replays deterministic.
@@ -377,6 +424,56 @@ impl SimHost {
             self.inner.switch_to_recording_auth(false)?;
         }
         Ok(())
+    }
+
+    /// Runs `host_function` once more in a throwaway host with a recording
+    /// footprint and returns the footprint it recorded: the keys it read
+    /// (read-only) and wrote (read-write).
+    ///
+    /// soroban-env-host keeps the enforcing host's footprint crate-private,
+    /// so this second, analysis-only run is the host's own record of which
+    /// keys an invocation touches. It starts from the replay's pre-state
+    /// snapshot and leaves this host untouched. With `auth_entries` the
+    /// entries are enforced (signature nonces are consumed as on chain);
+    /// without, authorization is recorded.
+    ///
+    /// The footprint is recorded even when the invocation fails: that is how a
+    /// write to a read-only key, which the enforcing host refuses, is found.
+    pub fn record_footprint(
+        &self,
+        host_function: &HostFunction,
+        source_account: &AccountId,
+        auth_entries: Option<Vec<SorobanAuthorizationEntry>>,
+    ) -> Result<LedgerFootprint, SimHostError> {
+        use soroban_env_host::e2e_invoke::{
+            invoke_host_function_in_recording_mode, RecordingInvocationAuthMode,
+        };
+        let ledger_info = self.ledger_info()?;
+        let source = Rc::new(RecordingSnapshotSource::new(
+            &self.ledger_snapshot,
+            Some(ledger_info.sequence_number).filter(|seq| *seq > 0),
+        ));
+        let budget = Budget::default();
+        budget.reset_unlimited().map_err(SimHostError::Host)?;
+        let auth_mode = auth_entries.map_or_else(
+            || RecordingInvocationAuthMode::recording(false, false),
+            RecordingInvocationAuthMode::Enforcing,
+        );
+        let mut diagnostic_events = Vec::new();
+        let result = self.with_panic_recovery(|| {
+            invoke_host_function_in_recording_mode(
+                &budget,
+                false,
+                host_function,
+                source_account,
+                auth_mode,
+                ledger_info,
+                source,
+                REPLAY_PRNG_SEED,
+                &mut diagnostic_events,
+            )
+        })??;
+        Ok(result.resources.footprint)
     }
 
     /// Sets the network id signatures are verified against.
