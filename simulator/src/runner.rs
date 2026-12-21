@@ -1225,6 +1225,7 @@ impl SimHost {
             || request.clock_advance_seconds.is_some()
             || request.protocol_version.is_some()
             || request.network_passphrase.is_some()
+            || self.get_ledger_sequence().is_none()
         {
             let seq = request
                 .ledger_sequence
@@ -1354,6 +1355,24 @@ mod tests {
         let host = SimHost::new(HostConfig::default());
         // Basic assertion that host is functional
         assert!(host.inner.budget_cloned().get_cpu_insns_consumed().is_ok());
+    }
+
+    #[test]
+    fn request_without_ledger_overrides_gets_default_ledger_context() {
+        let mut host = SimHost::new(HostConfig::default());
+        let request: crate::types::SimulationRequest = serde_json::from_value(serde_json::json!({
+            "envelope_xdr": "",
+            "result_meta_xdr": "",
+            "enable_optimization_advisor": false,
+        }))
+        .expect("minimal request should deserialize");
+
+        host.apply_request_ledger_context(&request)
+            .expect("default ledger context should be initialized");
+
+        let info = host.ledger_info().expect("ledger info should be available");
+        assert_eq!(info.sequence_number, 0);
+        assert_eq!(info.protocol_version, host_protocol_version());
     }
 
     #[test]
