@@ -368,11 +368,7 @@ mod tests {
         assert_eq!(data.key_type, "ContractData");
         assert!(data.contract_id.as_deref().unwrap().starts_with('C'));
         assert_eq!(data.durability.as_deref(), Some("persistent"));
-        assert!(
-            data.description.contains("[Config]"),
-            "{}",
-            data.description
-        );
+        assert!(data.description.contains("[Config]"));
 
         let issuer = AccountId(PublicKey::PublicKeyTypeEd25519(Uint256([5; 32])));
         let holder = AccountId(PublicKey::PublicKeyTypeEd25519(Uint256([6; 32])));

@@ -2221,11 +2221,11 @@ mod footprint_report_tests {
         )
         .expect("the footprint is wrong, so there is a report");
 
-        assert_eq!(report.unused.len(), 1, "{report:?}");
+        assert_eq!(report.unused.len(), 1);
         assert_eq!(report.unused[0].key_type, "ContractData");
         assert_eq!(report.unused[0].data_key.as_deref(), Some("Config"));
         assert_eq!(report.unused[0].declared_access, "read_only");
-        assert_eq!(report.downgradable.len(), 1, "{report:?}");
+        assert_eq!(report.downgradable.len(), 1);
         assert_eq!(report.downgradable[0].key_type, "ContractCode");
         assert_eq!(report.downgradable[0].declared_access, "read_write");
         assert!(report.write_to_read_only.is_empty());
@@ -2252,7 +2252,7 @@ mod footprint_report_tests {
         )
         .expect("the failed write is reported");
 
-        assert_eq!(report.write_to_read_only.len(), 1, "{report:?}");
+        assert_eq!(report.write_to_read_only.len(), 1);
         assert_eq!(report.write_to_read_only[0].key_type, "ContractCode");
         assert!(report.unused.is_empty() && report.downgradable.is_empty());
     }
