@@ -25,7 +25,9 @@ nursery = "warn"
 # Since 28.0.0 the host's Storage/Footprint internals are crate-private, so
 # replay state is loaded through Host::setup_storage_entry (testutils) rather
 # than a hand-built footprint; see SimHost::load_snapshot_into_host.
-soroban-env-host = { version = ">=30.0.1, <31", features = ["testutils"] }
+# `recording_mode` provides the recording-footprint invocation the footprint
+# report compares the declared footprint against.
+soroban-env-host = { version = ">=30.0.1, <31", features = ["testutils", "recording_mode"] }
 base64 = "0.21"
 clap = { version = "4.4", features = ["derive"] }
 serde = { version = "1.0", features = ["derive"] }
