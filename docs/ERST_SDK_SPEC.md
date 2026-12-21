@@ -49,9 +49,10 @@ The user sees: "Payment failed: your account needs 1.2 XLM more to stay above
 the minimum balance. Add XLM and try again." A developer view sits one tap
 away with the host error, contract error name, call stack and source line.
 
-How: given a transaction hash, the engine replays it (protocol 30, real auth
-and pre-state, as `erst debug` does today), then a classifier maps the result
-to a cause from the **failure taxonomy** (section 5.4). Contract errors are
+How: given a transaction hash, the engine replays it with the matching
+protocol-29 or protocol-30 host when available (real auth and pre-state, as
+`erst debug` does today), then a classifier maps the result to a cause from
+the **failure taxonomy** (section 5.4). Contract errors are
 named from the contract's own spec (`#[contracterror]` enums) and, when the
 protocol has published one, its human message from the catalog.
 
@@ -216,7 +217,7 @@ app or wallet
      -> @erstt/client   fetch state, simulate, replay (network, async)
           -> Soroban RPC          fast path: simulateTransaction, getLedgerEntries
           -> Erstt engine API      deep path: full replay in erst-sim, source mapping
-               -> Go service (CLI internals) + erst-sim (soroban-env-host 30)
+               -> Go service (CLI internals) + erst-sim (soroban-env-host 29/30)
 ```
 
 Two paths, by design:
@@ -452,7 +453,7 @@ does not depend on this.
 
 | Spec component | Exists today |
 | --- | --- |
-| Replay engine | `erst-sim` (protocol 30), `internal/simulator`, `internal/rpc` |
+| Replay engine | `erst-sim` (protocol 30 default; protocol 29 sibling), `internal/simulator`, `internal/rpc` |
 | Failure explanation | `erst explain`, `internal/decoder/suggestions.go`, `internal/heuristic` |
 | Auth analysis | `erst auth-debug` (`internal/cmd/auth_analysis.go`), `internal/authtrace` |
 | Contract spec decoding | `internal/abi`, explorer `src/lib/soroban.ts` |

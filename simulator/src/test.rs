@@ -6,7 +6,7 @@ mod ledger_state_injection_tests {
     use crate::snapshot::{decode_ledger_entry, decode_ledger_key};
 
     fn inject_ledger_entry(
-        _host: &soroban_env_host::Host,
+        _host: &crate::soroban_env_host::Host,
         key: &LedgerKey,
         entry: &LedgerEntry,
     ) -> Result<(), String> {
@@ -89,7 +89,7 @@ mod ledger_state_injection_tests {
     }
 
     use base64::Engine as _;
-    use soroban_env_host::xdr::{
+    use crate::soroban_env_host::xdr::{
         AccountEntry, AccountId, ContractCodeEntry, ContractDataDurability, ContractDataEntry,
         Hash, LedgerEntry, LedgerEntryData, LedgerEntryExt, LedgerKey, LedgerKeyContractCode,
         LedgerKeyContractData, PublicKey, ScAddress, ScVal, SequenceNumber, StringM, Thresholds,
@@ -98,16 +98,16 @@ mod ledger_state_injection_tests {
     use std::str::FromStr;
 
     /// Helper to create a test Host
-    fn create_test_host() -> soroban_env_host::Host {
-        let host = soroban_env_host::Host::default();
-        host.set_diagnostic_level(soroban_env_host::DiagnosticLevel::Debug)
+    fn create_test_host() -> crate::soroban_env_host::Host {
+        let host = crate::soroban_env_host::Host::default();
+        host.set_diagnostic_level(crate::soroban_env_host::DiagnosticLevel::Debug)
             .unwrap();
         host
     }
 
     /// Helper to encode XDR to base64
     fn encode_xdr<T: WriteXdr>(value: &T) -> String {
-        let bytes = value.to_xdr(soroban_env_host::xdr::Limits::none()).unwrap();
+        let bytes = value.to_xdr(crate::soroban_env_host::xdr::Limits::none()).unwrap();
         base64::engine::general_purpose::STANDARD.encode(&bytes)
     }
 
@@ -118,7 +118,7 @@ mod ledger_state_injection_tests {
         let key_val = ScVal::U32(42);
 
         let ledger_key = LedgerKey::ContractData(LedgerKeyContractData {
-            contract: ScAddress::Contract(soroban_env_host::xdr::ContractId(contract_id)),
+            contract: ScAddress::Contract(crate::soroban_env_host::xdr::ContractId(contract_id)),
             key: key_val,
             durability: ContractDataDurability::Persistent,
         });
@@ -166,8 +166,8 @@ mod ledger_state_injection_tests {
         let entry = LedgerEntry {
             last_modified_ledger_seq: 12345,
             data: LedgerEntryData::ContractData(ContractDataEntry {
-                ext: soroban_env_host::xdr::ExtensionPoint::V0,
-                contract: ScAddress::Contract(soroban_env_host::xdr::ContractId(contract_id)),
+                ext: crate::soroban_env_host::xdr::ExtensionPoint::V0,
+                contract: ScAddress::Contract(crate::soroban_env_host::xdr::ContractId(contract_id)),
                 key: key_val,
                 durability: ContractDataDurability::Persistent,
                 val,
@@ -206,7 +206,7 @@ mod ledger_state_injection_tests {
         let val = ScVal::U64(1000);
 
         let key = LedgerKey::ContractData(LedgerKeyContractData {
-            contract: ScAddress::Contract(soroban_env_host::xdr::ContractId(contract_id.clone())),
+            contract: ScAddress::Contract(crate::soroban_env_host::xdr::ContractId(contract_id.clone())),
             key: key_val.clone(),
             durability: ContractDataDurability::Persistent,
         });
@@ -214,8 +214,8 @@ mod ledger_state_injection_tests {
         let entry = LedgerEntry {
             last_modified_ledger_seq: 100,
             data: LedgerEntryData::ContractData(ContractDataEntry {
-                ext: soroban_env_host::xdr::ExtensionPoint::V0,
-                contract: ScAddress::Contract(soroban_env_host::xdr::ContractId(contract_id)),
+                ext: crate::soroban_env_host::xdr::ExtensionPoint::V0,
+                contract: ScAddress::Contract(crate::soroban_env_host::xdr::ContractId(contract_id)),
                 key: key_val,
                 durability: ContractDataDurability::Persistent,
                 val,
@@ -243,7 +243,7 @@ mod ledger_state_injection_tests {
         let entry = LedgerEntry {
             last_modified_ledger_seq: 200,
             data: LedgerEntryData::ContractCode(ContractCodeEntry {
-                ext: soroban_env_host::xdr::ContractCodeEntryExt::V0,
+                ext: crate::soroban_env_host::xdr::ContractCodeEntryExt::V0,
                 hash: code_hash,
                 code: wasm_code.try_into().unwrap(),
             }),
@@ -262,7 +262,7 @@ mod ledger_state_injection_tests {
         // Create an Account key and entry
         let account_id = AccountId(PublicKey::PublicKeyTypeEd25519(Uint256([5u8; 32])));
 
-        let key = LedgerKey::Account(soroban_env_host::xdr::LedgerKeyAccount {
+        let key = LedgerKey::Account(crate::soroban_env_host::xdr::LedgerKeyAccount {
             account_id: account_id.clone(),
         });
 
@@ -275,12 +275,12 @@ mod ledger_state_injection_tests {
                 num_sub_entries: 0,
                 inflation_dest: None,
                 flags: 0,
-                home_domain: soroban_env_host::xdr::String32(
+                home_domain: crate::soroban_env_host::xdr::String32(
                     StringM::from_str("example.com").unwrap(),
                 ),
                 thresholds: Thresholds([1, 0, 0, 0]),
                 signers: Default::default(),
-                ext: soroban_env_host::xdr::AccountEntryExt::V0,
+                ext: crate::soroban_env_host::xdr::AccountEntryExt::V0,
             }),
             ext: LedgerEntryExt::V0,
         };
@@ -299,7 +299,7 @@ mod ledger_state_injection_tests {
         let key_val = ScVal::U32(42);
 
         let key = LedgerKey::ContractData(LedgerKeyContractData {
-            contract: ScAddress::Contract(soroban_env_host::xdr::ContractId(contract_id)),
+            contract: ScAddress::Contract(crate::soroban_env_host::xdr::ContractId(contract_id)),
             key: key_val,
             durability: ContractDataDurability::Persistent,
         });
@@ -314,12 +314,12 @@ mod ledger_state_injection_tests {
                 num_sub_entries: 0,
                 inflation_dest: None,
                 flags: 0,
-                home_domain: soroban_env_host::xdr::String32(
+                home_domain: crate::soroban_env_host::xdr::String32(
                     StringM::from_str("test.com").unwrap(),
                 ),
                 thresholds: Thresholds([1, 0, 0, 0]),
                 signers: Default::default(),
-                ext: soroban_env_host::xdr::AccountEntryExt::V0,
+                ext: crate::soroban_env_host::xdr::AccountEntryExt::V0,
             }),
             ext: LedgerEntryExt::V0,
         };
@@ -341,7 +341,7 @@ mod ledger_state_injection_tests {
             // ContractData entry
             (
                 LedgerKey::ContractData(LedgerKeyContractData {
-                    contract: ScAddress::Contract(soroban_env_host::xdr::ContractId(Hash(
+                    contract: ScAddress::Contract(crate::soroban_env_host::xdr::ContractId(Hash(
                         [10u8; 32],
                     ))),
                     key: ScVal::U32(1),
@@ -350,8 +350,8 @@ mod ledger_state_injection_tests {
                 LedgerEntry {
                     last_modified_ledger_seq: 100,
                     data: LedgerEntryData::ContractData(ContractDataEntry {
-                        ext: soroban_env_host::xdr::ExtensionPoint::V0,
-                        contract: ScAddress::Contract(soroban_env_host::xdr::ContractId(Hash(
+                        ext: crate::soroban_env_host::xdr::ExtensionPoint::V0,
+                        contract: ScAddress::Contract(crate::soroban_env_host::xdr::ContractId(Hash(
                             [10u8; 32],
                         ))),
                         key: ScVal::U32(1),
@@ -369,7 +369,7 @@ mod ledger_state_injection_tests {
                 LedgerEntry {
                     last_modified_ledger_seq: 200,
                     data: LedgerEntryData::ContractCode(ContractCodeEntry {
-                        ext: soroban_env_host::xdr::ContractCodeEntryExt::V0,
+                        ext: crate::soroban_env_host::xdr::ContractCodeEntryExt::V0,
                         hash: Hash([11u8; 32]),
                         code: vec![0x00, 0x61, 0x73, 0x6d].try_into().unwrap(),
                     }),
@@ -395,7 +395,7 @@ mod ledger_state_injection_tests {
         let val = ScVal::U64(5555);
 
         let key = LedgerKey::ContractData(LedgerKeyContractData {
-            contract: ScAddress::Contract(soroban_env_host::xdr::ContractId(contract_id.clone())),
+            contract: ScAddress::Contract(crate::soroban_env_host::xdr::ContractId(contract_id.clone())),
             key: key_val.clone(),
             durability: ContractDataDurability::Temporary,
         });
@@ -403,8 +403,8 @@ mod ledger_state_injection_tests {
         let entry = LedgerEntry {
             last_modified_ledger_seq: 500,
             data: LedgerEntryData::ContractData(ContractDataEntry {
-                ext: soroban_env_host::xdr::ExtensionPoint::V0,
-                contract: ScAddress::Contract(soroban_env_host::xdr::ContractId(contract_id)),
+                ext: crate::soroban_env_host::xdr::ExtensionPoint::V0,
+                contract: ScAddress::Contract(crate::soroban_env_host::xdr::ContractId(contract_id)),
                 key: key_val,
                 durability: ContractDataDurability::Temporary,
                 val,
@@ -427,7 +427,7 @@ mod ledger_state_injection_tests {
         let val = ScVal::U64(8888);
 
         let key = LedgerKey::ContractData(LedgerKeyContractData {
-            contract: ScAddress::Contract(soroban_env_host::xdr::ContractId(contract_id.clone())),
+            contract: ScAddress::Contract(crate::soroban_env_host::xdr::ContractId(contract_id.clone())),
             key: key_val.clone(),
             durability: ContractDataDurability::Persistent,
         });
@@ -435,8 +435,8 @@ mod ledger_state_injection_tests {
         let entry = LedgerEntry {
             last_modified_ledger_seq: 600,
             data: LedgerEntryData::ContractData(ContractDataEntry {
-                ext: soroban_env_host::xdr::ExtensionPoint::V0,
-                contract: ScAddress::Contract(soroban_env_host::xdr::ContractId(contract_id)),
+                ext: crate::soroban_env_host::xdr::ExtensionPoint::V0,
+                contract: ScAddress::Contract(crate::soroban_env_host::xdr::ContractId(contract_id)),
                 key: key_val,
                 durability: ContractDataDurability::Persistent,
                 val,
@@ -464,13 +464,13 @@ mod contract_execution_tests {
     use crate::{execute_operations, CoverageTracker, StructuredError};
 
     // Mock helper to simulate HostError scenarios
-    fn simulate_host_error() -> Result<Vec<String>, soroban_env_host::HostError> {
+    fn simulate_host_error() -> Result<Vec<String>, crate::soroban_env_host::HostError> {
         // This would be a real HostError in actual implementation
-        use soroban_env_host::HostError;
+        use crate::soroban_env_host::HostError;
         Err(HostError::from(
-            soroban_env_host::Error::from_type_and_code(
-                soroban_env_host::xdr::ScErrorType::Budget,
-                soroban_env_host::xdr::ScErrorCode::ExceededLimit,
+            crate::soroban_env_host::Error::from_type_and_code(
+                crate::soroban_env_host::xdr::ScErrorType::Budget,
+                crate::soroban_env_host::xdr::ScErrorCode::ExceededLimit,
             ),
         ))
     }
@@ -488,12 +488,13 @@ mod contract_execution_tests {
 
     #[test]
     fn test_execute_operations_success_path() {
-        use soroban_env_host::xdr::{Operation, VecM};
+        use crate::soroban_env_host::xdr::{Operation, VecM};
 
         // Create empty operations vector
         let operations: VecM<Operation, 100> = VecM::default();
-        let sim_host = crate::runner::SimHost::new(crate::runner::HostConfig::default());
+        let mut sim_host = crate::runner::SimHost::new(crate::runner::HostConfig::default());
         let mut coverage = CoverageTracker::default();
+        let mut invocation_events = crate::types::InvocationEvents::default();
 
         // Should succeed with empty operations
         let request = crate::types::SimulationRequest {
@@ -527,12 +528,20 @@ mod contract_execution_tests {
             protocol_version: None,
             network_passphrase: None,
         };
-        let source = soroban_env_host::xdr::AccountId(
-            soroban_env_host::xdr::PublicKey::PublicKeyTypeEd25519(soroban_env_host::xdr::Uint256(
+        let source = crate::soroban_env_host::xdr::AccountId(
+            crate::soroban_env_host::xdr::PublicKey::PublicKeyTypeEd25519(crate::soroban_env_host::xdr::Uint256(
                 [0u8; 32],
             )),
         );
-        let result = execute_operations(&sim_host, &operations, &source, &request, &mut coverage);
+        let result = execute_operations(
+            &mut sim_host,
+            &operations,
+            &source,
+            &request,
+            None,
+            &mut coverage,
+            &mut invocation_events,
+        );
         assert!(result.is_ok());
 
         let logs = result.unwrap();
@@ -622,11 +631,11 @@ mod contract_execution_tests {
     fn test_out_of_gas_scenario() {
         // In a real scenario, this would be a HostError from budget exhaustion
         // For now, we simulate the error handling
-        use soroban_env_host::HostError;
+        use crate::soroban_env_host::HostError;
 
-        let simulated_trap = HostError::from(soroban_env_host::Error::from_type_and_code(
-            soroban_env_host::xdr::ScErrorType::Budget,
-            soroban_env_host::xdr::ScErrorCode::ExceededLimit,
+        let simulated_trap = HostError::from(crate::soroban_env_host::Error::from_type_and_code(
+            crate::soroban_env_host::xdr::ScErrorType::Budget,
+            crate::soroban_env_host::xdr::ScErrorCode::ExceededLimit,
         ));
 
         let structured_error = StructuredError {

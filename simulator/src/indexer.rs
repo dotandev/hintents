@@ -9,7 +9,7 @@
 //! order when producing a response or rolling back a snapshot.
 
 use dashmap::DashMap;
-use soroban_env_host::events::HostEvent;
+use crate::soroban_env_host::events::HostEvent;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
@@ -70,8 +70,8 @@ impl EventIndexer {
 #[cfg(test)]
 mod tests {
     use super::EventIndexer;
-    use soroban_env_host::events::HostEvent;
-    use soroban_env_host::xdr::{
+    use crate::soroban_env_host::events::HostEvent;
+    use crate::soroban_env_host::xdr::{
         ContractEvent, ContractEventBody, ContractEventType, ContractEventV0, ExtensionPoint,
         ScVal, VecM,
     };

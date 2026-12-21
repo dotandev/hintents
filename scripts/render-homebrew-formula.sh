@@ -71,7 +71,7 @@ class Erst < Formula
   end
 
   def install
-    bin.install "erst", "erst-sim"
+    bin.install "erst", "erst-sim", "erst-sim-p29"
   end
 
   test do

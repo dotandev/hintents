@@ -59,16 +59,13 @@ var protocols = map[uint32]*Protocol{
 		},
 	},
 	22: protocol22,
-	// 23-30: protocols past 22 that the network has run. The Rust host
-	// (simulator/Cargo.toml pins soroban-env-host to the 30.x line) executes
-	// every replay under ledger protocol 30 (HostProtocolVersion) and runs
-	// contracts built for any of these. Feature metadata is carried forward
+	// 23-30: protocols past 22 that the network has run. Feature metadata is carried forward
 	// unchanged from protocol 22 rather than guessed: this project has no
 	// verified per-protocol calibration/limit data for 23-30, and the three
 	// pre-existing entries (20-22) already share identical
-	// resource_calibration numbers, so this doesn't introduce a new kind of
-	// inaccuracy; it keeps requests at these protocols from being rejected
-	// outright while leaving the real numbers as a known gap to fill in.
+	// resource_calibration numbers. Runner.ForProtocol selects the matching
+	// host binary when installed; unsupported host binaries still fall back to
+	// the default host with an explicit notice.
 	23: protocolWithVersion(protocol22, 23, "Soroban Protocol 23"),
 	24: protocolWithVersion(protocol22, 24, "Soroban Protocol 24"),
 	25: protocolWithVersion(protocol22, 25, "Soroban Protocol 25"),

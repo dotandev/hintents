@@ -13,7 +13,7 @@
 #[cfg(test)]
 mod tests {
     use crate::snapshot::{diff_snapshots, LedgerSnapshot};
-    use soroban_env_host::xdr::{
+    use crate::soroban_env_host::xdr::{
         AccountEntry, AccountId, LedgerEntry, LedgerEntryData, PublicKey, SequenceNumber,
         Thresholds, Uint256,
     };
@@ -198,7 +198,7 @@ mod tests {
 mod state_diff_tests {
     use crate::snapshot::LedgerSnapshot;
     use crate::state::diff_snapshots as state_diff;
-    use soroban_env_host::xdr::{
+    use crate::soroban_env_host::xdr::{
         AccountEntry, AccountId, LedgerEntry, LedgerEntryData, PublicKey, SequenceNumber,
         Thresholds, Uint256,
     };

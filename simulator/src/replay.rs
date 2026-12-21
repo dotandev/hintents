@@ -11,10 +11,10 @@
 //! its first `require_auth`.
 
 use sha2::{Digest, Sha256};
-use soroban_env_host::storage::AccessType;
-use soroban_env_host::xdr::{
+use crate::soroban_env_host::storage::AccessType;
+use crate::soroban_env_host::xdr::{
     AccountId, FeeBumpTransactionInnerTx, LedgerKey, MuxedAccount, PublicKey,
-    SorobanTransactionData, TransactionEnvelope, TransactionExt, Uint256,
+    SorobanResources, SorobanTransactionData, TransactionEnvelope, TransactionExt, Uint256,
 };
 
 /// Network id the host binds authorization signatures to: SHA-256 of the
@@ -71,6 +71,12 @@ fn soroban_data(envelope: &TransactionEnvelope) -> Option<&SorobanTransactionDat
     }
 }
 
+/// The transaction's declared Soroban resources, if it is a Soroban transaction.
+#[must_use]
+pub fn soroban_resources(envelope: &TransactionEnvelope) -> Option<&SorobanResources> {
+    soroban_data(envelope).map(|data| &data.resources)
+}
+
 /// The footprint the transaction declared, read-only keys first. Empty for a
 /// classic transaction.
 #[must_use]
@@ -95,7 +101,7 @@ pub fn declared_footprint(envelope: &TransactionEnvelope) -> Vec<(LedgerKey, Acc
 #[cfg(test)]
 mod tests {
     use super::*;
-    use soroban_env_host::xdr::{
+    use crate::soroban_env_host::xdr::{
         LedgerFootprint, LedgerKeyAccount, Memo, MuxedAccountMed25519, Preconditions,
         SequenceNumber, SorobanResources, SorobanTransactionDataExt, Transaction,
         TransactionV1Envelope, VecM,

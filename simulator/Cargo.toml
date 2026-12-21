@@ -2,6 +2,22 @@
 name = "erst-sim"
 version = "0.1.0"
 edition = "2021"
+autobins = false
+
+[features]
+default = ["protocol-30"]
+protocol-29 = ["dep:soroban-env-host-29"]
+protocol-30 = ["dep:soroban-env-host"]
+
+[[bin]]
+name = "erst-sim"
+path = "src/main.rs"
+required-features = ["protocol-30"]
+
+[[bin]]
+name = "erst-sim-p29"
+path = "src/main.rs"
+required-features = ["protocol-29"]
 
 [lints.rust]
 unused_variables = "warn"
@@ -17,15 +33,15 @@ nursery = "warn"
 
 [dependencies]
 # soroban-env-host major version == Soroban protocol version.
-# Pinned to the 30.x line (protocol 30, what mainnet and testnet run). A host
-# runs exactly one ledger protocol (its own) but executes contracts built for
-# that protocol or any older one, so protocol 27-29 transactions still replay;
-# a contract built for a newer protocol is rejected with "contract protocol
-# number is newer than host" and needs this pin moved forward.
+# The default binary uses the 30.x line; the protocol-29 feature builds a
+# separate binary against the 29.x line. Each host runs exactly one ledger
+# protocol (its own), while executing contracts built for that protocol or an
+# older one.
 # Since 28.0.0 the host's Storage/Footprint internals are crate-private, so
 # replay state is loaded through Host::setup_storage_entry (testutils) rather
 # than a hand-built footprint; see SimHost::load_snapshot_into_host.
-soroban-env-host = { version = ">=30.0.1, <31", features = ["testutils"] }
+soroban-env-host = { version = ">=30.0.1, <31", features = ["testutils"], optional = true }
+soroban-env-host-29 = { package = "soroban-env-host", version = ">=29.0.0, <30", features = ["testutils"], optional = true }
 base64 = "0.21"
 clap = { version = "4.4", features = ["derive"] }
 serde = { version = "1.0", features = ["derive"] }

@@ -38,6 +38,12 @@ pub struct SimulationRequest {
     pub resource_calibration: Option<ResourceCalibration>,
     pub mock_base_fee: Option<u32>,
     pub mock_gas_price: Option<u64>,
+    #[serde(default)]
+    pub min_temp_entry_ttl: Option<u32>,
+    #[serde(default)]
+    pub min_persistent_entry_ttl: Option<u32>,
+    #[serde(default)]
+    pub max_entry_ttl: Option<u32>,
     pub mock_signature_verification: Option<bool>,
     #[serde(default)]
     pub enable_coverage: bool,
@@ -134,7 +140,7 @@ pub struct SimulationResponse {
     pub pprof_profile: Option<String>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Clone)]
 pub struct DiagnosticEvent {
     pub event_type: String,
     pub contract_id: Option<String>,
@@ -157,6 +163,14 @@ pub struct DiagnosticEvent {
 pub struct CategorizedEvent {
     pub category: String,
     pub event: DiagnosticEvent,
+}
+
+#[derive(Debug, Default)]
+pub struct InvocationEvents {
+    pub events: Vec<String>,
+    pub diagnostic_events: Vec<DiagnosticEvent>,
+    pub categorized_events: Vec<CategorizedEvent>,
+    pub logs: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]

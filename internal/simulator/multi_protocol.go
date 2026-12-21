@@ -15,6 +15,7 @@ import (
 // MultiProtocolResult represents the simulation result for a single protocol version
 type MultiProtocolResult struct {
 	ProtocolVersion uint32
+	BinaryAvailable bool
 	Response        *SimulationResponse
 	Error           error
 }
@@ -80,11 +81,20 @@ func (r *Runner) RunMultiProtocol(ctx context.Context, req *SimulationRequest, p
 
 			// Clone the request to avoid race conditions
 			reqCopy := cloneRequest(req)
-			reqCopy.ProtocolVersion = &version
+			protocolRunner, binaryAvailable := r.ForProtocol(version)
+			runVersion := version
+			if !binaryAvailable {
+				runVersion = protocolRunner.protocolVersion()
+			}
+			reqCopy.ProtocolVersion = &runVersion
+			if protocolRunner != r {
+				defer protocolRunner.Close()
+			}
 
-			resp, err := r.Run(ctx, reqCopy)
+			resp, err := protocolRunner.Run(ctx, reqCopy)
 			results[idx] = &MultiProtocolResult{
 				ProtocolVersion: version,
+				BinaryAvailable: binaryAvailable,
 				Response:        resp,
 				Error:           err,
 			}

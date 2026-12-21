@@ -102,30 +102,35 @@ and wired in (possibly requiring an API key rather than the public demo
 endpoint), or mainnet's own archival/history-archive access (item 2) covers
 this too.
 
-## 4. Every replay runs under ledger protocol 30
+## 4. Replays use the matching host protocol when available
 
-**Status: documented; by design of the host.**
+**Status: fixed for protocols 29 and 30; older protocols still use protocol 30.**
 
-A soroban-env-host release runs exactly one ledger protocol, its own, and
-refuses any other ("ledger protocol version too old for host"). It does run
-contracts built for that protocol or an older one. erst-sim is built on
-soroban-env-host 30, so every replay runs under ledger protocol 30 whatever
-protocol the transaction's ledger was on; protocol 27-29 transactions still
-replay, with protocol-30 cost models. A `protocol_version` override other than
-30 is rejected with an explanation. A contract built for a protocol newer than
-30 is rejected by the host, and `erst` reports which protocol it needs and
-that erst-sim must be upgraded.
+The default `erst-sim` is built on `soroban-env-host` 30, and release archives
+also include `erst-sim-p29`, built on host 29. `erst debug` reads the
+transaction ledger's protocol from its ledger header and selects the matching
+binary when available. If a matching binary is absent, it prints a warning and
+replays with the default binary. `--protocol-version` remains available to
+override the ledger's protocol selection.
 
-**Closes when:** erst-sim bundles one host per supported protocol and picks
-the one matching the replayed ledger.
+`erst debug <transaction-hash> --protocol-diff 29,30` runs both host versions
+and compares execution outcome, CPU and memory usage, estimated fee bounds,
+and events. Fee values are simulator estimates, not the transaction's actual
+charged fee. Other protocol versions currently fall back to the default
+protocol-30 host.
 
-## 5. Budget limits are not the network's
+## 5. Transaction resource limits are enforced during replay
 
-**Status: documented, not fixed.**
+**Status: fixed for Soroban transaction replay.**
 
-`applyPagedMemoryLimit` (`internal/simulator/runner.go`) sets a flat 64 MiB
-ceiling, which replaces the host's default budget rather than matching the
-protocol's real resource limits.
+Transactions with `SorobanTransactionData` now run through
+`soroban_env_host::e2e_invoke::invoke_host_function`, with the transaction's
+declared instructions, footprint, disk-read bytes, write bytes, source account,
+authorization entries, and ordered ledger entries (including TTL metadata).
+Instruction, read-byte, and write-byte overruns return
+`Budget, ExceededLimit`; the host entry point enforces footprint membership and
+access type. Ledger changes and contract/diagnostic events from that invocation
+are carried into the simulator's existing state and response paths.
 
-**Closes when:** the ceiling is sourced from the real per-protocol limits
-rather than a fixed constant.
+Local WASM requests without Soroban transaction data continue to use the bare
+host invocation path and its simulator-configured limits.

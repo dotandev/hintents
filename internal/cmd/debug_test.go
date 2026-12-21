@@ -201,6 +201,39 @@ func TestDebugCommand_Setup(t *testing.T) {
 	snapshots := debugCmd.Flags().Lookup("snapshots")
 	assert.NotNil(t, snapshots)
 	assert.Equal(t, "false", snapshots.DefValue)
+
+	protocolDiff := debugCmd.Flags().Lookup("protocol-diff")
+	assert.NotNil(t, protocolDiff)
+	assert.Empty(t, protocolDiff.DefValue)
+}
+
+func TestParseProtocolDiff(t *testing.T) {
+	tests := []struct {
+		name    string
+		input   string
+		want    []uint32
+		wantErr bool
+	}{
+		{name: "two supported versions", input: "29,30", want: []uint32{29, 30}},
+		{name: "whitespace", input: " 29 , 30 ", want: []uint32{29, 30}},
+		{name: "missing version", input: "29", wantErr: true},
+		{name: "too many versions", input: "29,30,31", wantErr: true},
+		{name: "invalid version", input: "29,nope", wantErr: true},
+		{name: "unsupported version", input: "29,31", wantErr: true},
+		{name: "same version", input: "29,29", wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := parseProtocolDiff(tt.input)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("parseProtocolDiff(%q) error = %v, wantErr %v", tt.input, err, tt.wantErr)
+			}
+			if !tt.wantErr {
+				assert.Equal(t, tt.want, got)
+			}
+		})
+	}
 }
 
 func TestApplySimulationFeeMocks(t *testing.T) {

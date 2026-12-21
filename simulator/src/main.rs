@@ -2,6 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #![allow(clippy::pedantic, clippy::nursery)]
+
+#[cfg(all(feature = "protocol-29", feature = "protocol-30"))]
+compile_error!("enable only one Soroban host protocol feature");
+#[cfg(not(any(feature = "protocol-29", feature = "protocol-30")))]
+compile_error!("enable one Soroban host protocol feature");
+
+#[cfg(feature = "protocol-29")]
+pub use ::soroban_env_host_29 as soroban_env_host;
+#[cfg(feature = "protocol-30")]
+pub use ::soroban_env_host as soroban_env_host;
+
 mod asset_tracker;
 mod config;
 mod context;
@@ -33,8 +44,8 @@ use crate::source_mapper::SourceMapper;
 use crate::stack_trace::WasmStackTrace;
 use crate::types::*;
 use base64::Engine as _;
-use soroban_env_host::xdr::{Operation, OperationBody};
-use soroban_env_host::xdr::{ReadXdr, WriteXdr};
+use crate::soroban_env_host::xdr::{Operation, OperationBody};
+use crate::soroban_env_host::xdr::{ReadXdr, WriteXdr};
 use std::any::Any;
 use std::collections::HashMap;
 use std::env;
@@ -206,7 +217,7 @@ impl CoverageTracker {
     fn record_operation(&mut self, op: &Operation) {
         if let OperationBody::InvokeHostFunction(invoke_op) = &op.body {
             let function_label = match &invoke_op.host_function {
-                soroban_env_host::xdr::HostFunction::InvokeContract(args) => {
+                crate::soroban_env_host::xdr::HostFunction::InvokeContract(args) => {
                     format!("InvokeContract::{:?}", args.function_name)
                 }
                 other => other.name().to_string(),
@@ -260,11 +271,13 @@ fn load_ledger_entries(
 }
 
 fn execute_operations(
-    sim_host: &runner::SimHost,
+    sim_host: &mut runner::SimHost,
     operations: &[Operation],
-    tx_source: &soroban_env_host::xdr::AccountId,
+    tx_source: &crate::soroban_env_host::xdr::AccountId,
     request: &SimulationRequest,
+    resources: Option<&crate::soroban_env_host::xdr::SorobanResources>,
     coverage: &mut CoverageTracker,
+    invocation_events: &mut InvocationEvents,
 ) -> Result<Vec<String>, crate::runner::SimHostError> {
     // Signatures can only be checked against the real network id; without
     // the passphrase, record authorization instead of failing every
@@ -289,21 +302,41 @@ fn execute_operations(
                     logs.push(format!("Mock signature verification: {:?}", mock_result));
                     if !mock_result {
                         return Err(crate::runner::SimHostError::Host(
-                            soroban_env_host::HostError::from((
-                                soroban_env_host::xdr::ScErrorType::Context,
-                                soroban_env_host::xdr::ScErrorCode::InvalidInput,
+                            crate::soroban_env_host::HostError::from((
+                                crate::soroban_env_host::xdr::ScErrorType::Context,
+                                crate::soroban_env_host::xdr::ScErrorCode::InvalidInput,
                             )),
                         ));
                     }
                 }
 
-                sim_host.prepare_invocation(
-                    replay::operation_source_account(op.source_account.as_ref(), tx_source),
-                    invoke_op.auth.to_vec(),
-                    enforce_auth,
-                )?;
-                let val = sim_host.invoke_function(invoke_op.host_function.clone())?;
-                logs.push(format!("Result: {val:?}"));
+                let source_account =
+                    replay::operation_source_account(op.source_account.as_ref(), tx_source);
+                if let Some(resources) = resources {
+                    let output = sim_host.invoke_transaction_function(
+                        invoke_op.host_function.clone(),
+                        resources,
+                        source_account,
+                        &invoke_op.auth,
+                        enforce_auth,
+                    )?;
+                    logs.extend(output.logs);
+                    invocation_events.events.extend(output.events);
+                    invocation_events
+                        .diagnostic_events
+                        .extend(output.diagnostic_events);
+                    invocation_events
+                        .categorized_events
+                        .extend(output.categorized_events);
+                } else {
+                    sim_host.prepare_invocation(
+                        source_account,
+                        invoke_op.auth.to_vec(),
+                        enforce_auth,
+                    )?;
+                    let val = sim_host.invoke_function(invoke_op.host_function.clone())?;
+                    logs.push(format!("Result: {val:?}"));
+                }
                 sim_host.check_memory_limit();
             }
             _ => {
@@ -330,23 +363,23 @@ fn rollback_failed_execution(
 }
 
 /// Encode an ScVal to base64-encoded XDR, matching Soroban CLI output format.
-fn scval_to_xdr_base64(val: &soroban_env_host::xdr::ScVal) -> String {
+fn scval_to_xdr_base64(val: &crate::soroban_env_host::xdr::ScVal) -> String {
     base64::engine::general_purpose::STANDARD.encode(
-        val.to_xdr(soroban_env_host::xdr::Limits::none())
+        val.to_xdr(crate::soroban_env_host::xdr::Limits::none())
             .unwrap_or_default(),
     )
 }
 
 /// Encode a contract ID to lowercase hex, matching Soroban CLI output format.
-fn contract_id_to_hex(id: &soroban_env_host::xdr::ContractId) -> String {
+fn contract_id_to_hex(id: &crate::soroban_env_host::xdr::ContractId) -> String {
     hex::encode(&id.0 .0[..])
 }
 
-fn transaction_fee_stroops(envelope: &soroban_env_host::xdr::TransactionEnvelope) -> u64 {
+fn transaction_fee_stroops(envelope: &crate::soroban_env_host::xdr::TransactionEnvelope) -> u64 {
     match envelope {
-        soroban_env_host::xdr::TransactionEnvelope::Tx(tx_v1) => tx_v1.tx.fee as u64,
-        soroban_env_host::xdr::TransactionEnvelope::TxV0(tx_v0) => tx_v0.tx.fee as u64,
-        soroban_env_host::xdr::TransactionEnvelope::TxFeeBump(bump) => bump.tx.fee as u64,
+        crate::soroban_env_host::xdr::TransactionEnvelope::Tx(tx_v1) => tx_v1.tx.fee as u64,
+        crate::soroban_env_host::xdr::TransactionEnvelope::TxV0(tx_v0) => tx_v0.tx.fee as u64,
+        crate::soroban_env_host::xdr::TransactionEnvelope::TxFeeBump(bump) => bump.tx.fee as u64,
     }
 }
 
@@ -383,7 +416,7 @@ fn mocked_required_fee_stroops(
 
 fn check_signature_verification_mocks(
     request: &SimulationRequest,
-    host_function: &soroban_env_host::xdr::HostFunction,
+    host_function: &crate::soroban_env_host::xdr::HostFunction,
 ) -> Option<bool> {
     // Check if signature verification mocking is enabled
     let mock_result = request.mock_signature_verification?;
@@ -401,7 +434,7 @@ fn check_signature_verification_mocks(
 }
 
 fn categorize_events(
-    events: &soroban_env_host::events::Events,
+    events: &crate::soroban_env_host::events::Events,
     cpu: Option<u64>,
     mem: Option<u64>,
 ) -> Vec<CategorizedEvent> {
@@ -410,15 +443,15 @@ fn categorize_events(
         .iter()
         .map(|e| {
             let category = match e.event.type_ {
-                soroban_env_host::xdr::ContractEventType::Contract => "Contract",
-                soroban_env_host::xdr::ContractEventType::System => "System",
-                soroban_env_host::xdr::ContractEventType::Diagnostic => "Diagnostic",
+                crate::soroban_env_host::xdr::ContractEventType::Contract => "Contract",
+                crate::soroban_env_host::xdr::ContractEventType::System => "System",
+                crate::soroban_env_host::xdr::ContractEventType::Diagnostic => "Diagnostic",
             }
             .to_string();
 
             let contract_id = e.event.contract_id.as_ref().map(|id| format!("{id:?}"));
             let (topics, data) = match &e.event.body {
-                soroban_env_host::xdr::ContractEventBody::V0(v0) => {
+                crate::soroban_env_host::xdr::ContractEventBody::V0(v0) => {
                     let topics = v0
                         .topics
                         .iter()
@@ -436,11 +469,11 @@ fn categorize_events(
                 category,
                 event: DiagnosticEvent {
                     event_type: match e.event.type_ {
-                        soroban_env_host::xdr::ContractEventType::Contract => {
+                        crate::soroban_env_host::xdr::ContractEventType::Contract => {
                             "contract".to_string()
                         }
-                        soroban_env_host::xdr::ContractEventType::System => "system".to_string(),
-                        soroban_env_host::xdr::ContractEventType::Diagnostic => {
+                        crate::soroban_env_host::xdr::ContractEventType::System => "system".to_string(),
+                        crate::soroban_env_host::xdr::ContractEventType::Diagnostic => {
                             "diagnostic".to_string()
                         }
                     },
@@ -474,8 +507,8 @@ fn categorize_events(
 /// objects), grouped into broad areas, so the graph shows where the budget
 /// went. Cost types that charged nothing are left out. Falls back to a single
 /// total when the host's per-type trackers are unavailable.
-fn budget_folded_stacks(budget: &soroban_env_host::budget::Budget, cpu_insns: u64) -> String {
-    use soroban_env_host::xdr::ContractCostType;
+fn budget_folded_stacks(budget: &crate::soroban_env_host::budget::Budget, cpu_insns: u64) -> String {
+    use crate::soroban_env_host::xdr::ContractCostType;
 
     let mut folded = String::new();
     for ty in ContractCostType::VARIANTS {
@@ -620,7 +653,7 @@ fn main() {
     };
 
     let envelope = match base64::engine::general_purpose::STANDARD.decode(&request.envelope_xdr) {
-        Ok(bytes) => match soroban_env_host::xdr::TransactionEnvelope::from_xdr(
+        Ok(bytes) => match crate::soroban_env_host::xdr::TransactionEnvelope::from_xdr(
             bytes,
             // Depth-bounded: a crafted, deeply nested authorization tree must
             // fail to parse rather than overflow the stack during decoding.
@@ -741,10 +774,10 @@ fn main() {
     let tx_source = replay::transaction_source_account(&envelope);
 
     let operations = match &envelope {
-        soroban_env_host::xdr::TransactionEnvelope::Tx(tx_v1) => &tx_v1.tx.operations,
-        soroban_env_host::xdr::TransactionEnvelope::TxV0(tx_v0) => &tx_v0.tx.operations,
-        soroban_env_host::xdr::TransactionEnvelope::TxFeeBump(bump) => match &bump.tx.inner_tx {
-            soroban_env_host::xdr::FeeBumpTransactionInnerTx::Tx(tx_v1) => &tx_v1.tx.operations,
+        crate::soroban_env_host::xdr::TransactionEnvelope::Tx(tx_v1) => &tx_v1.tx.operations,
+        crate::soroban_env_host::xdr::TransactionEnvelope::TxV0(tx_v0) => &tx_v0.tx.operations,
+        crate::soroban_env_host::xdr::TransactionEnvelope::TxFeeBump(bump) => match &bump.tx.inner_tx {
+            crate::soroban_env_host::xdr::FeeBumpTransactionInnerTx::Tx(tx_v1) => &tx_v1.tx.operations,
         },
     };
 
@@ -760,15 +793,25 @@ fn main() {
 
     // Wrap the operation execution in panic protection.
     let mut coverage = CoverageTracker::default();
+    let mut invocation_events = InvocationEvents::default();
+    let resources = replay::soroban_resources(&envelope);
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        execute_operations(&sim_host, operations, &tx_source, &request, &mut coverage)
+        execute_operations(
+            &mut sim_host,
+            operations,
+            &tx_source,
+            &request,
+            resources,
+            &mut coverage,
+            &mut invocation_events,
+        )
     }));
 
     let mut lcov_report = None;
     let mut lcov_report_path = None;
 
     let budget_result = catch_unwind_safe(|| {
-        let budget = sim_host.inner.budget_cloned();
+        let budget = sim_host.invocation_budget();
         let cpu_insns = budget.get_cpu_insns_consumed().unwrap_or(0);
         let mem_bytes = budget.get_mem_bytes_consumed().unwrap_or(0);
         (budget, cpu_insns, mem_bytes)
@@ -799,14 +842,17 @@ fn main() {
         }
     };
 
-    let cpu_usage_percent = (cpu_insns as f64 / CPU_LIMIT as f64) * 100.0;
+    let cpu_limit = resources
+        .map(|resources| resources.instructions as u64)
+        .unwrap_or(CPU_LIMIT);
+    let cpu_usage_percent = (cpu_insns as f64 / cpu_limit.max(1) as f64) * 100.0;
     let memory_usage_percent = (mem_bytes as f64 / MEMORY_LIMIT as f64) * 100.0;
 
     let budget_usage = BudgetUsage {
         cpu_instructions: cpu_insns,
         memory_bytes: mem_bytes,
         operations_count: operations.len(),
-        cpu_limit: CPU_LIMIT,
+        cpu_limit,
         memory_limit: MEMORY_LIMIT,
         cpu_usage_percent,
         memory_usage_percent,
@@ -873,13 +919,11 @@ fn main() {
         lcov_report = Some(report);
     }
 
-    let diagnostic_events: Vec<DiagnosticEvent> = vec![];
-
     match result {
         Ok(Ok(exec_logs)) => {
             let mut asset_tracker = asset_tracker::AssetTracker::new(request.enable_asset_safety);
 
-            let (events, diagnostic_events): (Vec<String>, Vec<DiagnosticEvent>) =
+            let (mut events, mut diagnostic_events): (Vec<String>, Vec<DiagnosticEvent>) =
                 match catch_unwind_safe(|| sim_host.events().map_err(|err| format!("{err:?}"))) {
                     Ok(Ok(evs)) => {
                         let mut raw_events: Vec<String> = Vec::with_capacity(evs.0.len());
@@ -887,13 +931,13 @@ fn main() {
                             .iter()
                             .map(|event| {
                                 let event_type = match event.event.type_ {
-                                    soroban_env_host::xdr::ContractEventType::Contract => {
+                                    crate::soroban_env_host::xdr::ContractEventType::Contract => {
                                         "contract".to_string()
                                     }
-                                    soroban_env_host::xdr::ContractEventType::System => {
+                                    crate::soroban_env_host::xdr::ContractEventType::System => {
                                         "system".to_string()
                                     }
-                                    soroban_env_host::xdr::ContractEventType::Diagnostic => {
+                                    crate::soroban_env_host::xdr::ContractEventType::Diagnostic => {
                                         "diagnostic".to_string()
                                     }
                                 };
@@ -902,7 +946,7 @@ fn main() {
                                     event.event.contract_id.as_ref().map(contract_id_to_hex);
 
                                 let (topics, data) = match &event.event.body {
-                                    soroban_env_host::xdr::ContractEventBody::V0(v0) => {
+                                    crate::soroban_env_host::xdr::ContractEventBody::V0(v0) => {
                                         let topics: Vec<String> =
                                             v0.topics.iter().map(scval_to_xdr_base64).collect();
                                         let data = scval_to_xdr_base64(&v0.data);
@@ -970,7 +1014,7 @@ fn main() {
                     }
                 };
 
-            let categorized_events =
+            let mut categorized_events =
                 match catch_unwind_safe(|| sim_host.events().map_err(|err| format!("{err:?}"))) {
                     Ok(Ok(evs)) => categorize_events(&evs, Some(cpu_insns), Some(mem_bytes)),
                     Ok(Err(err_msg)) => {
@@ -994,6 +1038,9 @@ fn main() {
                         return;
                     }
                 };
+            events.extend(invocation_events.events);
+            diagnostic_events.extend(invocation_events.diagnostic_events);
+            categorized_events.extend(invocation_events.categorized_events);
 
             let mut final_logs = vec![
                 format!("Host Initialized with Budget: {:?}", budget),
@@ -1036,6 +1083,7 @@ fn main() {
                     }
                 };
             final_logs.extend(contract_debug_logs);
+            final_logs.extend(invocation_events.logs);
             final_logs.extend(exec_logs);
 
             if let Some(required_fee) = mocked_required_fee_stroops(
@@ -1571,8 +1619,8 @@ mod tests {
     /// This was silently backwards before the protocol-21 fix.
     #[test]
     fn test_in_successful_contract_call_is_negation_of_failed_call() {
-        use soroban_env_host::events::{Events, HostEvent};
-        use soroban_env_host::xdr::{
+        use crate::soroban_env_host::events::{Events, HostEvent};
+        use crate::soroban_env_host::xdr::{
             ContractEvent, ContractEventBody, ContractEventType, ContractEventV0, ExtensionPoint,
             VecM,
         };
@@ -1586,7 +1634,7 @@ mod tests {
                     type_: ContractEventType::Diagnostic,
                     body: ContractEventBody::V0(ContractEventV0 {
                         topics: VecM::default(),
-                        data: soroban_env_host::xdr::ScVal::Void,
+                        data: crate::soroban_env_host::xdr::ScVal::Void,
                     }),
                 },
             }
@@ -1615,8 +1663,8 @@ mod tests {
     /// lowercase string representations.
     #[test]
     fn test_categorize_events_type_labels() {
-        use soroban_env_host::events::{Events, HostEvent};
-        use soroban_env_host::xdr::{
+        use crate::soroban_env_host::events::{Events, HostEvent};
+        use crate::soroban_env_host::xdr::{
             ContractEvent, ContractEventBody, ContractEventType, ContractEventV0, ExtensionPoint,
             VecM,
         };
@@ -1629,7 +1677,7 @@ mod tests {
                 type_: t,
                 body: ContractEventBody::V0(ContractEventV0 {
                     topics: VecM::default(),
-                    data: soroban_env_host::xdr::ScVal::Void,
+                    data: crate::soroban_env_host::xdr::ScVal::Void,
                 }),
             },
         };
@@ -1741,22 +1789,22 @@ mod tests {
     #[test]
     fn test_load_ledger_entries_injects_into_host() {
         use base64::engine::general_purpose::STANDARD;
-        use soroban_env_host::xdr::{
+        use crate::soroban_env_host::xdr::{
             ContractDataDurability, ContractDataEntry, Hash, LedgerEntry, LedgerEntryData,
             LedgerEntryExt, LedgerKey, LedgerKeyContractData, ScAddress, ScVal, WriteXdr,
         };
 
         let contract_id = Hash([7u8; 32]);
         let key = LedgerKey::ContractData(LedgerKeyContractData {
-            contract: ScAddress::Contract(soroban_env_host::xdr::ContractId(contract_id.clone())),
+            contract: ScAddress::Contract(crate::soroban_env_host::xdr::ContractId(contract_id.clone())),
             key: ScVal::U32(5),
             durability: ContractDataDurability::Persistent,
         });
         let entry = LedgerEntry {
             last_modified_ledger_seq: 99,
             data: LedgerEntryData::ContractData(ContractDataEntry {
-                ext: soroban_env_host::xdr::ExtensionPoint::V0,
-                contract: ScAddress::Contract(soroban_env_host::xdr::ContractId(contract_id)),
+                ext: crate::soroban_env_host::xdr::ExtensionPoint::V0,
+                contract: ScAddress::Contract(crate::soroban_env_host::xdr::ContractId(contract_id)),
                 key: ScVal::U32(5),
                 durability: ContractDataDurability::Persistent,
                 val: ScVal::U64(9),
@@ -1766,8 +1814,8 @@ mod tests {
 
         let mut entries = HashMap::new();
         entries.insert(
-            STANDARD.encode(key.to_xdr(soroban_env_host::xdr::Limits::none()).unwrap()),
-            STANDARD.encode(entry.to_xdr(soroban_env_host::xdr::Limits::none()).unwrap()),
+            STANDARD.encode(key.to_xdr(crate::soroban_env_host::xdr::Limits::none()).unwrap()),
+            STANDARD.encode(entry.to_xdr(crate::soroban_env_host::xdr::Limits::none()).unwrap()),
         );
 
         let mut sim_host = runner::SimHost::new(HostConfig::default());
@@ -1781,7 +1829,7 @@ mod tests {
         use base64::engine::general_purpose::STANDARD;
         use base64::Engine;
         use sha2::Digest;
-        use soroban_env_host::xdr::{
+        use crate::soroban_env_host::xdr::{
             ContractDataDurability, ContractDataEntry, ContractId, Hash, LedgerEntry,
             LedgerEntryData, LedgerEntryExt, LedgerKey, LedgerKeyContractData, LedgerKeyTtl,
             Limits, ScAddress, ScVal, TtlEntry, WriteXdr,
@@ -1796,7 +1844,7 @@ mod tests {
         let instance_entry = LedgerEntry {
             last_modified_ledger_seq: 100,
             data: LedgerEntryData::ContractData(ContractDataEntry {
-                ext: soroban_env_host::xdr::ExtensionPoint::V0,
+                ext: crate::soroban_env_host::xdr::ExtensionPoint::V0,
                 contract: ScAddress::Contract(ContractId(contract_id)),
                 key: ScVal::LedgerKeyContractInstance,
                 durability: ContractDataDurability::Persistent,
@@ -1838,7 +1886,7 @@ mod tests {
 
     #[test]
     fn failed_transaction_restores_prior_ledger_and_discards_partial_writes() {
-        use soroban_env_host::xdr::{
+        use crate::soroban_env_host::xdr::{
             ContractDataDurability, ContractDataEntry, ContractId, Hash, LedgerEntry,
             LedgerEntryData, LedgerEntryExt, LedgerKey, LedgerKeyContractData, Limits, ScAddress,
             ScVal, WriteXdr,
@@ -1854,7 +1902,7 @@ mod tests {
             let value = LedgerEntry {
                 last_modified_ledger_seq: 1,
                 data: LedgerEntryData::ContractData(ContractDataEntry {
-                    ext: soroban_env_host::xdr::ExtensionPoint::V0,
+                    ext: crate::soroban_env_host::xdr::ExtensionPoint::V0,
                     contract,
                     key: ScVal::U32(id as u32),
                     durability: ContractDataDurability::Persistent,
@@ -1910,7 +1958,7 @@ mod auth_depth_tests {
     use crate::host::test_support::{chain, entry};
     use crate::host::MAX_AUTH_DEPTH;
     use crate::runner::SimHostError;
-    use soroban_env_host::xdr::{
+    use crate::soroban_env_host::xdr::{
         ContractId, Hash, HostFunction, InvokeContractArgs, InvokeHostFunctionOp, ScAddress,
         ScSymbol, SorobanAuthorizationEntry, VecM,
     };
@@ -1939,17 +1987,19 @@ mod auth_depth_tests {
     }
 
     fn run(op: Operation) -> Result<Vec<String>, SimHostError> {
-        let sim_host = runner::SimHost::new(HostConfig::default());
+        let mut sim_host = runner::SimHost::new(HostConfig::default());
         execute_operations(
-            &sim_host,
+            &mut sim_host,
             &[op],
-            &soroban_env_host::xdr::AccountId(
-                soroban_env_host::xdr::PublicKey::PublicKeyTypeEd25519(
-                    soroban_env_host::xdr::Uint256([0u8; 32]),
+            &crate::soroban_env_host::xdr::AccountId(
+                crate::soroban_env_host::xdr::PublicKey::PublicKeyTypeEd25519(
+                    crate::soroban_env_host::xdr::Uint256([0u8; 32]),
                 ),
             ),
             &request(),
+            None,
             &mut CoverageTracker::default(),
+            &mut InvocationEvents::default(),
         )
     }
 
@@ -1982,8 +2032,8 @@ mod auth_depth_tests {
 #[cfg(test)]
 mod budget_flamegraph_tests {
     use super::{budget_folded_stacks, cost_type_area};
-    use soroban_env_host::budget::Budget;
-    use soroban_env_host::xdr::ContractCostType;
+    use crate::soroban_env_host::budget::Budget;
+    use crate::soroban_env_host::xdr::ContractCostType;
 
     #[test]
     fn folded_stacks_attribute_cpu_to_cost_types() {

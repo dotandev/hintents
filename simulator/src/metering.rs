@@ -25,7 +25,7 @@
 //! Memory is deliberately *not* capped with `RLIMIT_AS`; see
 //! [`install_cpu_rlimit`] for why.
 
-use soroban_env_host::{budget::Budget, HostError};
+use crate::soroban_env_host::{budget::Budget, HostError};
 use std::alloc::{GlobalAlloc, Layout};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
