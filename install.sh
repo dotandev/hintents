@@ -104,6 +104,10 @@ tar -xzf "${tmp}/${asset}" -C "${tmp}/pkg" || fail "could not extract ${asset}"
 for bin in erst erst-sim; do
   [ -f "${tmp}/pkg/${bin}" ] || fail "archive is missing ${bin}"
 done
+installed="erst and erst-sim"
+if [ -f "${tmp}/pkg/erst-sim-p29" ]; then
+  installed="erst, erst-sim, and erst-sim-p29"
+fi
 
 mkdir -p "$dest" || fail "cannot create ${dest}; set ERST_INSTALL_DIR to a writable directory"
 for bin in erst erst-sim; do
@@ -113,8 +117,15 @@ for bin in erst erst-sim; do
   chmod 755 "${dest}/.${bin}.new"
   mv -f "${dest}/.${bin}.new" "${dest}/${bin}"
 done
+if [ -f "${tmp}/pkg/erst-sim-p29" ]; then
+  cp "${tmp}/pkg/erst-sim-p29" "${dest}/.erst-sim-p29.new" || fail "cannot write to ${dest}; set ERST_INSTALL_DIR to a writable directory"
+  chmod 755 "${dest}/.erst-sim-p29.new"
+  mv -f "${dest}/.erst-sim-p29.new" "${dest}/erst-sim-p29"
+else
+  rm -f "${dest}/erst-sim-p29"
+fi
 
-say "Installed erst and erst-sim to ${dest}"
+say "Installed ${installed} to ${dest}"
 "${dest}/erst" version 2>/dev/null | tail -n 1 || true
 
 case ":${PATH}:" in

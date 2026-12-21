@@ -102,22 +102,22 @@ and wired in (possibly requiring an API key rather than the public demo
 endpoint), or mainnet's own archival/history-archive access (item 2) covers
 this too.
 
-## 4. Every replay runs under ledger protocol 30
+## 4. Replays use the matching host protocol when available
 
-**Status: documented; by design of the host.**
+**Status: fixed for protocols 29 and 30; older protocols still use protocol 30.**
 
-A soroban-env-host release runs exactly one ledger protocol, its own, and
-refuses any other ("ledger protocol version too old for host"). It does run
-contracts built for that protocol or an older one. erst-sim is built on
-soroban-env-host 30, so every replay runs under ledger protocol 30 whatever
-protocol the transaction's ledger was on; protocol 27-29 transactions still
-replay, with protocol-30 cost models. A `protocol_version` override other than
-30 is rejected with an explanation. A contract built for a protocol newer than
-30 is rejected by the host, and `erst` reports which protocol it needs and
-that erst-sim must be upgraded.
+The default `erst-sim` is built on `soroban-env-host` 30, and release archives
+also include `erst-sim-p29`, built on host 29. `erst debug` reads the
+transaction ledger's protocol from its ledger header and selects the matching
+binary when available. If a matching binary is absent, it prints a warning and
+replays with the default binary. `--protocol-version` remains available to
+override the ledger's protocol selection.
 
-**Closes when:** erst-sim bundles one host per supported protocol and picks
-the one matching the replayed ledger.
+`erst debug <transaction-hash> --protocol-diff 29,30` runs both host versions
+and compares execution outcome, CPU and memory usage, estimated fee bounds,
+and events. Fee values are simulator estimates, not the transaction's actual
+charged fee. Other protocol versions currently fall back to the default
+protocol-30 host.
 
 ## 5. Transaction resource limits are enforced during replay
 

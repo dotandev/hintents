@@ -30,7 +30,10 @@ log level to `debug` for that invocation.
 
 ## Variable Search Order
 
-When `ERST_SIMULATOR_PATH` is not set, the system searches for the simulator binary in the following order:
+When `ERST_SIMULATOR_PATH` is not set, the system searches for the default
+simulator binary in the following order. After finding it, `erst debug` looks
+for a matching `erst-sim-p<N>` binary alongside it for the transaction's
+ledger protocol.
 
 1. **Environment Variable**: `ERST_SIMULATOR_PATH` (if set)
 2. **Current Directory**: `./erst-sim`

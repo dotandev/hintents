@@ -75,7 +75,7 @@ func TestGoldenReplay(t *testing.T) {
 			"(GENERATE_GOLDEN_FIXTURES=1) to populate it", fixtureDir)
 	}
 
-	runner, err := NewRunnerInterface()
+	runner, err := NewRunner("", false)
 	if err != nil {
 		if erstErr, ok := err.(*ierrors.ErstError); ok && erstErr.Code == ierrors.ErstSimulatorNotFound {
 			t.Skipf("erst-sim binary not available (set ERST_SIM_PATH or build it "+
@@ -98,6 +98,20 @@ func TestGoldenReplay(t *testing.T) {
 				t.Fatalf("failed to parse %s: %v", path, err)
 			}
 
+			protocolRunner, binaryAvailable := runner.ForProtocol(fixture.ProtocolVersion)
+			protocolVersion := fixture.ProtocolVersion
+			if !binaryAvailable {
+				protocolVersion = runner.ProtocolVersion
+				if protocolVersion == 0 {
+					protocolVersion = HostProtocolVersion
+				}
+				t.Logf("protocol-%d simulator binary unavailable; replaying with default host protocol %d",
+					fixture.ProtocolVersion, protocolVersion)
+			}
+			if protocolRunner != runner {
+				defer protocolRunner.Close()
+			}
+
 			req := &SimulationRequest{
 				EnvelopeXdr:       fixture.EnvelopeXdr,
 				ResultMetaXdr:     fixture.ResultMetaXdr,
@@ -105,10 +119,7 @@ func TestGoldenReplay(t *testing.T) {
 				Timestamp:         fixture.LedgerCloseTime,
 				LedgerSequence:    fixture.LedgerSequence,
 				NetworkPassphrase: goldenNetworkPassphrase(fixture.Network),
-				// ProtocolVersion deliberately left nil — see the comment on
-				// goldenFixtureTargets in golden_capture_test.go for why the
-				// fixture's captured protocol isn't fed through: the host runs
-				// only its own ledger protocol (HostProtocolVersion).
+				ProtocolVersion:   &protocolVersion,
 			}
 
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -121,7 +132,7 @@ func TestGoldenReplay(t *testing.T) {
 			// treat it (see internal/cmd/debug.go's `errors.WrapSimulationFailed
 			// (err, "")` on any non-nil err from Run). So "did replay predict
 			// success" is "did Run return a nil error", not a resp.Status check.
-			resp, err := runner.Run(ctx, req)
+			resp, err := protocolRunner.Run(ctx, req)
 			gotSuccessful := err == nil
 
 			if reason, known := knownLimitations[fixture.TxHash]; known {

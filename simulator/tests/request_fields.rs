@@ -7,13 +7,13 @@
 
 use base64::Engine as _;
 use erst_sim::runner::{host_protocol_version, HostConfig, SimHost, SimHostError};
-use erst_sim::types::SimulationRequest;
-use serde_json::{json, Value};
-use soroban_env_host::xdr::{
+use erst_sim::soroban_env_host::xdr::{
     ContractDataDurability, ContractDataEntry, ContractId, ExtensionPoint, Hash, LedgerEntry,
     LedgerEntryData, LedgerEntryExt, LedgerKey, LedgerKeyContractData, Limits, ScAddress, ScVal,
     TransactionEnvelope, TransactionV1Envelope, WriteXdr,
 };
+use erst_sim::types::SimulationRequest;
+use serde_json::{json, Value};
 use std::io::Write as _;
 use std::process::{Command, Stdio};
 
@@ -40,7 +40,11 @@ fn minimal_envelope_base64() -> String {
 }
 
 fn run_simulator_binary(request_json: &str) -> Value {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_erst-sim"))
+    #[cfg(feature = "protocol-29")]
+    let binary_path = env!("CARGO_BIN_EXE_erst-sim-p29");
+    #[cfg(feature = "protocol-30")]
+    let binary_path = env!("CARGO_BIN_EXE_erst-sim");
+    let mut child = Command::new(binary_path)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

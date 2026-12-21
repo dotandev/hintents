@@ -62,7 +62,7 @@ optional fields the simulator accepts:
 | `no_cache` | Bool | Bypass the local ledger state cache |
 | `mock_args` | Array (String) | Arguments for mocked host functions |
 | `profile` | Bool | Enable profiler output |
-| `protocol_version` | Uint32 | Ledger protocol override. erst-sim runs only its host's protocol (30) and rejects any other value; contracts built for protocols 27-29 run under it unchanged |
+| `protocol_version` | Uint32 | Ledger protocol for this replay. It must match the selected simulator binary's host protocol (29 or 30); `erst debug` selects a matching sibling binary when available and otherwise reports its protocol-30 fallback |
 | `network_passphrase` | String | Network the transaction ran on. Hashed into the network id that authorization signatures are bound to; with it the operation's auth entries are enforced as on chain, without it authorization is recorded instead |
 | `mock_base_fee` / `mock_gas_price` | Uint32 / Uint64 | Override fee parameters for mocking |
 | `memory_limit` | Uint64 | Per-instance memory limit |

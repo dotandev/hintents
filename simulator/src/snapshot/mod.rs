@@ -19,7 +19,7 @@ use base64::Engine;
 use bincode::Options;
 use memmap2::Mmap;
 use serde::{Deserialize, Serialize};
-use soroban_env_host::xdr::{LedgerEntry, LedgerKey, Limits, ReadXdr, WriteXdr};
+use crate::soroban_env_host::xdr::{LedgerEntry, LedgerKey, Limits, ReadXdr, WriteXdr};
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::Write;
@@ -1055,7 +1055,7 @@ mod tests {
         let mut after = LedgerSnapshot::new();
         // Insert a different entry under the same key
         let mut different = create_dummy_ledger_entry();
-        use soroban_env_host::xdr::{LedgerEntryData, SequenceNumber};
+        use crate::soroban_env_host::xdr::{LedgerEntryData, SequenceNumber};
         if let LedgerEntryData::Account(ref mut acc) = different.data {
             acc.balance = 9999;
             acc.seq_num = SequenceNumber(99);
@@ -1141,7 +1141,7 @@ mod tests {
 
     // Helper function to create a dummy ledger entry for testing
     fn create_dummy_ledger_entry() -> LedgerEntry {
-        use soroban_env_host::xdr::{
+        use crate::soroban_env_host::xdr::{
             AccountEntry, AccountId, LedgerEntryData, PublicKey, SequenceNumber, Thresholds,
             Uint256,
         };

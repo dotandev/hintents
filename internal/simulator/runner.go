@@ -26,8 +26,9 @@ import (
 
 // Runner handles the execution of the Rust simulator binary
 type Runner struct {
-	BinaryPath string
-	Debug      bool
+	BinaryPath      string
+	Debug           bool
+	ProtocolVersion uint32
 
 	mu         sync.Mutex
 	activeCmds map[*exec.Cmd]struct{}
@@ -61,10 +62,11 @@ func NewRunner(simPathOverride string, debug bool) (*Runner, error) {
 	}
 
 	return &Runner{
-		BinaryPath: path,
-		Debug:      debug,
-		activeCmds: make(map[*exec.Cmd]struct{}),
-		Validator:  NewValidator(false),
+		BinaryPath:      path,
+		Debug:           debug,
+		ProtocolVersion: protocolVersionFromBinaryPath(path),
+		activeCmds:      make(map[*exec.Cmd]struct{}),
+		Validator:       NewValidator(false),
 	}, nil
 }
 
@@ -81,7 +83,26 @@ func NewRunnerWithMockTime(simPathOverride string, debug bool, mockTime int64) (
 
 // -------------------- Binary Discovery --------------------
 
-func findSimBinary(simPathOverride string) (string, string, error) {
+func findSimBinary(simPathOverride string, protocolVersion ...uint32) (string, string, error) {
+	if len(protocolVersion) > 1 {
+		return "", "", fmt.Errorf("at most one simulator protocol version can be requested")
+	}
+	if len(protocolVersion) == 1 && protocolVersion[0] != 0 {
+		version := protocolVersion[0]
+		if isExecutable(simPathOverride) && filepath.Base(simPathOverride) == protocolSimBinaryName(version) {
+			return abs(simPathOverride), fmt.Sprintf("protocol %d simulator override", version), nil
+		}
+
+		defaultPath, source, err := findSimBinary(simPathOverride)
+		if err != nil {
+			return "", "", err
+		}
+		if versionPath, ok := simBinaryForProtocolIn(filepath.Dir(defaultPath), version); ok {
+			return versionPath, fmt.Sprintf("protocol %d binary next to default simulator", version), nil
+		}
+		return defaultPath, source, nil
+	}
+
 	// 1. Flag override
 	if simPathOverride != "" {
 		if isExecutable(simPathOverride) {
@@ -145,6 +166,37 @@ func findSimBinary(simPathOverride string) (string, string, error) {
 	return "", "", errors.WrapSimulatorNotFound("erst-sim binary not found (use --sim-path or set ERST_SIM_PATH)")
 }
 
+// ForProtocol returns a runner for the requested host protocol when its
+// versioned sibling binary is installed. It returns the existing runner when
+// the default binary already matches, or when no matching binary is available.
+// The boolean reports whether the returned runner is known to match protocol.
+func (r *Runner) ForProtocol(protocol uint32) (*Runner, bool) {
+	if r == nil || r.BinaryPath == "" {
+		return r, false
+	}
+
+	path, _, err := findSimBinary(r.BinaryPath, protocol)
+	if err != nil {
+		return r, false
+	}
+	if filepath.Clean(path) == filepath.Clean(abs(r.BinaryPath)) {
+		if filepath.Base(path) == protocolSimBinaryName(protocol) ||
+			(protocol == HostProtocolVersion && filepath.Base(path) == defaultSimBinaryName()) {
+			return r, true
+		}
+		return r, false
+	}
+
+	return &Runner{
+		BinaryPath:      path,
+		Debug:           r.Debug,
+		ProtocolVersion: protocol,
+		MockTime:        r.MockTime,
+		Validator:       r.Validator,
+		activeCmds:      make(map[*exec.Cmd]struct{}),
+	}, true
+}
+
 // SiblingBinary looks for erst-sim in the directory of the running erst
 // executable, following symlinks so a Homebrew-style bin/erst link resolves
 // to the directory the real binary lives in. Release archives and install.sh
@@ -162,15 +214,49 @@ func SiblingBinary() (string, bool) {
 
 // simBinaryIn reports the erst-sim executable in dir, if there is one.
 func simBinaryIn(dir string) (string, bool) {
-	name := "erst-sim"
-	if runtime.GOOS == "windows" {
-		name += ".exe"
-	}
+	name := defaultSimBinaryName()
 	p := filepath.Join(dir, name)
 	if isExecutable(p) {
 		return p, true
 	}
 	return "", false
+}
+
+func simBinaryForProtocolIn(dir string, protocol uint32) (string, bool) {
+	path := filepath.Join(dir, protocolSimBinaryName(protocol))
+	if isExecutable(path) {
+		return path, true
+	}
+	return "", false
+}
+
+func defaultSimBinaryName() string {
+	name := "erst-sim"
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	return name
+}
+
+func protocolSimBinaryName(protocol uint32) string {
+	name := fmt.Sprintf("erst-sim-p%d", protocol)
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	return name
+}
+
+func protocolVersionFromBinaryPath(path string) uint32 {
+	name := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
+	versionText := strings.TrimPrefix(name, "erst-sim-p")
+	if versionText == name {
+		return HostProtocolVersion
+	}
+	version, err := strconv.ParseUint(versionText, 10, 32)
+	if err != nil || version == 0 {
+		return HostProtocolVersion
+	}
+	return uint32(version)
 }
 
 func isExecutable(path string) bool {
@@ -352,7 +438,7 @@ func (r *Runner) Run(ctx context.Context, req *SimulationRequest) (*SimulationRe
 			// lines, so the payload is preferred whenever it parsed.
 			var resp SimulationResponse
 			if unmarshalErr := json.Unmarshal(stdout.Bytes(), &resp); unmarshalErr == nil && resp.Error != "" {
-				classified := classifySimulatorError(resp.ErrorCode, resp.Error)
+				classified := classifySimulatorError(resp.ErrorCode, resp.Error, r.protocolVersion())
 				logger.Logger.Error("Simulator exited with an error payload",
 					"code", classified.Code,
 					"original", classified.OrigErr,
@@ -378,7 +464,7 @@ func (r *Runner) Run(ctx context.Context, req *SimulationRequest) (*SimulationRe
 	// If the simulator returned a logical error inside the response payload,
 	// classify it into a unified ErstError before returning to the caller.
 	if resp.Error != "" {
-		classified := classifySimulatorError(resp.ErrorCode, resp.Error)
+		classified := classifySimulatorError(resp.ErrorCode, resp.Error, r.protocolVersion())
 		logger.Logger.Error("Simulator returned error",
 			"code", classified.Code,
 			"original", classified.OrigErr,
@@ -390,6 +476,13 @@ func (r *Runner) Run(ctx context.Context, req *SimulationRequest) (*SimulationRe
 	success = true
 
 	return &resp, nil
+}
+
+func (r *Runner) protocolVersion() uint32 {
+	if r != nil && r.ProtocolVersion > 0 {
+		return r.ProtocolVersion
+	}
+	return HostProtocolVersion
 }
 
 // limitedBuffer wraps bytes.Buffer with a size limit to prevent memory leaks

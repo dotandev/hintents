@@ -7,13 +7,13 @@ mod restore_preamble_tests {
     use crate::types::SimulationRequest;
     use base64::Engine as _;
     use serde_json::json;
-    use soroban_env_host::xdr::{
+    use crate::soroban_env_host::xdr::{
         ContractDataDurability, ContractDataEntry, Hash, LedgerEntry, LedgerEntryData,
         LedgerEntryExt, LedgerKey, LedgerKeyContractData, ScAddress, ScVal, WriteXdr,
     };
 
     fn encode_xdr<T: WriteXdr>(value: &T) -> Result<String, Box<dyn std::error::Error>> {
-        let bytes = value.to_xdr(soroban_env_host::xdr::Limits::none())?;
+        let bytes = value.to_xdr(crate::soroban_env_host::xdr::Limits::none())?;
         Ok(base64::engine::general_purpose::STANDARD.encode(&bytes))
     }
 
@@ -31,7 +31,7 @@ mod restore_preamble_tests {
         let entry = LedgerEntry {
             last_modified_ledger_seq: 999,
             data: LedgerEntryData::ContractData(ContractDataEntry {
-                ext: soroban_env_host::xdr::ExtensionPoint::V0,
+                ext: crate::soroban_env_host::xdr::ExtensionPoint::V0,
                 contract: ScAddress::Contract(contract_id),
                 key: key_val,
                 durability: ContractDataDurability::Persistent,

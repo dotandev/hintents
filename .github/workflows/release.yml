@@ -214,7 +214,9 @@ jobs:
 
       - name: Build erst-sim
         working-directory: simulator
-        run: cargo build --release --target ${{ matrix.rust_target }}
+        run: |
+          cargo build --release --no-default-features --features protocol-29 --bin erst-sim-p29 --target ${{ matrix.rust_target }}
+          cargo build --release --target ${{ matrix.rust_target }}
 
       - name: Build erst
         env:
@@ -234,6 +236,7 @@ jobs:
         run: |
           EXT="${{ matrix.goos == 'windows' && '.exe' || '' }}"
           cp "simulator/target/${{ matrix.rust_target }}/release/erst-sim${EXT}" stage/
+          cp "simulator/target/${{ matrix.rust_target }}/release/erst-sim-p29${EXT}" stage/
           cp LICENSE README.md stage/
           mkdir -p dist
           NAME="erst_${{ matrix.goos }}_${{ matrix.goarch }}"
@@ -298,7 +301,7 @@ jobs:
 
             Or with Homebrew: `brew tap dotandev/hintents https://github.com/${{ github.repository }} && brew install erst`
 
-            Each archive contains `erst` and `erst-sim`. Verify downloads against `SHA256SUMS`.
+            Each archive contains `erst`, the default protocol-30 `erst-sim`, and the protocol-29 `erst-sim-p29`. Verify downloads against `SHA256SUMS`.
           files: dist/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

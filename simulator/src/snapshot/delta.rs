@@ -29,7 +29,7 @@
 use super::{LedgerSnapshot, SnapshotError};
 use bincode::Options;
 use serde::{Deserialize, Serialize};
-use soroban_env_host::xdr::{LedgerEntry, Limits, ReadXdr, WriteXdr};
+use crate::soroban_env_host::xdr::{LedgerEntry, Limits, ReadXdr, WriteXdr};
 use std::collections::HashMap;
 
 /// Current wire format version for [`DeltaSnapshot`].
@@ -261,7 +261,7 @@ fn delta_bincode_options() -> impl Options {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use soroban_env_host::xdr::{
+    use crate::soroban_env_host::xdr::{
         AccountEntry, AccountId, LedgerEntry, LedgerEntryData, PublicKey, SequenceNumber,
         Thresholds, Uint256,
     };

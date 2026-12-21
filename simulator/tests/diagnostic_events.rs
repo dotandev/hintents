@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use base64::Engine as _;
-use soroban_env_host::xdr::{ContractEventBody, ContractEventType, WriteXdr};
-use soroban_env_host::{DiagnosticLevel, Host};
+use erst_sim::soroban_env_host::xdr::{ContractEventBody, ContractEventType, WriteXdr};
+use erst_sim::soroban_env_host::{DiagnosticLevel, Host};
 
 fn make_host() -> Host {
     let host = Host::default();
@@ -32,7 +32,7 @@ fn data_serializes_to_valid_xdr_base64() {
         let ContractEventBody::V0(v0) = &e.event.body;
         let bytes = v0
             .data
-            .to_xdr(soroban_env_host::xdr::Limits::none())
+            .to_xdr(erst_sim::soroban_env_host::xdr::Limits::none())
             .expect("data must serialize to XDR without error");
         let encoded = base64::engine::general_purpose::STANDARD.encode(&bytes);
         assert!(!encoded.is_empty(), "base64-encoded data must not be empty");
@@ -46,7 +46,7 @@ fn contract_id_encodes_as_hex_without_debug_formatting() {
     for e in &events.0 {
         if let Some(id) = &e.event.contract_id {
             let bytes = id
-                .to_xdr(soroban_env_host::xdr::Limits::none())
+                .to_xdr(erst_sim::soroban_env_host::xdr::Limits::none())
                 .expect("contract_id must serialize to XDR");
             let hex_id = hex::encode(&bytes);
             assert!(

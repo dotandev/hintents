@@ -15,7 +15,7 @@
 //! failure) when an entry has expired.
 
 use sha2::{Digest, Sha256};
-use soroban_env_host::xdr::{
+use crate::soroban_env_host::xdr::{
     Hash, LedgerEntry, LedgerEntryData, LedgerKey, Limits, ScVal, WriteXdr,
 };
 use std::collections::HashMap;
@@ -419,7 +419,7 @@ mod ttl_tests {
     use super::*;
     use base64::engine::general_purpose::STANDARD;
     use base64::Engine;
-    use soroban_env_host::xdr::{
+    use crate::soroban_env_host::xdr::{
         AccountEntry, AccountId, ContractCodeEntry, ContractCodeEntryExt, ContractDataDurability,
         ContractDataEntry, ContractId, ExtensionPoint, LedgerEntryExt, LedgerKeyAccount,
         LedgerKeyContractCode, LedgerKeyContractData, LedgerKeyTtl, PublicKey, ScAddress,

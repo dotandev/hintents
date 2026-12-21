@@ -5,8 +5,8 @@
 
 use std::collections::HashMap;
 
-use soroban_env_host::events::HostEvent;
-use soroban_env_host::xdr::{LedgerEntry, LedgerKey};
+use crate::soroban_env_host::events::HostEvent;
+use crate::soroban_env_host::xdr::{LedgerEntry, LedgerKey};
 
 use crate::indexer::EventIndexer;
 use crate::runner::{SimHost, SimHostError};
@@ -185,11 +185,11 @@ impl SimulationContext {
 mod tests {
     use super::*;
     use crate::runner::HostConfig;
-    use soroban_env_host::xdr::{
+    use crate::soroban_env_host::xdr::{
         ContractDataDurability, ContractDataEntry, ContractId, Hash, LedgerEntry, LedgerEntryData,
         LedgerEntryExt, LedgerKey, LedgerKeyContractData, Limits, ScAddress, ScVal, WriteXdr,
     };
-    use soroban_env_host::EnvBase;
+    use crate::soroban_env_host::EnvBase;
     use std::rc::Rc;
 
     fn contract_data_key(id: u8, key: u32) -> Rc<LedgerKey> {
@@ -204,7 +204,7 @@ mod tests {
         Rc::new(LedgerEntry {
             last_modified_ledger_seq: ledger_seq,
             data: LedgerEntryData::ContractData(ContractDataEntry {
-                ext: soroban_env_host::xdr::ExtensionPoint::V0,
+                ext: crate::soroban_env_host::xdr::ExtensionPoint::V0,
                 contract: ScAddress::Contract(ContractId(Hash([id; 32]))),
                 key: ScVal::U32(key),
                 durability: ContractDataDurability::Persistent,
