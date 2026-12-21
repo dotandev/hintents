@@ -31,8 +31,12 @@ type SimulationRequest struct {
 	MockBaseFee       *uint32 `json:"mock_base_fee,omitempty"`
 	MockGasPrice      *uint64 `json:"mock_gas_price,omitempty"`
 	MemoryLimit       *uint64 `json:"memory_limit,omitempty"`
-	EnableCoverage    bool    `json:"enable_coverage,omitempty"`
-	CoverageLCOVPath  *string `json:"coverage_lcov_path,omitempty"`
+	BaseReserve       *uint32 `json:"base_reserve,omitempty"`
+	MinTempEntryTTL       *uint32 `json:"min_temp_entry_ttl,omitempty"`
+	MinPersistentEntryTTL *uint32 `json:"min_persistent_entry_ttl,omitempty"`
+	MaxEntryTTL           *uint32 `json:"max_entry_ttl,omitempty"`
+	EnableCoverage        bool    `json:"enable_coverage,omitempty"`
+	CoverageLCOVPath      *string `json:"coverage_lcov_path,omitempty"`
 	// No omitempty: the Rust simulator's SimulationRequest declares this as a
 	// bare (non-Option, non-#[serde(default)]) field, so it must always be
 	// present in the JSON — omitempty would drop it when false and the

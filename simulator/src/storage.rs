@@ -1,7 +1,7 @@
 // Copyright 2026 Erst Users
 // SPDX-License-Identifier: Apache-2.0
 
-use soroban_env_host::xdr::{LedgerEntry, LedgerEntryChange};
+use crate::soroban_env_host::xdr::{LedgerEntry, LedgerEntryChange};
 use std::collections::HashMap;
 
 pub fn merge_storage_state(before: &[LedgerEntry], changes: &[LedgerEntryChange]) -> Vec<LedgerEntry> {

@@ -12,10 +12,8 @@ import (
 	"github.com/dotandev/hintents/internal/ipc"
 )
 
-// HostProtocolVersion is the Soroban ledger protocol the bundled erst-sim
-// runs. It must match the major version of soroban-env-host pinned in
-// simulator/Cargo.toml: a host runs exactly its own ledger protocol and any
-// contract built for that protocol or an older one.
+// HostProtocolVersion is the Soroban ledger protocol of the default erst-sim
+// binary. Versioned sibling binaries may support other host protocols.
 const HostProtocolVersion uint32 = 30
 
 // contractTooNewPattern matches the host's diagnostic for a contract built
@@ -45,8 +43,12 @@ func contractProtocolTooNew(message string) (uint32, bool) {
 // classifySimulatorError turns a simulator error payload into an ErstError,
 // replacing the host's terse "contract protocol number is newer than host"
 // with what the user has to do about it.
-func classifySimulatorError(code, message string) *errors.ErstError {
+func classifySimulatorError(code, message string, hostVersions ...uint32) *errors.ErstError {
 	if needed, ok := contractProtocolTooNew(message); ok {
+		hostVersion := HostProtocolVersion
+		if len(hostVersions) > 0 && hostVersions[0] > 0 {
+			hostVersion = hostVersions[0]
+		}
 		need := "a newer protocol"
 		if needed > 0 {
 			need = fmt.Sprintf("Soroban protocol %d", needed)
@@ -55,7 +57,7 @@ func classifySimulatorError(code, message string) *errors.ErstError {
 			"the contract was built for %s, but this erst-sim runs soroban-env-host %d "+
 				"(protocol %d) and cannot execute it; upgrade erst-sim to a build on a "+
 				"soroban-env-host that supports it (point ERST_SIM_PATH at it): %s",
-			need, HostProtocolVersion, HostProtocolVersion, message,
+			need, hostVersion, hostVersion, message,
 		))
 	}
 	return (&ipc.Error{Code: code, Message: message}).ToErstError()

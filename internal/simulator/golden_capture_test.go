@@ -21,15 +21,10 @@ import (
 // replay matches what the network actually recorded. See ROADMAP.md §1.2.
 //
 // Every field needed to replay fully offline is captured explicitly,
-// including ProtocolVersion — recorded for provenance even though
-// TestGoldenReplay does not currently pass it to the simulator. The host
-// accepts only its own linked protocol (confirmed by hand — an explicit
-// older protocol is rejected as "too old for host", a newer one as the
-// contract's protocol being newer than the host), so fixtures captured from
-// the current chain tip (protocol 29) will record a ProtocolVersion the
-// pinned host (27) can't actually be asked to honor yet. See
-// goldenFixtureTargets below for why current, rather than historical,
-// transactions are used.
+// including ProtocolVersion. TestGoldenReplay uses it to select a matching
+// host binary when one is installed, and falls back to the default host
+// otherwise. See goldenFixtureTargets below for why current, rather than
+// historical, transactions are used.
 type GoldenFixture struct {
 	Network         string            `json:"network"`
 	TxHash          string            `json:"tx_hash"`

@@ -9,8 +9,8 @@
 //! into plain strings so the simulator can surface them in `SimulationResponse.logs`.
 
 use crate::types::symbol;
-use soroban_env_host::events::Events;
-use soroban_env_host::xdr::{ContractEventBody, ContractEventType, ScString, ScVal};
+use crate::soroban_env_host::events::Events;
+use crate::soroban_env_host::xdr::{ContractEventBody, ContractEventType, ScString, ScVal};
 
 /// Extracts debug log strings emitted by contracts via `log_from_linear_memory`.
 ///
@@ -75,8 +75,8 @@ fn scval_to_display(val: &ScVal) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use soroban_env_host::events::{Events, HostEvent};
-    use soroban_env_host::xdr::{
+    use crate::soroban_env_host::events::{Events, HostEvent};
+    use crate::soroban_env_host::xdr::{
         ContractEvent, ContractEventBody, ContractEventType, ContractEventV0, ScString, ScSymbol,
         ScVal, ScVec, VecM,
     };
@@ -84,7 +84,7 @@ mod tests {
     fn make_log_event(data: ScVal) -> HostEvent {
         HostEvent {
             event: ContractEvent {
-                ext: soroban_env_host::xdr::ExtensionPoint::V0,
+                ext: crate::soroban_env_host::xdr::ExtensionPoint::V0,
                 contract_id: None,
                 type_: ContractEventType::Diagnostic,
                 body: ContractEventBody::V0(ContractEventV0 {
@@ -114,7 +114,7 @@ mod tests {
     fn skips_non_log_diagnostic_events() {
         let event = HostEvent {
             event: ContractEvent {
-                ext: soroban_env_host::xdr::ExtensionPoint::V0,
+                ext: crate::soroban_env_host::xdr::ExtensionPoint::V0,
                 contract_id: None,
                 type_: ContractEventType::Diagnostic,
                 body: ContractEventBody::V0(ContractEventV0 {
@@ -136,7 +136,7 @@ mod tests {
     fn skips_non_diagnostic_events() {
         let event = HostEvent {
             event: ContractEvent {
-                ext: soroban_env_host::xdr::ExtensionPoint::V0,
+                ext: crate::soroban_env_host::xdr::ExtensionPoint::V0,
                 contract_id: None,
                 type_: ContractEventType::Contract,
                 body: ContractEventBody::V0(ContractEventV0 {

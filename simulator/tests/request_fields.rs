@@ -7,13 +7,13 @@
 
 use base64::Engine as _;
 use erst_sim::runner::{host_protocol_version, HostConfig, SimHost, SimHostError};
-use erst_sim::types::SimulationRequest;
-use serde_json::{json, Value};
-use soroban_env_host::xdr::{
+use erst_sim::soroban_env_host::xdr::{
     ContractDataDurability, ContractDataEntry, ContractId, ExtensionPoint, Hash, LedgerEntry,
     LedgerEntryData, LedgerEntryExt, LedgerKey, LedgerKeyContractData, Limits, ScAddress, ScVal,
     TransactionEnvelope, TransactionV1Envelope, WriteXdr,
 };
+use erst_sim::types::SimulationRequest;
+use serde_json::{json, Value};
 use std::io::Write as _;
 use std::process::{Command, Stdio};
 
@@ -40,7 +40,11 @@ fn minimal_envelope_base64() -> String {
 }
 
 fn run_simulator_binary(request_json: &str) -> Value {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_erst-sim"))
+    #[cfg(feature = "protocol-29")]
+    let binary_path = env!("CARGO_BIN_EXE_erst-sim-p29");
+    #[cfg(feature = "protocol-30")]
+    let binary_path = env!("CARGO_BIN_EXE_erst-sim");
+    let mut child = Command::new(binary_path)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -72,11 +76,13 @@ fn protocol_version_and_clock_fields_reach_host_ledger_info() {
         "ledger_timestamp": 1_700_000_000_u64,
         "clock_advance_seconds": 3_600_i64,
         "protocol_version": expected_proto,
+        "base_reserve": 5_000_000,
     }));
 
     let request: SimulationRequest =
         serde_json::from_str(&payload).expect("SimulationRequest JSON should deserialize");
     assert_eq!(request.protocol_version, Some(expected_proto));
+    assert_eq!(request.base_reserve, Some(5_000_000));
     assert_eq!(request.ledger_timestamp, Some(1_700_000_000));
     assert_eq!(request.clock_advance_seconds, Some(3_600));
 
@@ -90,6 +96,7 @@ fn protocol_version_and_clock_fields_reach_host_ledger_info() {
     assert_eq!(info.protocol_version, expected_proto);
     assert_eq!(info.sequence_number, 512);
     assert_eq!(info.timestamp, 1_700_003_600);
+    assert_eq!(info.base_reserve, 5_000_000);
     assert_eq!(host.get_clock(), 1_700_003_600);
 }
 

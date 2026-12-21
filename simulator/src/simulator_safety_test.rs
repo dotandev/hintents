@@ -11,8 +11,8 @@ use crate::gas_optimizer::{BudgetMetrics, GasOptimizationAdvisor, CPU_LIMIT, MEM
 use crate::source_mapper::SourceMapper;
 use crate::types::*;
 use base64::Engine;
-use soroban_env_host::xdr::ReadXdr;
-use soroban_env_host::{
+use crate::soroban_env_host::xdr::ReadXdr;
+use crate::soroban_env_host::{
     xdr::{HostFunction, Operation, OperationBody, ScVal},
     Host, HostError,
 };
@@ -121,37 +121,37 @@ fn execute_operations(host: &Host, operations: &[Operation]) -> Result<Vec<Strin
     Ok(logs)
 }
 
-fn categorize_events(events: &soroban_env_host::events::Events) -> Vec<CategorizedEvent> {
+fn categorize_events(events: &crate::soroban_env_host::events::Events) -> Vec<CategorizedEvent> {
     events
         .0
         .iter()
         .map(|e| {
             let category = match e.event.type_ {
-                soroban_env_host::xdr::ContractEventType::Contract => "Contract",
-                soroban_env_host::xdr::ContractEventType::System => "System",
-                soroban_env_host::xdr::ContractEventType::Diagnostic => "Diagnostic",
+                crate::soroban_env_host::xdr::ContractEventType::Contract => "Contract",
+                crate::soroban_env_host::xdr::ContractEventType::System => "System",
+                crate::soroban_env_host::xdr::ContractEventType::Diagnostic => "Diagnostic",
             }
             .to_string();
 
             let contract_id = e.event.contract_id.as_ref().map(|id| format!("{:?}", id));
             let topics = match &e.event.body {
-                soroban_env_host::xdr::ContractEventBody::V0(v0) => {
+                crate::soroban_env_host::xdr::ContractEventBody::V0(v0) => {
                     v0.topics.iter().map(|t| format!("{:?}", t)).collect()
                 }
             };
             let data = match &e.event.body {
-                soroban_env_host::xdr::ContractEventBody::V0(v0) => format!("{:?}", v0.data),
+                crate::soroban_env_host::xdr::ContractEventBody::V0(v0) => format!("{:?}", v0.data),
             };
 
             CategorizedEvent {
                 category,
                 event: DiagnosticEvent {
                     event_type: match e.event.type_ {
-                        soroban_env_host::xdr::ContractEventType::Contract => {
+                        crate::soroban_env_host::xdr::ContractEventType::Contract => {
                             "contract".to_string()
                         }
-                        soroban_env_host::xdr::ContractEventType::System => "system".to_string(),
-                        soroban_env_host::xdr::ContractEventType::Diagnostic => {
+                        crate::soroban_env_host::xdr::ContractEventType::System => "system".to_string(),
+                        crate::soroban_env_host::xdr::ContractEventType::Diagnostic => {
                             "diagnostic".to_string()
                         }
                     },
@@ -217,9 +217,9 @@ fn main() {
 
     // Decode Envelope XDR
     let envelope = match base64::engine::general_purpose::STANDARD.decode(&request.envelope_xdr) {
-        Ok(bytes) => match soroban_env_host::xdr::TransactionEnvelope::from_xdr(
+        Ok(bytes) => match crate::soroban_env_host::xdr::TransactionEnvelope::from_xdr(
             bytes,
-            soroban_env_host::xdr::Limits::none(),
+            crate::soroban_env_host::xdr::Limits::none(),
         ) {
             Ok(env) => env,
             Err(e) => {
@@ -237,9 +237,9 @@ fn main() {
         None
     } else {
         match base64::engine::general_purpose::STANDARD.decode(&request.result_meta_xdr) {
-            Ok(bytes) => match soroban_env_host::xdr::TransactionResultMeta::from_xdr(
+            Ok(bytes) => match crate::soroban_env_host::xdr::TransactionResultMeta::from_xdr(
                 bytes,
-                soroban_env_host::xdr::Limits::none(),
+                crate::soroban_env_host::xdr::Limits::none(),
             ) {
                 Ok(meta) => Some(meta),
                 Err(e) => {
@@ -288,9 +288,9 @@ fn main() {
     if let Some(entries) = &request.ledger_entries {
         for (key_xdr, entry_xdr) in entries {
             let _key = match base64::engine::general_purpose::STANDARD.decode(key_xdr) {
-                Ok(b) => match soroban_env_host::xdr::LedgerKey::from_xdr(
+                Ok(b) => match crate::soroban_env_host::xdr::LedgerKey::from_xdr(
                     b,
-                    soroban_env_host::xdr::Limits::none(),
+                    crate::soroban_env_host::xdr::Limits::none(),
                 ) {
                     Ok(k) => k,
                     Err(e) => return send_error(format!("Failed to parse LedgerKey XDR: {}", e)),
@@ -299,9 +299,9 @@ fn main() {
             };
 
             let _entry = match base64::engine::general_purpose::STANDARD.decode(entry_xdr) {
-                Ok(b) => match soroban_env_host::xdr::LedgerEntry::from_xdr(
+                Ok(b) => match crate::soroban_env_host::xdr::LedgerEntry::from_xdr(
                     b,
-                    soroban_env_host::xdr::Limits::none(),
+                    crate::soroban_env_host::xdr::Limits::none(),
                 ) {
                     Ok(e) => e,
                     Err(e) => return send_error(format!("Failed to parse LedgerEntry XDR: {}", e)),
@@ -314,10 +314,10 @@ fn main() {
 
     // Extract Operations and Simulate
     let operations = match &envelope {
-        soroban_env_host::xdr::TransactionEnvelope::Tx(tx_v1) => &tx_v1.tx.operations,
-        soroban_env_host::xdr::TransactionEnvelope::TxV0(tx_v0) => &tx_v0.tx.operations,
-        soroban_env_host::xdr::TransactionEnvelope::TxFeeBump(bump) => match &bump.tx.inner_tx {
-            soroban_env_host::xdr::FeeBumpTransactionInnerTx::Tx(tx_v1) => &tx_v1.tx.operations,
+        crate::soroban_env_host::xdr::TransactionEnvelope::Tx(tx_v1) => &tx_v1.tx.operations,
+        crate::soroban_env_host::xdr::TransactionEnvelope::TxV0(tx_v0) => &tx_v0.tx.operations,
+        crate::soroban_env_host::xdr::TransactionEnvelope::TxFeeBump(bump) => match &bump.tx.inner_tx {
+            crate::soroban_env_host::xdr::FeeBumpTransactionInnerTx::Tx(tx_v1) => &tx_v1.tx.operations,
         },
     };
 
@@ -386,13 +386,13 @@ fn main() {
                             .iter()
                             .map(|event| {
                                 let event_type = match &event.event.type_ {
-                                    soroban_env_host::xdr::ContractEventType::Contract => {
+                                    crate::soroban_env_host::xdr::ContractEventType::Contract => {
                                         "contract".to_string()
                                     }
-                                    soroban_env_host::xdr::ContractEventType::System => {
+                                    crate::soroban_env_host::xdr::ContractEventType::System => {
                                         "system".to_string()
                                     }
-                                    soroban_env_host::xdr::ContractEventType::Diagnostic => {
+                                    crate::soroban_env_host::xdr::ContractEventType::Diagnostic => {
                                         "diagnostic".to_string()
                                     }
                                 };
@@ -404,7 +404,7 @@ fn main() {
                                     .map(|contract_id| format!("{:?}", contract_id));
 
                                 let (topics, data) = match &event.event.body {
-                                    soroban_env_host::xdr::ContractEventBody::V0(v0) => {
+                                    crate::soroban_env_host::xdr::ContractEventBody::V0(v0) => {
                                         let topics: Vec<String> =
                                             v0.topics.iter().map(|t| format!("{:?}", t)).collect();
                                         let data = format!("{:?}", v0.data);

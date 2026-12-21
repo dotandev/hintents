@@ -13,6 +13,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -68,6 +69,7 @@ var (
 	snapshotsFlag        bool
 	keepArtifactsFlag    bool
 	protocolVersionFlag  uint32
+	protocolDiffFlag     string
 	auditKeyFlag         string
 	publishIPFSFlag      bool
 	publishArweaveFlag   bool
@@ -85,6 +87,8 @@ var (
 	assetSafetyFlag      bool
 	stepBackFlag         int
 )
+
+const fallbackBaseReserve uint32 = 5_000_000
 
 // DebugCommand holds dependencies for the debug command
 type DebugCommand struct {
@@ -173,11 +177,17 @@ func (d *DebugCommand) runDebug(cmd *cobra.Command, cmdArgs []string) error {
 	}
 
 	fmt.Printf("Transaction fetched successfully. Envelope size: %d bytes\n", len(resp.EnvelopeXdr))
+	archivalSettings, settingsErr := client.GetStateArchivalSettings(cmd.Context())
+	if settingsErr != nil {
+		fmt.Printf("%s Could not fetch state archival TTL settings from %s: %v; replay will use simulator fallback values.\n",
+			visualizer.Warning(), networkFlag, settingsErr)
+	}
 
 	simReq := &simulator.SimulationRequest{
 		EnvelopeXdr:   resp.EnvelopeXdr,
 		ResultMetaXdr: resp.ResultMetaXdr,
 	}
+	applyStateArchivalSettings(simReq, archivalSettings)
 	_, err = d.Runner.Run(cmd.Context(), simReq)
 	if err != nil {
 		return errors.WrapSimulationFailed(err, txHash)
@@ -312,6 +322,20 @@ Local WASM Replay Mode:
 		// Network transaction replay mode
 		ctx := cmd.Context()
 		txHash := cmdArgs[0]
+		var protocolDiffVersions []uint32
+		if protocolDiffFlag != "" {
+			if compareNetworkFlag != "" {
+				return errors.WrapValidationError("--protocol-diff cannot be combined with --compare-network")
+			}
+			if protocolVersionFlag != 0 {
+				return errors.WrapValidationError("--protocol-diff cannot be combined with --protocol-version")
+			}
+			var parseErr error
+			protocolDiffVersions, parseErr = parseProtocolDiff(protocolDiffFlag)
+			if parseErr != nil {
+				return errors.WrapValidationError(parseErr.Error())
+			}
+		}
 
 		// Load persisted viewer state for this transaction (best-effort).
 		var uiStore *session.UIStateStore
@@ -458,6 +482,11 @@ Local WASM Replay Mode:
 		}
 
 		fmt.Printf("Transaction fetched successfully. Envelope size: %d bytes\n", len(resp.EnvelopeXdr))
+		archivalSettings, archivalSettingsErr := client.GetStateArchivalSettings(ctx)
+		if archivalSettingsErr != nil {
+			fmt.Printf("%s Could not fetch state archival TTL settings from %s: %v; replay will use simulator fallback values.\n",
+				visualizer.Warning(), networkFlag, archivalSettingsErr)
+		}
 
 		// Load config to get MaxTraceDepth for decoder calls
 		cfg, _ := config.Load()
@@ -470,6 +499,52 @@ Local WASM Replay Mode:
 		runner, err := simulator.NewRunnerWithMockTime("", tracingEnabled, mockTimeFlag)
 		if err != nil {
 			return errors.WrapSimulatorNotFound(err.Error())
+		}
+		defer runner.Close()
+
+		var ledgerProtocol uint32
+		baseReserve := fallbackBaseReserve
+		if resp.LedgerSequence > 0 {
+			header, headerErr := client.GetLedgerHeader(ctx, resp.LedgerSequence)
+			if headerErr != nil {
+				fmt.Printf("%s Could not fetch ledger header for ledger %d: %v; using fallback base reserve %d stroops.\n",
+					visualizer.Warning(), resp.LedgerSequence, headerErr, fallbackBaseReserve)
+			} else {
+				ledgerProtocol = header.ProtocolVersion
+				fmt.Printf("Transaction ledger protocol: %d\n", ledgerProtocol)
+				if header.BaseReserve > 0 {
+					baseReserve = uint32(header.BaseReserve)
+				} else {
+					fmt.Printf("%s Ledger header has no positive base reserve; using fallback %d stroops.\n",
+						visualizer.Warning(), fallbackBaseReserve)
+				}
+			}
+		} else {
+			fmt.Printf("%s Transaction response has no ledger sequence; using default simulator host protocol %d and fallback base reserve %d stroops.\n",
+				visualizer.Warning(), simulator.HostProtocolVersion, fallbackBaseReserve)
+		}
+
+		targetProtocol := ledgerProtocol
+		if protocolVersionFlag > 0 {
+			if err := simulator.Validate(protocolVersionFlag); err != nil {
+				return fmt.Errorf("invalid protocol version %d: %w", protocolVersionFlag, err)
+			}
+			targetProtocol = protocolVersionFlag
+			fmt.Printf("Using protocol version override: %d\n", targetProtocol)
+		}
+
+		primaryRunner := runner
+		var primaryProtocolVersion *uint32
+		if len(protocolDiffVersions) == 0 && targetProtocol > 0 {
+			primaryRunner, primaryProtocolVersion, _ = selectProtocolRunner(runner, targetProtocol, networkFlag)
+			if primaryRunner != runner {
+				defer primaryRunner.Close()
+			}
+		} else if len(protocolDiffVersions) == 0 {
+			defaultProtocol := runnerHostProtocol(runner)
+			primaryProtocolVersion = &defaultProtocol
+			fmt.Printf("%s Could not determine the transaction's ledger protocol; using default simulator host protocol %d.\n",
+				visualizer.Warning(), defaultProtocol)
 		}
 
 		// Determine timestamps to simulate. Without an explicit --timestamp the
@@ -542,27 +617,59 @@ Local WASM Replay Mode:
 					Timestamp:         ts,
 					LedgerSequence:    resp.LedgerSequence,
 					NetworkPassphrase: client.Config.NetworkPassphrase,
-					ProtocolVersion:   nil,
+					ProtocolVersion:   primaryProtocolVersion,
+					BaseReserve:       &baseReserve,
 					EnableSnapshots:   snapshotsFlag,
 					EnableAssetSafety: assetSafetyFlag,
 					Profile:           ProfileFlag,
 				}
+				applyStateArchivalSettings(simReq, archivalSettings)
 
-				// Apply protocol version override if specified
-				if protocolVersionFlag > 0 {
-					if err := simulator.Validate(protocolVersionFlag); err != nil {
-						return fmt.Errorf("invalid protocol version %d: %w", protocolVersionFlag, err)
-					}
-					simReq.ProtocolVersion = &protocolVersionFlag
-					fmt.Printf("Using protocol version override: %d\n", protocolVersionFlag)
-				}
 				applySimulationFeeMocks(simReq)
 
-				simResp, err = runner.Run(ctx, simReq)
-				if err != nil {
-					return errors.WrapSimulationFailed(err, "")
+				if len(protocolDiffVersions) > 0 {
+					comparison, diffErr := runner.RunMultiProtocol(ctx, simReq, protocolDiffVersions)
+					if diffErr != nil {
+						return errors.WrapSimulationFailed(diffErr, "")
+					}
+					protocolResponses := make([]*simulator.SimulationResponse, len(comparison.Results))
+					protocolLabels := make([]string, len(comparison.Results))
+					for i, result := range comparison.Results {
+						label := fmt.Sprintf("protocol %d", result.ProtocolVersion)
+						if !result.BinaryAvailable {
+							fmt.Printf("%s No protocol-%d simulator binary is available; this run uses default host protocol %d.\n",
+								visualizer.Warning(), result.ProtocolVersion, runnerHostProtocol(runner))
+							label += fmt.Sprintf(" (default host %d)", runnerHostProtocol(runner))
+						}
+						response := result.Response
+						if result.Error != nil {
+							response = &simulator.SimulationResponse{
+								Status: "error",
+								Error:  result.Error.Error(),
+							}
+						} else if response == nil {
+							response = &simulator.SimulationResponse{
+								Status: "error",
+								Error:  "simulator returned no response",
+							}
+						}
+						protocolResponses[i] = response
+						protocolLabels[i] = label
+						printSimulationResult(label, response)
+					}
+					if len(protocolResponses) == 2 {
+						diffResults(protocolResponses[0], protocolResponses[1], protocolLabels[0], protocolLabels[1])
+					}
+					if len(protocolResponses) > 0 {
+						simResp = protocolResponses[0]
+					}
+				} else {
+					simResp, err = primaryRunner.Run(ctx, simReq)
+					if err != nil {
+						return errors.WrapSimulationFailed(err, "")
+					}
+					printSimulationResult(networkFlag, simResp)
 				}
-				printSimulationResult(networkFlag, simResp)
 				reportFlamegraph(txHash, simResp)
 				if assetSafetyFlag {
 					analyzer.PrintAssetAnomalies(simResp.AssetAnomalies)
@@ -609,9 +716,12 @@ Local WASM Replay Mode:
 						LedgerSequence:    resp.LedgerSequence,
 						EnableSnapshots:   snapshotsFlag,
 						NetworkPassphrase: client.Config.NetworkPassphrase,
+						ProtocolVersion:   primaryProtocolVersion,
+						BaseReserve:       &baseReserve,
 					}
+					applyStateArchivalSettings(primaryReq, archivalSettings)
 					applySimulationFeeMocks(primaryReq)
-					primaryResult, primaryErr = runner.Run(ctx, primaryReq)
+					primaryResult, primaryErr = primaryRunner.Run(ctx, primaryReq)
 				}()
 
 				go func() {
@@ -628,11 +738,50 @@ Local WASM Replay Mode:
 					if noCacheFlag {
 						compareClient.CacheEnabled = false
 					}
+					compareArchivalSettings, settingsErr := compareClient.GetStateArchivalSettings(ctx)
+					if settingsErr != nil {
+						fmt.Printf("%s Could not fetch state archival TTL settings from %s: %v; replay will use simulator fallback values.\n",
+							visualizer.Warning(), compareNetworkFlag, settingsErr)
+					}
 
 					compareResp, txErr := compareClient.GetTransaction(ctx, txHash)
 					if txErr != nil {
 						compareErr = errors.WrapRPCConnectionFailed(txErr)
 						return
+					}
+					compareProtocol := protocolVersionFlag
+					compareBaseReserve := fallbackBaseReserve
+					if compareResp.LedgerSequence > 0 {
+						header, headerErr := compareClient.GetLedgerHeader(ctx, compareResp.LedgerSequence)
+						if headerErr != nil {
+							fmt.Printf("%s Could not fetch ledger header for %s ledger %d: %v; using fallback base reserve %d stroops.\n",
+								visualizer.Warning(), compareNetworkFlag, compareResp.LedgerSequence, headerErr, fallbackBaseReserve)
+						} else {
+							if compareProtocol == 0 {
+								compareProtocol = header.ProtocolVersion
+							}
+							if header.BaseReserve > 0 {
+								compareBaseReserve = uint32(header.BaseReserve)
+							} else {
+								fmt.Printf("%s %s ledger header has no positive base reserve; using fallback %d stroops.\n",
+									visualizer.Warning(), compareNetworkFlag, fallbackBaseReserve)
+							}
+						}
+					} else {
+						fmt.Printf("%s %s transaction has no ledger sequence; using fallback base reserve %d stroops.\n",
+							visualizer.Warning(), compareNetworkFlag, fallbackBaseReserve)
+					}
+					compareRunner, compareProtocolVersion := runner, (*uint32)(nil)
+					if compareProtocol > 0 {
+						compareRunner, compareProtocolVersion, _ = selectProtocolRunner(runner, compareProtocol, compareNetworkFlag)
+						if compareRunner != runner {
+							defer compareRunner.Close()
+						}
+					} else {
+						defaultProtocol := runnerHostProtocol(runner)
+						compareProtocolVersion = &defaultProtocol
+						fmt.Printf("%s Could not determine the protocol for %s; using default simulator host protocol %d.\n",
+							visualizer.Warning(), compareNetworkFlag, defaultProtocol)
 					}
 
 					entries, extractErr := compareClient.ResolveReplayState(ctx, compareResp.EnvelopeXdr, compareResp.ResultMetaXdr)
@@ -654,9 +803,12 @@ Local WASM Replay Mode:
 						LedgerSequence:    compareResp.LedgerSequence,
 						EnableSnapshots:   snapshotsFlag,
 						NetworkPassphrase: compareClient.Config.NetworkPassphrase,
+						ProtocolVersion:   compareProtocolVersion,
+						BaseReserve:       &compareBaseReserve,
 					}
+					applyStateArchivalSettings(compareReq, compareArchivalSettings)
 					applySimulationFeeMocks(compareReq)
-					compareResult, compareErr = runner.Run(ctx, compareReq)
+					compareResult, compareErr = compareRunner.Run(ctx, compareReq)
 				}()
 
 				wg.Wait()
@@ -819,6 +971,7 @@ Local WASM Replay Mode:
 			ResultMetaXdr:   resp.ResultMetaXdr,
 			EnableSnapshots: snapshotsFlag,
 		}
+		applyStateArchivalSettings(simReq, archivalSettings)
 		applySimulationFeeMocks(simReq)
 		simReqJSON, err := json.Marshal(simReq)
 		if err != nil {
@@ -1556,6 +1709,18 @@ func diffResults(res1, res2 *simulator.SimulationResponse, net1, net2 string) {
 		printBudgetComparison("Operations",
 			int64(res1.BudgetUsage.OperationsCount), int64(res2.BudgetUsage.OperationsCount),
 			net1, net2)
+
+		gas1, err1 := res1.BudgetUsage.ToGasEstimation()
+		gas2, err2 := res2.BudgetUsage.ToGasEstimation()
+		if err1 != nil || err2 != nil {
+			fmt.Printf("%s Could not estimate fees: %v; %v\n", visualizer.Warning(), err1, err2)
+		} else {
+			printBudgetComparison("Estimated Fee lower bound (stroops)",
+				gas1.EstimatedFeeLowerBound, gas2.EstimatedFeeLowerBound, net1, net2)
+			printBudgetComparison("Estimated Fee upper bound (stroops)",
+				gas1.EstimatedFeeUpperBound, gas2.EstimatedFeeUpperBound, net1, net2)
+			fmt.Println("  Fee values are estimates derived from simulated CPU and memory usage, not charged network fees.")
+		}
 	}
 
 	// ── Event-by-event diff ───────────────────────────────────────────────────
@@ -1673,6 +1838,68 @@ func applySimulationFeeMocks(req *simulator.SimulationRequest) {
 	}
 }
 
+func parseProtocolDiff(value string) ([]uint32, error) {
+	parts := strings.Split(value, ",")
+	if len(parts) != 2 {
+		return nil, fmt.Errorf("protocol diff must contain exactly two comma-separated versions, for example 29,30")
+	}
+
+	versions := make([]uint32, len(parts))
+	for i, part := range parts {
+		parsed, err := strconv.ParseUint(strings.TrimSpace(part), 10, 32)
+		if err != nil || parsed == 0 {
+			return nil, fmt.Errorf("invalid protocol version %q in --protocol-diff", part)
+		}
+		versions[i] = uint32(parsed)
+		if err := simulator.Validate(versions[i]); err != nil {
+			return nil, fmt.Errorf("unsupported protocol version %d in --protocol-diff: %w", versions[i], err)
+		}
+	}
+	if versions[0] == versions[1] {
+		return nil, fmt.Errorf("--protocol-diff requires two different protocol versions")
+	}
+	return versions, nil
+}
+
+func selectProtocolRunner(
+	defaultRunner *simulator.Runner,
+	protocol uint32,
+	network string,
+) (*simulator.Runner, *uint32, bool) {
+	selected, available := defaultRunner.ForProtocol(protocol)
+	if !available {
+		version := runnerHostProtocol(defaultRunner)
+		fmt.Printf("%s No protocol-%d simulator binary is available for %s; falling back to default host protocol %d.\n",
+			visualizer.Warning(), protocol, network, version)
+		return defaultRunner, &version, false
+	}
+	version := protocol
+	if selected != defaultRunner {
+		fmt.Printf("Using protocol-%d simulator for %s.\n", protocol, network)
+	}
+	return selected, &version, true
+}
+
+func runnerHostProtocol(runner *simulator.Runner) uint32 {
+	if runner != nil && runner.ProtocolVersion > 0 {
+		return runner.ProtocolVersion
+	}
+	return simulator.HostProtocolVersion
+}
+
+func applyStateArchivalSettings(req *simulator.SimulationRequest, settings *rpc.StateArchivalSettings) {
+	if req == nil || settings == nil {
+		return
+	}
+
+	minTempEntryTTL := settings.MinTempEntryTTL
+	minPersistentEntryTTL := settings.MinPersistentEntryTTL
+	maxEntryTTL := settings.MaxEntryTTL
+	req.MinTempEntryTTL = &minTempEntryTTL
+	req.MinPersistentEntryTTL = &minPersistentEntryTTL
+	req.MaxEntryTTL = &maxEntryTTL
+}
+
 var deprecatedSorobanHostFunctions = []string{
 	"bytes_copy_from_linear_memory",
 	"bytes_copy_to_linear_memory",
@@ -1787,6 +2014,7 @@ func init() {
 	debugCmd.Flags().StringVar(&themeFlag, "theme", "", "Color theme override (dark, light, none)")
 	debugCmd.Flags().Int64Var(&mockTimeFlag, "mock-time", 0, "Override ledger timestamp for simulation (Unix seconds)")
 	debugCmd.Flags().Uint32Var(&protocolVersionFlag, "protocol-version", 0, "Override protocol version for simulation")
+	debugCmd.Flags().StringVar(&protocolDiffFlag, "protocol-diff", "", "Replay under two host protocols, e.g. 29,30")
 	debugCmd.Flags().StringVar(&exportSVGFlag, "export-svg", "", "Export call graph as SVG to specified file")
 	debugCmd.Flags().StringVar(&loadSnapshotsFlag, "load-snapshots", "", "Load simulation from a snapshot registry")
 	debugCmd.Flags().StringVar(&saveSnapshotsFlag, "save-snapshots", "", "Save simulation results to a snapshot registry")

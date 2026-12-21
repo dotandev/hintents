@@ -91,9 +91,13 @@ rustup component add rustfmt clippy
 
 # Build the release binary (recommended for performance)
 cargo build --release
+
+# Build the protocol-29 sibling alongside the default protocol-30 binary
+cargo build --release --no-default-features --features protocol-29 --bin erst-sim-p29
 ```
 
-**Note**: The binary will be located at `simulator/target/release/erst-sim`.
+The default binary is `simulator/target/release/erst-sim`; the optional
+protocol-29 binary is `simulator/target/release/erst-sim-p29`.
 
 #### 2. Go CLI Setup
 

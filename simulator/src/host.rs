@@ -29,10 +29,10 @@
 
 use crate::snapshot::LedgerSnapshot;
 use crate::types::DiagnosticEvent;
-use soroban_env_host::xdr::{
+use crate::soroban_env_host::xdr::{
     Limits, SorobanAuthorizationEntry, SorobanAuthorizedInvocation, WriteXdr,
 };
-use soroban_env_host::EnvBase;
+use crate::soroban_env_host::EnvBase;
 use std::collections::BTreeMap;
 use std::fmt;
 
@@ -392,11 +392,11 @@ impl SubInvocationRollbackDiagnostic {
         }
     }
 
-    /// Emits this diagnostic event into a Soroban [`Host`](soroban_env_host::Host) diagnostic log if available.
+    /// Emits this diagnostic event into a Soroban [`Host`](crate::soroban_env_host::Host) diagnostic log if available.
     pub fn emit_to_host(
         &self,
-        host: &soroban_env_host::Host,
-    ) -> Result<(), soroban_env_host::HostError> {
+        host: &crate::soroban_env_host::Host,
+    ) -> Result<(), crate::soroban_env_host::HostError> {
         host.log_from_slice(&self.message, &[]).map(|_| ())
     }
 }
@@ -902,7 +902,7 @@ impl Default for HostSnapshotTracker {
 /// Builders for authorization trees, shared by unit tests in this crate.
 #[cfg(test)]
 pub(crate) mod test_support {
-    use soroban_env_host::xdr::{
+    use crate::soroban_env_host::xdr::{
         ContractId, Hash, InvokeContractArgs, ScAddress, ScSymbol, SorobanAuthorizationEntry,
         SorobanAuthorizedFunction, SorobanAuthorizedInvocation, SorobanCredentials, VecM,
     };
@@ -942,7 +942,7 @@ pub(crate) mod test_support {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use soroban_env_host::xdr::{
+    use crate::soroban_env_host::xdr::{
         AccountEntry, AccountId, LedgerEntry, LedgerEntryData, PublicKey, SequenceNumber,
         Thresholds, Uint256,
     };
@@ -1335,7 +1335,7 @@ mod tests {
     // ---- Authorization tree depth limit ----------------------------------
 
     use super::test_support::{chain, entry, invocation};
-    use soroban_env_host::xdr::{ReadXdr, WriteXdr};
+    use crate::soroban_env_host::xdr::{ReadXdr, WriteXdr};
 
     #[test]
     fn test_auth_depth_up_to_max_is_accepted() {

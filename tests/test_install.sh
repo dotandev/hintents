@@ -38,14 +38,21 @@ sha() {
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-# Fake release: erst prints a version, erst-sim is a stub.
+# Fake release: erst and the simulators are stubs.
 make_release() {
+  versioned="${1:-yes}"
   rm -rf "$WORK/rel" "$WORK/stage"
   mkdir -p "$WORK/rel" "$WORK/stage"
   printf '#!/bin/sh\necho "erst version 9.9.9"\n' > "$WORK/stage/erst"
   printf '#!/bin/sh\necho erst-sim\n' > "$WORK/stage/erst-sim"
   chmod +x "$WORK/stage/erst" "$WORK/stage/erst-sim"
-  tar -czf "$WORK/rel/$ASSET" -C "$WORK/stage" erst erst-sim
+  if [ "$versioned" = yes ]; then
+    printf '#!/bin/sh\necho erst-sim-p29\n' > "$WORK/stage/erst-sim-p29"
+    chmod +x "$WORK/stage/erst-sim-p29"
+    tar -czf "$WORK/rel/$ASSET" -C "$WORK/stage" erst erst-sim erst-sim-p29
+  else
+    tar -czf "$WORK/rel/$ASSET" -C "$WORK/stage" erst erst-sim
+  fi
   (cd "$WORK/rel" && sha "$ASSET" > SHA256SUMS)
 }
 
@@ -72,15 +79,25 @@ run_install() {
     sh "$ROOT/install.sh" > "$WORK/out.txt" 2>&1
 }
 
-# 1. Happy path installs both binaries, executable.
+# 1. Happy path installs the CLI and both simulators, executable.
 make_release
-if run_install "$WORK/dest1" && [ -x "$WORK/dest1/erst" ] && [ -x "$WORK/dest1/erst-sim" ]; then
-  pass "installs erst and erst-sim"
+if run_install "$WORK/dest1" && [ -x "$WORK/dest1/erst" ] && [ -x "$WORK/dest1/erst-sim" ] && [ -x "$WORK/dest1/erst-sim-p29" ]; then
+  pass "installs default and protocol-29 simulators"
 else
-  fail "installs erst and erst-sim"; cat "$WORK/out.txt"
+  fail "installs default and protocol-29 simulators"; cat "$WORK/out.txt"
 fi
 
-# 2. Checksum mismatch installs nothing.
+# 2. Archives from older releases without a protocol-specific binary still install.
+make_release no
+mkdir -p "$WORK/dest-legacy"
+printf 'stale protocol binary\n' > "$WORK/dest-legacy/erst-sim-p29"
+if run_install "$WORK/dest-legacy" && [ -x "$WORK/dest-legacy/erst" ] && [ -x "$WORK/dest-legacy/erst-sim" ] && [ ! -e "$WORK/dest-legacy/erst-sim-p29" ]; then
+  pass "installs legacy archives without protocol-specific simulators"
+else
+  fail "installs legacy archives without protocol-specific simulators"; cat "$WORK/out.txt"
+fi
+
+# 3. Checksum mismatch installs nothing.
 make_release
 echo tampered >> "$WORK/rel/$ASSET"
 if ! run_install "$WORK/dest2" && [ ! -e "$WORK/dest2/erst" ] && grep -q "checksum mismatch" "$WORK/out.txt"; then
@@ -89,7 +106,7 @@ else
   fail "rejects a tampered archive"; cat "$WORK/out.txt"
 fi
 
-# 3. Missing release fails with guidance.
+# 4. Missing release fails with guidance.
 rm -rf "$WORK/rel"; mkdir -p "$WORK/rel"
 if ! run_install "$WORK/dest3" && grep -q "build from source" "$WORK/out.txt"; then
   pass "explains a missing release"
@@ -97,7 +114,7 @@ else
   fail "explains a missing release"; cat "$WORK/out.txt"
 fi
 
-# 4. Asset absent from SHA256SUMS is rejected.
+# 5. Asset absent from SHA256SUMS is rejected.
 make_release
 : > "$WORK/rel/SHA256SUMS"
 if ! run_install "$WORK/dest4" && grep -q "not listed in SHA256SUMS" "$WORK/out.txt"; then
@@ -106,7 +123,7 @@ else
   fail "rejects an asset missing from SHA256SUMS"; cat "$WORK/out.txt"
 fi
 
-# 5. Formula renders with every platform checksum.
+# 6. Formula renders with every platform checksum.
 SUMS="$WORK/sums"
 : > "$SUMS"
 for a in darwin_arm64 darwin_amd64 linux_arm64 linux_amd64; do
@@ -114,6 +131,7 @@ for a in darwin_arm64 darwin_amd64 linux_arm64 linux_amd64; do
 done
 if bash "$ROOT/scripts/render-homebrew-formula.sh" v1.2.3 "$SUMS" > "$WORK/erst.rb" \
   && grep -q 'version "1.2.3"' "$WORK/erst.rb" \
+  && grep -q 'bin.install "erst", "erst-sim", "erst-sim-p29"' "$WORK/erst.rb" \
   && [ "$(grep -c 'sha256 "' "$WORK/erst.rb")" -eq 4 ]; then
   pass "renders the Homebrew formula"
 else
@@ -123,7 +141,7 @@ if command -v ruby >/dev/null 2>&1; then
   if ruby -c "$WORK/erst.rb" > /dev/null; then pass "formula is valid Ruby"; else fail "formula is valid Ruby"; fi
 fi
 
-# 6. Formula refuses to render with a missing checksum.
+# 7. Formula refuses to render with a missing checksum.
 grep -v linux_amd64 "$SUMS" > "$WORK/sums2"
 if ! bash "$ROOT/scripts/render-homebrew-formula.sh" v1.2.3 "$WORK/sums2" > /dev/null 2>&1; then
   pass "formula requires every platform checksum"
