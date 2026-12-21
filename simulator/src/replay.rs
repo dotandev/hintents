@@ -14,7 +14,7 @@ use sha2::{Digest, Sha256};
 use soroban_env_host::storage::AccessType;
 use soroban_env_host::xdr::{
     AccountId, FeeBumpTransactionInnerTx, LedgerKey, MuxedAccount, PublicKey,
-    SorobanTransactionData, TransactionEnvelope, TransactionExt, Uint256,
+    SorobanResources, SorobanTransactionData, TransactionEnvelope, TransactionExt, Uint256,
 };
 
 /// Network id the host binds authorization signatures to: SHA-256 of the
@@ -69,6 +69,12 @@ fn soroban_data(envelope: &TransactionEnvelope) -> Option<&SorobanTransactionDat
         TransactionExt::V1(data) => Some(data),
         TransactionExt::V0 => None,
     }
+}
+
+/// The transaction's declared Soroban resources, if it is a Soroban transaction.
+#[must_use]
+pub fn soroban_resources(envelope: &TransactionEnvelope) -> Option<&SorobanResources> {
+    soroban_data(envelope).map(|data| &data.resources)
 }
 
 /// The footprint the transaction declared, read-only keys first. Empty for a

@@ -119,13 +119,18 @@ that erst-sim must be upgraded.
 **Closes when:** erst-sim bundles one host per supported protocol and picks
 the one matching the replayed ledger.
 
-## 5. Budget limits are not the network's
+## 5. Transaction resource limits are enforced during replay
 
-**Status: documented, not fixed.**
+**Status: fixed for Soroban transaction replay.**
 
-`applyPagedMemoryLimit` (`internal/simulator/runner.go`) sets a flat 64 MiB
-ceiling, which replaces the host's default budget rather than matching the
-protocol's real resource limits.
+Transactions with `SorobanTransactionData` now run through
+`soroban_env_host::e2e_invoke::invoke_host_function`, with the transaction's
+declared instructions, footprint, disk-read bytes, write bytes, source account,
+authorization entries, and ordered ledger entries (including TTL metadata).
+Instruction, read-byte, and write-byte overruns return
+`Budget, ExceededLimit`; the host entry point enforces footprint membership and
+access type. Ledger changes and contract/diagnostic events from that invocation
+are carried into the simulator's existing state and response paths.
 
-**Closes when:** the ceiling is sourced from the real per-protocol limits
-rather than a fixed constant.
+Local WASM requests without Soroban transaction data continue to use the bare
+host invocation path and its simulator-configured limits.
