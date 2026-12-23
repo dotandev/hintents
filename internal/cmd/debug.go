@@ -1344,6 +1344,9 @@ func printSimulationResult(network string, res *simulator.SimulationResponse) {
 		statusIcon = visualizer.Error()
 	}
 	fmt.Printf("  %s  Status: %s\n", statusIcon, visualizer.Colorize(res.Status, statusColor))
+	if notice := authorizationModeNotice(res); notice != "" {
+		fmt.Printf("  %s  %s\n", visualizer.Info(), notice)
+	}
 
 	// Determine and display snapshot status
 	hasOOM := res.BudgetUsage != nil && res.BudgetUsage.MemoryUsagePercent >= 99.0
@@ -1469,6 +1472,13 @@ func printSimulationResult(network string, res *simulator.SimulationResponse) {
 			"dim",
 		),
 	)
+}
+
+func authorizationModeNotice(res *simulator.SimulationResponse) string {
+	if res.AuthMode == "recorded" {
+		return "Authorization: recorded for inspection (no network passphrase supplied)"
+	}
+	return ""
 }
 
 // budgetIndicator returns a color name and warning suffix for a budget usage percentage.

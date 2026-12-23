@@ -88,3 +88,32 @@ func TestSimulationResponseUnmarshalSnapshots(t *testing.T) {
 		t.Fatalf("expected 1 lazy snapshot id, got %d", got)
 	}
 }
+
+func TestSimulationResponseUnmarshalRecordedAuthorization(t *testing.T) {
+	payload := []byte(`{
+		"status":"error",
+		"auth_mode":"recorded",
+		"recorded_auth":[{
+			"address":"GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+			"source_account":false,
+			"nonce":"9007199254740993",
+			"invocation":{
+				"contract":"CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4",
+				"function":"transfer",
+				"args":["AAAA"],
+				"sub_invocations":[]
+			}
+		}]
+	}`)
+
+	var resp SimulationResponse
+	if err := json.Unmarshal(payload, &resp); err != nil {
+		t.Fatalf("expected no error unmarshalling recorded authorization, got %v", err)
+	}
+	if resp.AuthMode != "recorded" || len(resp.RecordedAuth) != 1 {
+		t.Fatalf("unexpected authorization response: %+v", resp)
+	}
+	if got := *resp.RecordedAuth[0].Nonce; got != "9007199254740993" {
+		t.Fatalf("nonce lost precision: %s", got)
+	}
+}

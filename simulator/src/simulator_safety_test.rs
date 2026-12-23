@@ -87,6 +87,8 @@ fn send_error(msg: String) {
         optimization_report: None,
         budget_usage: None,
         source_location: None,
+        auth_mode: None,
+        recorded_auth: vec![],
     };
     println!("{}", format_response_json(&res));
     std::process::exit(1);
@@ -188,6 +190,8 @@ fn main() {
             optimization_report: None,
             budget_usage: None,
             source_location: None,
+            auth_mode: None,
+            recorded_auth: vec![],
         };
         println!("{}", format_response_json(&res));
         warn!("Failed to read stdin: {}", e);
@@ -459,6 +463,8 @@ fn main() {
                 optimization_report,
                 budget_usage: Some(budget_usage),
                 source_location: None,
+                auth_mode: None,
+                recorded_auth: vec![],
             };
 
             println!("{}", format_response_json(&response));
@@ -485,6 +491,8 @@ fn main() {
                 optimization_report: None,
                 budget_usage: None,
                 source_location: None,
+                auth_mode: None,
+                recorded_auth: vec![],
             };
             println!("{}", format_response_json(&response));
         }
@@ -508,6 +516,8 @@ fn main() {
                 optimization_report: None,
                 budget_usage: None,
                 source_location: None,
+                auth_mode: None,
+                recorded_auth: vec![],
             };
             println!("{}", format_response_json(&response));
         }
