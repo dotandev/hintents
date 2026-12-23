@@ -1372,7 +1372,7 @@ func printSimulationResult(network string, res *simulator.SimulationResponse) {
 	}
 
 	// Top-level source location
-	if res.SourceLocation != nil {
+	if res.Status != "success" && res.SourceLocation != nil {
 		fmt.Printf("  %s Location: %s:%d\n",
 			visualizer.Symbol("location"),
 			visualizer.Colorize(res.SourceLocation.File, "cyan"),
