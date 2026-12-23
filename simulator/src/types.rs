@@ -132,6 +132,39 @@ pub struct SimulationResponse {
     /// Base64-encoded pprof protobuf data when `pprof_output_path` is set.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pprof_profile: Option<String>,
+    /// Whether authorization was checked against the supplied network
+    /// passphrase or recorded for inspection.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub auth_mode: Option<AuthMode>,
+    /// Authorization payloads recorded during a recording pass.
+    #[serde(default)]
+    pub recorded_auth: Vec<RecordedAuth>,
+}
+
+#[derive(Debug, Serialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum AuthMode {
+    Enforced,
+    Recorded,
+}
+
+#[derive(Debug, Serialize, Clone, PartialEq, Eq)]
+pub struct RecordedAuth {
+    /// `None` identifies source-account authorization; otherwise this is the
+    /// strkey address whose authorization payload was recorded.
+    pub address: Option<String>,
+    pub source_account: bool,
+    /// Serialized as a string to avoid losing precision in JSON consumers.
+    pub nonce: Option<String>,
+    pub invocation: RecordedInvocation,
+}
+
+#[derive(Debug, Serialize, Clone, PartialEq, Eq)]
+pub struct RecordedInvocation {
+    pub contract: Option<String>,
+    pub function: Option<String>,
+    pub args: Vec<String>,
+    pub sub_invocations: Vec<RecordedInvocation>,
 }
 
 #[derive(Debug, Serialize)]

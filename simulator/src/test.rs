@@ -532,7 +532,14 @@ mod contract_execution_tests {
                 [0u8; 32],
             )),
         );
-        let result = execute_operations(&sim_host, &operations, &source, &request, &mut coverage);
+        let result = execute_operations(
+            &sim_host,
+            &operations,
+            &source,
+            &request,
+            request.network_passphrase.is_some(),
+            &mut coverage,
+        );
         assert!(result.is_ok());
 
         let logs = result.unwrap();

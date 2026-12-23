@@ -203,6 +203,14 @@ func TestDebugCommand_Setup(t *testing.T) {
 	assert.Equal(t, "false", snapshots.DefValue)
 }
 
+func TestAuthorizationModeNotice(t *testing.T) {
+	assert.Equal(t,
+		"Authorization: recorded for inspection (no network passphrase supplied)",
+		authorizationModeNotice(&simulator.SimulationResponse{AuthMode: "recorded"}),
+	)
+	assert.Empty(t, authorizationModeNotice(&simulator.SimulationResponse{AuthMode: "enforced"}))
+}
+
 func TestApplySimulationFeeMocks(t *testing.T) {
 	prevBaseFee := mockBaseFeeFlag
 	prevGasPrice := mockGasPriceFlag

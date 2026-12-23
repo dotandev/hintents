@@ -207,6 +207,8 @@ mod tests {
             linear_memory_dump: None,
             asset_anomalies: vec![],
             pprof_profile: None,
+            auth_mode: None,
+            recorded_auth: vec![],
         }
     }
 

@@ -5,6 +5,20 @@ package simulator
 
 import "github.com/dotandev/hintents/internal/authtrace"
 
+type RecordedInvocation struct {
+	Contract       *string             `json:"contract"`
+	Function       *string             `json:"function"`
+	Args           []string            `json:"args"`
+	SubInvocations []RecordedInvocation `json:"sub_invocations"`
+}
+
+type RecordedAuth struct {
+	Address       *string           `json:"address"`
+	SourceAccount bool              `json:"source_account"`
+	Nonce         *string           `json:"nonce"`
+	Invocation    RecordedInvocation `json:"invocation"`
+}
+
 type SimulationResponse struct {
 	Status             string               `json:"status"`
 	Error              string               `json:"error,omitempty"`
@@ -25,6 +39,8 @@ type SimulationResponse struct {
 	WasmOffset         *uint64              `json:"wasm_offset,omitempty"`
 	LinearMemoryDump   string               `json:"linear_memory_dump,omitempty"`
 	AssetAnomalies     []AssetAnomaly       `json:"asset_anomalies,omitempty"`
+	AuthMode           string               `json:"auth_mode,omitempty"`
+	RecordedAuth       []RecordedAuth       `json:"recorded_auth"`
 }
 
 type AssetAnomaly struct {

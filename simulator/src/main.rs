@@ -86,6 +86,8 @@ fn send_error(msg: String) {
         linear_memory_dump: None,
         asset_anomalies: vec![],
         pprof_profile: None,
+        auth_mode: None,
+        recorded_auth: vec![],
     };
     ipc::response::emit_response(&res);
     std::process::exit(1);
@@ -116,6 +118,8 @@ fn emit_runner_error(error: runner::SimHostError) {
         linear_memory_dump: None,
         asset_anomalies: vec![],
         pprof_profile: None,
+        auth_mode: None,
+        recorded_auth: vec![],
     };
     ipc::response::emit_response(&response);
 }
@@ -193,6 +197,8 @@ fn emit_panic_response(
         linear_memory_dump: None,
         asset_anomalies: vec![],
         pprof_profile: None,
+        auth_mode: None,
+        recorded_auth: vec![],
     };
     ipc::response::emit_response(&response);
 }
@@ -264,12 +270,12 @@ fn execute_operations(
     operations: &[Operation],
     tx_source: &soroban_env_host::xdr::AccountId,
     request: &SimulationRequest,
+    enforce_auth: bool,
     coverage: &mut CoverageTracker,
 ) -> Result<Vec<String>, crate::runner::SimHostError> {
     // Signatures can only be checked against the real network id; without
     // the passphrase, record authorization instead of failing every
     // address-credential entry on its signature.
-    let enforce_auth = request.network_passphrase.is_some();
     let mut logs = Vec::new();
     sim_host.check_memory_limit();
     for op in operations {
@@ -334,6 +340,79 @@ fn scval_to_xdr_base64(val: &soroban_env_host::xdr::ScVal) -> String {
     base64::engine::general_purpose::STANDARD.encode(
         val.to_xdr(soroban_env_host::xdr::Limits::none())
             .unwrap_or_default(),
+    )
+}
+
+fn recorded_invocation_to_response(
+    invocation: &soroban_env_host::xdr::SorobanAuthorizedInvocation,
+) -> RecordedInvocation {
+    use soroban_env_host::xdr::SorobanAuthorizedFunction;
+
+    let (contract, function, args) = match &invocation.function {
+        SorobanAuthorizedFunction::ContractFn(call) => (
+            Some(call.contract_address.to_string()),
+            Some(call.function_name.to_string()),
+            call.args.iter().map(scval_to_xdr_base64).collect(),
+        ),
+        SorobanAuthorizedFunction::CreateContractHostFn(_) => (None, None, vec![]),
+        SorobanAuthorizedFunction::CreateContractV2HostFn(call) => (
+            None,
+            None,
+            call.constructor_args
+                .iter()
+                .map(scval_to_xdr_base64)
+                .collect(),
+        ),
+    };
+
+    RecordedInvocation {
+        contract,
+        function,
+        args,
+        sub_invocations: invocation
+            .sub_invocations
+            .iter()
+            .map(recorded_invocation_to_response)
+            .collect(),
+    }
+}
+
+fn recorded_auth_to_response(
+    payload: &soroban_env_host::auth::RecordedAuthPayload,
+) -> RecordedAuth {
+    RecordedAuth {
+        address: payload.address.as_ref().map(ToString::to_string),
+        source_account: payload.address.is_none(),
+        nonce: payload.nonce.map(|nonce| nonce.to_string()),
+        invocation: recorded_invocation_to_response(&payload.invocation),
+    }
+}
+
+fn collect_recorded_auth(sim_host: &runner::SimHost) -> Vec<RecordedAuth> {
+    match sim_host.inner.get_recorded_auth_payloads() {
+        Ok(payloads) => payloads.iter().map(recorded_auth_to_response).collect(),
+        Err(error) => {
+            eprintln!("Failed to collect recorded authorization payloads: {error}");
+            vec![]
+        }
+    }
+}
+
+fn auth_mode_for(enforce_auth: bool) -> AuthMode {
+    if enforce_auth {
+        AuthMode::Enforced
+    } else {
+        AuthMode::Recorded
+    }
+}
+
+fn is_auth_failure(
+    result: &std::thread::Result<Result<Vec<String>, runner::SimHostError>>,
+) -> bool {
+    matches!(
+        result,
+        Ok(Err(runner::SimHostError::Host(error)))
+            if error.error.is_type(soroban_env_host::xdr::ScErrorType::Auth)
     )
 }
 
@@ -545,6 +624,8 @@ fn main() {
             linear_memory_dump: None,
             asset_anomalies: vec![],
             pprof_profile: None,
+            auth_mode: None,
+            recorded_auth: vec![],
         };
         tracing::error!("Failed to read stdin: {}", e);
         ipc::response::emit_response(&res);
@@ -604,6 +685,8 @@ fn main() {
                 linear_memory_dump: None,
                 asset_anomalies: vec![],
                 pprof_profile: pprof_b64,
+                auth_mode: None,
+                recorded_auth: vec![],
             };
             ipc::response::emit_response(&res);
             return;
@@ -759,10 +842,24 @@ fn main() {
     };
 
     // Wrap the operation execution in panic protection.
+    let enforce_auth = request.network_passphrase.is_some();
     let mut coverage = CoverageTracker::default();
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        execute_operations(&sim_host, operations, &tx_source, &request, &mut coverage)
+        execute_operations(
+            &sim_host,
+            operations,
+            &tx_source,
+            &request,
+            enforce_auth,
+            &mut coverage,
+        )
     }));
+
+    let mut recorded_auth = if !enforce_auth {
+        collect_recorded_auth(&sim_host)
+    } else {
+        vec![]
+    };
 
     let mut lcov_report = None;
     let mut lcov_report_path = None;
@@ -784,6 +881,32 @@ fn main() {
         send_error(format!("Failed to roll back transaction state: {error}"));
         return;
     }
+
+    // An enforced authorization failure is the one case where the original
+    // invocation is replayed in recording mode. This lets callers inspect the
+    // authorization payloads that would have been needed without replacing or
+    // obscuring the original failure.
+    if enforce_auth && is_auth_failure(&result) {
+        let mut recording_coverage = CoverageTracker::default();
+        let recording_result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            execute_operations(
+                &sim_host,
+                operations,
+                &tx_source,
+                &request,
+                false,
+                &mut recording_coverage,
+            )
+        }));
+        if recording_result.is_ok() {
+            recorded_auth = collect_recorded_auth(&sim_host);
+        }
+        if let Err(error) = rollback_failed_execution(&mut sim_host, &transaction_snapshot, true) {
+            eprintln!("Failed to roll back authorization recording pass: {error}");
+        }
+    }
+
+    let auth_mode = Some(auth_mode_for(enforce_auth));
 
     let (budget, cpu_insns, mem_bytes) = match budget_result {
         Ok(values) => values,
@@ -1073,6 +1196,8 @@ fn main() {
                         linear_memory_dump: None,
                         asset_anomalies: vec![],
                         pprof_profile: pprof_profile_b64.clone(),
+                        auth_mode,
+                        recorded_auth: recorded_auth.clone(),
                     };
 
                     ipc::response::emit_response(&response);
@@ -1103,6 +1228,8 @@ fn main() {
                 linear_memory_dump: None,
                 asset_anomalies: asset_tracker.finalize(),
                 pprof_profile: pprof_profile_b64.clone(),
+                auth_mode,
+                recorded_auth: recorded_auth.clone(),
             };
 
             ipc::response::emit_response(&response);
@@ -1268,6 +1395,8 @@ fn main() {
                 linear_memory_dump: None,
                 asset_anomalies: vec![],
                 pprof_profile: pprof_profile_b64.clone(),
+                auth_mode,
+                recorded_auth: recorded_auth.clone(),
             };
             ipc::response::emit_response(&response);
         }
@@ -1327,6 +1456,8 @@ fn main() {
                 linear_memory_dump: None,
                 asset_anomalies: vec![],
                 pprof_profile: pprof_profile_b64.clone(),
+                auth_mode,
+                recorded_auth: recorded_auth.clone(),
             };
             ipc::response::emit_response(&response);
         }
@@ -1949,6 +2080,7 @@ mod auth_depth_tests {
                 ),
             ),
             &request(),
+            false,
             &mut CoverageTracker::default(),
         )
     }
@@ -2046,5 +2178,76 @@ mod budget_flamegraph_tests {
         assert_eq!(cost_type_area("Bn254Pairing"), "crypto");
         assert_eq!(cost_type_area("ValSer"), "serialization");
         assert_eq!(cost_type_area("Int256Mul"), "host");
+    }
+}
+
+#[cfg(test)]
+mod recorded_auth_tests {
+    use super::*;
+    use soroban_env_host::auth::RecordedAuthPayload;
+    use soroban_env_host::xdr::{
+        ContractId, Hash, InvokeContractArgs, ScAddress, ScSymbol, ScVal,
+        SorobanAuthorizedFunction, SorobanAuthorizedInvocation, VecM,
+    };
+
+    fn invocation() -> SorobanAuthorizedInvocation {
+        SorobanAuthorizedInvocation {
+            function: SorobanAuthorizedFunction::ContractFn(InvokeContractArgs {
+                contract_address: ScAddress::Contract(ContractId(Hash([7; 32]))),
+                function_name: ScSymbol("authorize".try_into().unwrap()),
+                args: vec![ScVal::U32(42)].try_into().unwrap(),
+            }),
+            sub_invocations: vec![SorobanAuthorizedInvocation {
+                function: SorobanAuthorizedFunction::ContractFn(InvokeContractArgs {
+                    contract_address: ScAddress::Contract(ContractId(Hash([8; 32]))),
+                    function_name: ScSymbol("nested".try_into().unwrap()),
+                    args: VecM::default(),
+                }),
+                sub_invocations: VecM::default(),
+            }]
+            .try_into()
+            .unwrap(),
+        }
+    }
+
+    #[test]
+    fn recorded_auth_conversion_preserves_addresses_nonce_args_and_tree() {
+        let response = recorded_auth_to_response(&RecordedAuthPayload {
+            address: Some(ScAddress::Contract(ContractId(Hash([9; 32])))),
+            nonce: Some(17),
+            invocation: invocation(),
+        });
+
+        assert!(!response.source_account);
+        assert_eq!(response.nonce.as_deref(), Some("17"));
+        assert!(response.address.as_deref().unwrap().starts_with('C'));
+        assert!(response.invocation.contract.is_some());
+        assert_eq!(response.invocation.function.as_deref(), Some("authorize"));
+        assert_eq!(response.invocation.args.len(), 1);
+        assert!(!response.invocation.args[0].is_empty());
+        assert_eq!(response.invocation.sub_invocations.len(), 1);
+        assert_eq!(
+            response.invocation.sub_invocations[0].function.as_deref(),
+            Some("nested")
+        );
+    }
+
+    #[test]
+    fn recorded_auth_conversion_marks_source_account_payloads() {
+        let response = recorded_auth_to_response(&RecordedAuthPayload {
+            address: None,
+            nonce: None,
+            invocation: invocation(),
+        });
+
+        assert!(response.source_account);
+        assert!(response.address.is_none());
+        assert!(response.nonce.is_none());
+    }
+
+    #[test]
+    fn auth_mode_matches_network_passphrase_configuration() {
+        assert_eq!(auth_mode_for(false), AuthMode::Recorded);
+        assert_eq!(auth_mode_for(true), AuthMode::Enforced);
     }
 }
