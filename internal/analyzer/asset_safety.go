@@ -21,9 +21,9 @@ func PrintAssetAnomalies(anomalies []simulator.AssetAnomaly) {
 	fmt.Println(visualizer.Colorize("These mathematical violations were detected during simulation:", "yellow"))
 
 	for i, anomaly := range anomalies {
-		fmt.Printf("\n%d. [%s] in Contract %s\n", i+1, visualizer.Colorize(anomaly.AnomalyType, "red"), anomaly.ContractID)
+		fmt.Printf("\n%d. [%s] in Token Contract %s\n", i+1, visualizer.Colorize(anomaly.AnomalyType, "red"), anomaly.ContractID)
 		fmt.Printf("   Details: %s\n", anomaly.Message)
-		fmt.Printf("   Amount involved: %d\n", anomaly.Amount)
+		fmt.Printf("   Amount involved: %s\n", anomaly.Amount)
 	}
 
 	fmt.Println(visualizer.Colorize("==================================================", "red"))

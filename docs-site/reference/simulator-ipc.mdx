@@ -79,7 +79,7 @@ The authoritative definitions are `internal/simulator/request.go` and `response.
 | `source_location` | object | `file`, `line`, `column` from DWARF, when available |
 | `wasm_offset` | uint64 | Offset of the trapping instruction |
 | `linear_memory_dump` | string, base64 | Linear memory at the failure point |
-| `asset_anomalies` | array | Asset-safety findings |
+| `asset_anomalies` | array | Asset-safety findings: `anomaly_type`, `contract_id` of the token, `amount` as a decimal string, `message` |
 | `lcov_report`, `lcov_report_path` | string | Coverage report, inline or as a path |
 | `flamegraph` | string | Flamegraph payload |
 | `protocol_version` | uint32 | Protocol version used |

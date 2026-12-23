@@ -30,8 +30,9 @@ type SimulationResponse struct {
 type AssetAnomaly struct {
 	AnomalyType string `json:"anomaly_type"`
 	ContractID  string `json:"contract_id"`
-	Amount      int64  `json:"amount"`
-	Message     string `json:"message"`
+	// Amount is a decimal string: SEP-41 amounts are i128 and overflow int64.
+	Amount  string `json:"amount"`
+	Message string `json:"message"`
 }
 
 type OptimizationTip struct {
