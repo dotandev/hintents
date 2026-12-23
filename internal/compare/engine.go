@@ -25,10 +25,12 @@ type EventDiff struct {
 	// Index is the 0-based position in the event stream.
 	Index int
 
-	// LocalEvent is the event from the local-WASM run ("" if absent).
+	// LocalEvent is the event from the local-WASM run, as readable text
+	// ("<absent>" if absent).
 	LocalEvent string
 
-	// OnChainEvent is the event from the on-chain run ("" if absent).
+	// OnChainEvent is the event from the on-chain run, as readable text
+	// ("<absent>" if absent).
 	OnChainEvent string
 
 	// Divergent is true when the two events differ.
@@ -170,6 +172,7 @@ func compareRawEvents(local, onChain []string) []EventDiff {
 			oeMissing = true
 		}
 		divergent := le != oe
+		le, oe = simulator.EventText(le), simulator.EventText(oe)
 		if leMissing {
 			le = "<absent>"
 		}

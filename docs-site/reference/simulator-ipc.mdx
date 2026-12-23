@@ -59,7 +59,7 @@ The authoritative definitions are `internal/simulator/request.go` and `response.
 {
   "status": "success",
   "error": null,
-  "events": ["..."],
+  "events": ["<base64 DiagnosticEvent XDR>"],
   "logs": ["..."]
 }
 ```
@@ -69,7 +69,8 @@ The authoritative definitions are `internal/simulator/request.go` and `response.
 | `status` | string | `success` or `error` |
 | `error` | string or null | Error message when `status` is `error` |
 | `error_code` | string | Structured error code, when the simulator provides one |
-| `events`, `diagnostic_events` | arrays | Diagnostic events |
+| `events` | array of base64 | Base64 `DiagnosticEvent` XDR, one per event in emission order. Decode with `xdr.DiagnosticEvent.fromXDR(entry, "base64")` |
+| `diagnostic_events` | array | The same events in the same order, split into fields, with `snapshot_id` |
 | `logs` | array | Execution logs |
 | `budget_usage` | object | `cpu_instructions`, `memory_bytes`, `operations_count`, their limits and usage percentages |
 | `categorized_events` | array | Events grouped by category |

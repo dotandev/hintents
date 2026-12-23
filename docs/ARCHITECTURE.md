@@ -142,7 +142,7 @@ The Go CLI and Rust simulator communicate through a simple but effective protoco
 {
   "status": "success|error",
   "error": null or "error message",
-  "events": ["event1", "event2"],
+  "events": ["<base64 DiagnosticEvent XDR>"],
   "logs": ["log1", "log2"]
 }
 ```
@@ -153,7 +153,7 @@ The Go CLI and Rust simulator communicate through a simple but effective protoco
 |-------|------|---------|
 | `status` | String | Execution status: "success" or "error" |
 | `error` | String \| Null | Error message if status is "error" |
-| `events` | Array | Diagnostic events emitted during execution |
+| `events` | Array (Base64) | XDR `DiagnosticEvent`s, one per event in emission order |
 | `logs` | Array | Detailed execution logs for debugging |
 
 ### Process Flow
@@ -926,7 +926,7 @@ The Rust simulator returns a JSON object with the execution status, logs, and an
 {
   "status": "success",
   "error": null,
-  "events": ["Contract Event 1", "Diagnostic Event 2"],
+  "events": ["<base64 DiagnosticEvent XDR>"],
   "logs": ["Host Initialized", "Charged 100 fee"]
 }
 ```
