@@ -82,7 +82,7 @@ optional fields the simulator accepts:
 {
   "status": "success|error",
   "error": "error message",
-  "events": ["event1", "event2"],
+  "events": ["<base64 DiagnosticEvent XDR>"],
   "logs": ["log1", "log2"]
 }
 ```
@@ -93,7 +93,7 @@ optional fields the simulator accepts:
 |-------|------|---------|
 | `status` | String | Execution status: `"success"` or `"error"` |
 | `error` | String \| Null | Error message if status is `"error"` |
-| `events` | Array | Diagnostic events emitted during execution |
+| `events` | Array (Base64) | XDR `DiagnosticEvent`s, one per event in emission order (see §1.4) |
 | `logs` | Array | Detailed execution logs for debugging |
 
 `SimulationResponse` (Go: `internal/simulator/response.go`) additionally
@@ -102,7 +102,7 @@ carries optional structured payloads:
 | Field | Type | Purpose |
 |-------|------|---------|
 | `error_code` | String | Structured error code (see §5) |
-| `events` / `diagnostic_events` | Array | Diagnostic events (see §4) |
+| `diagnostic_events` | Array | The same events as `events`, split into fields (see §1.4) |
 | `logs` | Array | Execution logs |
 | `flamegraph` | String | Flamegraph payload |
 | `auth_trace` | Object | Auth trace (signers, thresholds, SAC calls, replay warnings) |
@@ -130,8 +130,18 @@ Diagnostic events (Go: `internal/simulator/events.go`, `DiagnosticEvent`):
 | `in_successful_contract_call` | Bool | Whether the event fired inside a successful call |
 | `wasm_instruction` | String \| Null | WASM instruction (budget ticks) |
 | `cpu` / `mem` | Uint64 \| Null | Budget counters at emission time |
+| `snapshot_id` | String \| Null | Snapshot linked to the event |
 
 `data` and each `topics` element are Base64-encoded XDR `ScVal`s.
+
+`events[i]` is the same event as `diagnostic_events[i]`, as one complete XDR
+value. Decode it with any Stellar SDK, for example
+`xdr.DiagnosticEvent.fromXDR(entry, "base64")` in JavaScript, or
+`simulator.DecodeEventXDR(entry)` in this repository's Go code.
+
+Earlier simulators filled `events` with Rust `Debug` text. That text now only
+appears in `logs`, prefixed with `[event]`, when the simulator runs at `debug`
+log level or lower (`erst debug --verbose` or `ERST_LOG_LEVEL=debug`).
 
 ---
 

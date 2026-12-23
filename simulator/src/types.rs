@@ -113,6 +113,8 @@ pub struct SimulationResponse {
     pub lcov_report: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lcov_report_path: Option<String>,
+    /// Base64 `DiagnosticEvent` XDR, one per event in emission order. Entry `i`
+    /// is the same event as `diagnostic_events[i]`, which has its snapshot ID.
     pub events: Vec<String>,
     pub diagnostic_events: Vec<DiagnosticEvent>,
     pub categorized_events: Vec<CategorizedEvent>,

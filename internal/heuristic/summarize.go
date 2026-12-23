@@ -33,7 +33,7 @@ func Summarize(in Input) string {
 		)
 	}
 
-	combined := strings.Join(append(in.Events, in.Logs...), " ") + " " + in.Error
+	combined := strings.Join(append(simulator.EventTexts(in.Events), in.Logs...), " ") + " " + in.Error
 
 	if reason := checkAuthFailure(in, combined); reason != "" {
 		return reason

@@ -337,6 +337,20 @@ fn scval_to_xdr_base64(val: &soroban_env_host::xdr::ScVal) -> String {
     )
 }
 
+/// Encode a host event as base64 `DiagnosticEvent` XDR, the form SDKs decode
+/// with `xdr.DiagnosticEvent.fromXDR`.
+fn event_to_xdr_base64(event: &soroban_env_host::events::HostEvent) -> String {
+    let diagnostic = soroban_env_host::xdr::DiagnosticEvent {
+        in_successful_contract_call: !event.failed_call,
+        event: event.event.clone(),
+    };
+    base64::engine::general_purpose::STANDARD.encode(
+        diagnostic
+            .to_xdr(soroban_env_host::xdr::Limits::none())
+            .unwrap_or_default(),
+    )
+}
+
 /// Encode a contract ID to lowercase hex, matching Soroban CLI output format.
 fn contract_id_to_hex(id: &soroban_env_host::xdr::ContractId) -> String {
     hex::encode(&id.0 .0[..])
@@ -879,6 +893,11 @@ fn main() {
         Ok(Ok(exec_logs)) => {
             let mut asset_tracker = asset_tracker::AssetTracker::new(request.enable_asset_safety);
 
+            // The Debug text of each event is only useful to a person reading a
+            // verbose run, so it goes to the logs and only at debug level.
+            let verbose_events = tracing::enabled!(tracing::Level::DEBUG);
+            let mut event_debug_logs: Vec<String> = Vec::new();
+
             let (events, diagnostic_events): (Vec<String>, Vec<DiagnosticEvent>) =
                 match catch_unwind_safe(|| sim_host.events().map_err(|err| format!("{err:?}"))) {
                     Ok(Ok(evs)) => {
@@ -930,8 +949,10 @@ fn main() {
                                 let wasm_instruction = extract_wasm_instruction(&topics, &data);
                                 let metadata =
                                     events::build_snapshot_metadata(cpu_insns, topics.len() as u32);
-                                raw_events
-                                    .push(format!("{:?} [snapshot_id={}]", event, metadata.id));
+                                raw_events.push(event_to_xdr_base64(event));
+                                if verbose_events {
+                                    event_debug_logs.push(format!("[event] {event:?}"));
+                                }
                                 DiagnosticEvent {
                                     event_type,
                                     contract_id,
@@ -1036,6 +1057,7 @@ fn main() {
                     }
                 };
             final_logs.extend(contract_debug_logs);
+            final_logs.extend(event_debug_logs);
             final_logs.extend(exec_logs);
 
             if let Some(required_fee) = mocked_required_fee_stroops(
@@ -1609,6 +1631,38 @@ mod tests {
             categorized[0].event.in_successful_contract_call,
             "a successful call MUST be marked as a successful contract call"
         );
+    }
+
+    #[test]
+    fn test_event_to_xdr_base64_round_trips() {
+        use soroban_env_host::events::HostEvent;
+        use soroban_env_host::xdr::{
+            ContractEvent, ContractEventBody, ContractEventType, ContractEventV0, ContractId,
+            DiagnosticEvent, ExtensionPoint, Hash, Limits, ScVal,
+        };
+
+        for failed_call in [false, true] {
+            let host_event = HostEvent {
+                failed_call,
+                event: ContractEvent {
+                    ext: ExtensionPoint::V0,
+                    contract_id: Some(ContractId(Hash([7; 32]))),
+                    type_: ContractEventType::Contract,
+                    body: ContractEventBody::V0(ContractEventV0 {
+                        topics: vec![ScVal::U32(1)].try_into().unwrap(),
+                        data: ScVal::Bool(true),
+                    }),
+                },
+            };
+
+            let bytes = base64::engine::general_purpose::STANDARD
+                .decode(event_to_xdr_base64(&host_event))
+                .expect("events entry should be base64");
+            let decoded = DiagnosticEvent::from_xdr(bytes, Limits::none())
+                .expect("events entry should be DiagnosticEvent XDR");
+            assert_eq!(decoded.in_successful_contract_call, !failed_call);
+            assert_eq!(decoded.event, host_event.event);
+        }
     }
 
     /// categorize_events must correctly map ContractEventType variants to their
