@@ -114,7 +114,7 @@ carries optional structured payloads:
 | `source_location` | Object | DWARF source mapping (`file`, `line`, `column`, `column_end`) |
 | `wasm_offset` | Uint64 | Offset of the trapping instruction |
 | `linear_memory_dump` | String (Base64) | Linear memory dump at the failure point |
-| `asset_anomalies` | Array | Asset-safety anomalies |
+| `asset_anomalies` | Array | Asset-safety anomalies (`anomaly_type`, `contract_id` of the token, `amount` as a decimal string, `message`) |
 | `lcov_report` / `lcov_report_path` | String | Coverage report (inline or path) |
 
 ### 1.4 Structured diagnostic events
