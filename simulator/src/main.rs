@@ -86,6 +86,7 @@ fn send_error(msg: String) {
         linear_memory_dump: None,
         asset_anomalies: vec![],
         pprof_profile: None,
+        host_error: None,
     };
     ipc::response::emit_response(&res);
     std::process::exit(1);
@@ -116,6 +117,7 @@ fn emit_runner_error(error: runner::SimHostError) {
         linear_memory_dump: None,
         asset_anomalies: vec![],
         pprof_profile: None,
+        host_error: None,
     };
     ipc::response::emit_response(&response);
 }
@@ -193,6 +195,7 @@ fn emit_panic_response(
         linear_memory_dump: None,
         asset_anomalies: vec![],
         pprof_profile: None,
+        host_error: None,
     };
     ipc::response::emit_response(&response);
 }
@@ -340,6 +343,34 @@ fn scval_to_xdr_base64(val: &soroban_env_host::xdr::ScVal) -> String {
 /// Encode a contract ID to lowercase hex, matching Soroban CLI output format.
 fn contract_id_to_hex(id: &soroban_env_host::xdr::ContractId) -> String {
     hex::encode(&id.0 .0[..])
+}
+
+/// The contract that raised the failure, read from the host's diagnostic
+/// events while they are still there: the host records the error diagnostic
+/// in the failing contract's frame. Formatting a `ContractId` yields its
+/// `C...` strkey.
+fn contract_id_from_host_events(events: &soroban_env_host::events::Events) -> Option<String> {
+    events
+        .0
+        .iter()
+        .rev()
+        .filter_map(|e| e.event.contract_id.as_ref())
+        .map(ToString::to_string)
+        .next()
+}
+
+/// Structured host error fields and stable `error_code` for a runner failure,
+/// when the failure came from the Soroban host.
+fn host_error_fields(
+    error: &runner::SimHostError,
+    contract_id: Option<String>,
+) -> (Option<HostErrorInfo>, Option<String>) {
+    let runner::SimHostError::Host(host_error) = error else {
+        return (None, None);
+    };
+    let info = HostErrorInfo::from_host_error(host_error, contract_id);
+    let code = info.stable_code();
+    (Some(info), Some(code))
 }
 
 fn transaction_fee_stroops(envelope: &soroban_env_host::xdr::TransactionEnvelope) -> u64 {
@@ -545,6 +576,7 @@ fn main() {
             linear_memory_dump: None,
             asset_anomalies: vec![],
             pprof_profile: None,
+            host_error: None,
         };
         tracing::error!("Failed to read stdin: {}", e);
         ipc::response::emit_response(&res);
@@ -604,6 +636,7 @@ fn main() {
                 linear_memory_dump: None,
                 asset_anomalies: vec![],
                 pprof_profile: pprof_b64,
+                host_error: None,
             };
             ipc::response::emit_response(&res);
             return;
@@ -763,6 +796,16 @@ fn main() {
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         execute_operations(&sim_host, operations, &tx_source, &request, &mut coverage)
     }));
+
+    // Capture the failing contract while the host still holds its diagnostic
+    // events; the rollback below rebuilds the host and drops them.
+    let error_contract_id = match &result {
+        Ok(Err(_)) => catch_unwind_safe(|| sim_host.events().map_err(|err| format!("{err:?}")))
+            .ok()
+            .and_then(std::result::Result::ok)
+            .and_then(|events| contract_id_from_host_events(&events)),
+        _ => None,
+    };
 
     let mut lcov_report = None;
     let mut lcov_report_path = None;
@@ -1073,6 +1116,7 @@ fn main() {
                         linear_memory_dump: None,
                         asset_anomalies: vec![],
                         pprof_profile: pprof_profile_b64.clone(),
+                        host_error: None,
                     };
 
                     ipc::response::emit_response(&response);
@@ -1103,6 +1147,7 @@ fn main() {
                 linear_memory_dump: None,
                 asset_anomalies: asset_tracker.finalize(),
                 pprof_profile: pprof_profile_b64.clone(),
+                host_error: None,
             };
 
             ipc::response::emit_response(&response);
@@ -1240,6 +1285,9 @@ fn main() {
             let error_msg = format!("{:?}", host_error);
             let wasm_offset = extract_wasm_offset(&error_msg);
 
+            let (host_error_info, host_error_code) =
+                host_error_fields(&host_error, error_contract_id);
+
             let response = SimulationResponse {
                 status: "error".to_string(),
                 error: Some(
@@ -1248,7 +1296,8 @@ fn main() {
                         format!("Internal error during error serialization: {}", e)
                     }),
                 ),
-                error_code: None,
+                error_code: host_error_code,
+                host_error: host_error_info,
                 lcov_report: lcov_report.clone(),
                 lcov_report_path: lcov_report_path.clone(),
                 events: vec![],
@@ -1327,6 +1376,7 @@ fn main() {
                 linear_memory_dump: None,
                 asset_anomalies: vec![],
                 pprof_profile: pprof_profile_b64.clone(),
+                host_error: None,
             };
             ipc::response::emit_response(&response);
         }
@@ -1976,6 +2026,26 @@ mod auth_depth_tests {
             !matches!(err, SimHostError::AuthDepthExceeded(_)),
             "valid-depth tree was rejected: {err:?}"
         );
+    }
+
+    #[test]
+    fn host_error_fields_are_structured_for_contract_error() {
+        let error = runner::SimHostError::Host(soroban_env_host::HostError::from(
+            soroban_env_host::Error::from_contract_error(9),
+        ));
+        let (info, code) = host_error_fields(&error, None);
+        let info = info.expect("contract error should be structured");
+        assert_eq!(info.error_type, "Contract");
+        assert_eq!(info.code, 9);
+        assert_eq!(code.as_deref(), Some("Contract#9"));
+    }
+
+    #[test]
+    fn host_error_fields_ignore_non_host_failures() {
+        let error = runner::SimHostError::Panic("boom".to_string());
+        let (info, code) = host_error_fields(&error, None);
+        assert!(info.is_none());
+        assert!(code.is_none());
     }
 }
 

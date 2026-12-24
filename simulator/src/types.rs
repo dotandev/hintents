@@ -10,6 +10,10 @@ use crate::gas_optimizer::OptimizationReport;
 use crate::source_mapper::SourceLocation;
 use crate::stack_trace::WasmStackTrace;
 use serde::{Deserialize, Serialize};
+use soroban_env_host::{
+    xdr::{ScErrorCode, ScErrorType},
+    Error as EnvError, HostError,
+};
 use std::collections::HashMap;
 
 #[derive(Debug, Deserialize)]
@@ -129,9 +133,81 @@ pub struct SimulationResponse {
     pub linear_memory_dump: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub asset_anomalies: Vec<AssetAnomaly>,
+    /// Structured host error fields. Set when execution failed inside the
+    /// Soroban host, so callers never have to parse the Rust `Debug` text.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub host_error: Option<HostErrorInfo>,
     /// Base64-encoded pprof protobuf data when `pprof_output_path` is set.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pprof_profile: Option<String>,
+}
+
+/// The host error as structured fields instead of a `Debug` string.
+///
+/// Mirrors the `host_error` block read by the Go CLI (`internal/errors`).
+/// `type` is the `ScErrorType` name (`Contract`, `Budget`, `Auth`, ...);
+/// `code` is the contract error number for `Contract` errors or the
+/// `ScErrorCode` discriminant otherwise; `code_name` is the `ScErrorCode`
+/// name (`ExceededLimit`, ...) for non-contract errors.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HostErrorInfo {
+    #[serde(rename = "type")]
+    pub error_type: String,
+    pub code: u32,
+    pub code_name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub contract_id: Option<String>,
+}
+
+impl HostErrorInfo {
+    /// Reads the structured fields out of the host's `Error`, which is what
+    /// `HostError.error` carries. `contract_id` is attached when known.
+    #[must_use]
+    pub fn from_env_error(error: &EnvError, contract_id: Option<String>) -> Self {
+        let error_type = ScErrorType::VARIANTS
+            .iter()
+            .copied()
+            .find(|t| error.is_type(*t));
+        let code = error.get_code();
+        match error_type {
+            Some(ScErrorType::Contract) => Self {
+                error_type: ScErrorType::Contract.name().to_string(),
+                code,
+                code_name: None,
+                contract_id,
+            },
+            Some(t) => Self {
+                error_type: t.name().to_string(),
+                code,
+                code_name: ScErrorCode::try_from(i32::try_from(code).unwrap_or(-1))
+                    .ok()
+                    .map(|c| c.name().to_string()),
+                contract_id,
+            },
+            None => Self {
+                error_type: "Unknown".to_string(),
+                code,
+                code_name: None,
+                contract_id,
+            },
+        }
+    }
+
+    /// Reads the structured fields out of a `HostError`.
+    #[must_use]
+    pub fn from_host_error(host_error: &HostError, contract_id: Option<String>) -> Self {
+        Self::from_env_error(&host_error.error, contract_id)
+    }
+
+    /// Stable `error_code` string: `Contract#9` for contract errors,
+    /// `Budget.ExceededLimit` when the code has a name.
+    #[must_use]
+    pub fn stable_code(&self) -> String {
+        match &self.code_name {
+            Some(name) => format!("{}.{}", self.error_type, name),
+            None => format!("{}#{}", self.error_type, self.code),
+        }
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -191,4 +267,68 @@ pub struct StateSnapshot {
     pub instruction_index: u32,
     /// Contract events emitted between the previous snapshot and this one.
     pub events: Vec<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use soroban_env_host::HostError;
+
+    fn info_for(error: EnvError, contract_id: Option<String>) -> HostErrorInfo {
+        HostErrorInfo::from_host_error(&HostError::from(error), contract_id)
+    }
+
+    #[test]
+    fn contract_error_reports_type_code_and_stable_code() {
+        let info = info_for(EnvError::from_contract_error(9), None);
+        assert_eq!(info.error_type, "Contract");
+        assert_eq!(info.code, 9);
+        assert_eq!(info.code_name, None);
+        assert_eq!(info.stable_code(), "Contract#9");
+
+        let json = serde_json::to_value(&info).unwrap();
+        assert_eq!(json["type"], "Contract");
+        assert_eq!(json["code"], 9);
+        assert!(json["code_name"].is_null());
+    }
+
+    #[test]
+    fn contract_error_carries_contract_id_when_known() {
+        let id = soroban_env_host::xdr::ContractId(soroban_env_host::xdr::Hash([7u8; 32]));
+        let info = info_for(EnvError::from_contract_error(9), Some(id.to_string()));
+        assert!(info
+            .contract_id
+            .as_deref()
+            .is_some_and(|s| s.starts_with('C')));
+        assert_eq!(info.stable_code(), "Contract#9");
+    }
+
+    #[test]
+    fn budget_error_reports_type_code_name_and_stable_code() {
+        let info = info_for(
+            EnvError::from_type_and_code(ScErrorType::Budget, ScErrorCode::ExceededLimit),
+            None,
+        );
+        assert_eq!(info.error_type, "Budget");
+        assert_eq!(info.code, 5);
+        assert_eq!(info.code_name.as_deref(), Some("ExceededLimit"));
+        assert_eq!(info.stable_code(), "Budget.ExceededLimit");
+
+        let json = serde_json::to_value(&info).unwrap();
+        assert_eq!(json["type"], "Budget");
+        assert_eq!(json["code"], 5);
+        assert_eq!(json["code_name"], "ExceededLimit");
+    }
+
+    #[test]
+    fn auth_error_reports_type_code_name_and_stable_code() {
+        let info = info_for(
+            EnvError::from_type_and_code(ScErrorType::Auth, ScErrorCode::InvalidAction),
+            None,
+        );
+        assert_eq!(info.error_type, "Auth");
+        assert_eq!(info.code, 6);
+        assert_eq!(info.code_name.as_deref(), Some("InvalidAction"));
+        assert_eq!(info.stable_code(), "Auth.InvalidAction");
+    }
 }

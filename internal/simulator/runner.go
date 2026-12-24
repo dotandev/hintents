@@ -352,7 +352,7 @@ func (r *Runner) Run(ctx context.Context, req *SimulationRequest) (*SimulationRe
 			// lines, so the payload is preferred whenever it parsed.
 			var resp SimulationResponse
 			if unmarshalErr := json.Unmarshal(stdout.Bytes(), &resp); unmarshalErr == nil && resp.Error != "" {
-				classified := classifySimulatorError(resp.ErrorCode, resp.Error)
+				classified := classifySimulatorError(resp.ErrorCode, resp.Error, resp.HostError)
 				logger.Logger.Error("Simulator exited with an error payload",
 					"code", classified.Code,
 					"original", classified.OrigErr,
@@ -378,7 +378,7 @@ func (r *Runner) Run(ctx context.Context, req *SimulationRequest) (*SimulationRe
 	// If the simulator returned a logical error inside the response payload,
 	// classify it into a unified ErstError before returning to the caller.
 	if resp.Error != "" {
-		classified := classifySimulatorError(resp.ErrorCode, resp.Error)
+		classified := classifySimulatorError(resp.ErrorCode, resp.Error, resp.HostError)
 		logger.Logger.Error("Simulator returned error",
 			"code", classified.Code,
 			"original", classified.OrigErr,
