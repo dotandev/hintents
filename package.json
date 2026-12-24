@@ -8,7 +8,6 @@
     "buffer": "^6.0.3",
     "chalk": "^4.1.2",
     "commander": "^14.0.2",
-    "critters": "^0.0.25",
     "cross-fetch": "^4.1.0",
     "crypto-browserify": "^3.12.1",
     "dotenv": "^17.2.3",

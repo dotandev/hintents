@@ -24,3 +24,11 @@
 # Closes when: stellar-sdk is migrated to 17.x.
 @stellar/stellar-sdk
 toml
+
+# axios is pinned to exactly 1.20.0 by @stellar/stellar-sdk 17.5.0, which is
+# used by packages/ and packages-explorer/. The high advisories are fixed in
+# axios 1.23.0, but no SDK release with that bump exists yet; the root project
+# already resolves 1.23.0. Adding an npm override only in this repo would hide
+# the pin without fixing what the published packages resolve for consumers.
+# Closes when: @stellar/stellar-sdk releases with axios >= 1.23.0.
+axios
