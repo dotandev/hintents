@@ -44,8 +44,12 @@ func contractProtocolTooNew(message string) (uint32, bool) {
 
 // classifySimulatorError turns a simulator error payload into an ErstError,
 // replacing the host's terse "contract protocol number is newer than host"
-// with what the user has to do about it.
-func classifySimulatorError(code, message string) *errors.ErstError {
+// with what the user has to do about it. When the simulator sent a structured
+// `host_error` block, classification uses it instead of matching the text.
+func classifySimulatorError(
+	code, message string,
+	hostErr ...*errors.HostError,
+) *errors.ErstError {
 	if needed, ok := contractProtocolTooNew(message); ok {
 		need := "a newer protocol"
 		if needed > 0 {
@@ -58,5 +62,9 @@ func classifySimulatorError(code, message string) *errors.ErstError {
 			need, HostProtocolVersion, HostProtocolVersion, message,
 		))
 	}
-	return (&ipc.Error{Code: code, Message: message}).ToErstError()
+	classified := (&ipc.Error{Code: code, Message: message}).ToErstError()
+	if len(hostErr) > 0 && hostErr[0] != nil {
+		classified.Code = hostErr[0].Classify()
+	}
+	return classified
 }

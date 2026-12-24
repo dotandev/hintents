@@ -3,12 +3,16 @@
 
 package simulator
 
-import "github.com/dotandev/hintents/internal/authtrace"
+import (
+	"github.com/dotandev/hintents/internal/authtrace"
+	"github.com/dotandev/hintents/internal/errors"
+)
 
 type SimulationResponse struct {
 	Status             string               `json:"status"`
 	Error              string               `json:"error,omitempty"`
 	ErrorCode          string               `json:"error_code,omitempty"`
+	HostError          *errors.HostError    `json:"host_error,omitempty"`
 	LCOVReport         string               `json:"lcov_report,omitempty"`
 	LCOVReportPath     string               `json:"lcov_report_path,omitempty"`
 	Events             []string             `json:"events,omitempty"`
