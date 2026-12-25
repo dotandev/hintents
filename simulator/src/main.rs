@@ -400,6 +400,128 @@ fn check_signature_verification_mocks(
     }
 }
 
+struct ExtractedHostEvents {
+    events: Vec<String>,
+    diagnostic_events: Vec<DiagnosticEvent>,
+    categorized_events: Vec<CategorizedEvent>,
+}
+
+fn extract_host_events(
+    evs: &soroban_env_host::events::Events,
+    cpu_insns: u64,
+    mem_bytes: u64,
+    mut asset_tracker: Option<&mut asset_tracker::AssetTracker>,
+) -> ExtractedHostEvents {
+    let mut raw_events: Vec<String> = Vec::with_capacity(evs.0.len());
+    let diagnostic_events: Vec<DiagnosticEvent> = evs
+        .0
+        .iter()
+        .map(|event| {
+            let event_type = match event.event.type_ {
+                soroban_env_host::xdr::ContractEventType::Contract => "contract".to_string(),
+                soroban_env_host::xdr::ContractEventType::System => "system".to_string(),
+                soroban_env_host::xdr::ContractEventType::Diagnostic => "diagnostic".to_string(),
+            };
+
+            let contract_id = event.event.contract_id.as_ref().map(contract_id_to_hex);
+
+            let (topics, data) = match &event.event.body {
+                soroban_env_host::xdr::ContractEventBody::V0(v0) => {
+                    let topics: Vec<String> = v0.topics.iter().map(scval_to_xdr_base64).collect();
+                    let data = scval_to_xdr_base64(&v0.data);
+
+                    // Attempt to track assets if this looks like a token event
+                    if topics.len() >= 2 {
+                        if let Some(tracker) = asset_tracker.as_deref_mut() {
+                            // Decoded event names are usually the second topic, we just do a heuristic
+                            let function_topic = format!("{:?}", v0.topics.first().unwrap());
+                            if function_topic.contains("transfer") {
+                                // mock tracking for MVP demo
+                                tracker.record_transfer("sender", "receiver", 100);
+                            } else if function_topic.contains("mint") {
+                                tracker.record_mint("receiver", 100, true);
+                            } else if function_topic.contains("burn") {
+                                tracker.record_burn("sender", 100);
+                            }
+                        }
+                    }
+
+                    (topics, data)
+                }
+            };
+
+            let wasm_instruction = extract_wasm_instruction(&topics, &data);
+            let metadata = events::build_snapshot_metadata(cpu_insns, topics.len() as u32);
+            raw_events.push(format!("{:?} [snapshot_id={}]", event, metadata.id));
+            DiagnosticEvent {
+                event_type,
+                contract_id,
+                topics,
+                data,
+                in_successful_contract_call: !event.failed_call,
+                snapshot_id: Some(metadata.id.clone()),
+                snapshot_metadata: Some(metadata),
+                wasm_instruction,
+                cpu: Some(cpu_insns),
+                mem: Some(mem_bytes),
+            }
+        })
+        .collect();
+    let categorized_events = categorize_events(evs, Some(cpu_insns), Some(mem_bytes));
+
+    ExtractedHostEvents {
+        events: raw_events,
+        diagnostic_events,
+        categorized_events,
+    }
+}
+
+fn decode_event_field_for_search(raw: &str) -> String {
+    base64::engine::general_purpose::STANDARD
+        .decode(raw)
+        .ok()
+        .and_then(|bytes| {
+            soroban_env_host::xdr::ScVal::from_xdr(bytes, soroban_env_host::xdr::Limits::none())
+                .ok()
+        })
+        .map(|val| format!("{val:?}"))
+        .unwrap_or_else(|| raw.to_string())
+}
+
+fn find_user_panic_point(diagnostic_events: &[DiagnosticEvent]) -> Option<String> {
+    // Heuristic to ignore Rust stdlib panic wrappers and find the actual source point
+    for event in diagnostic_events {
+        let mut combined_text = decode_event_field_for_search(&event.data);
+        for topic in &event.topics {
+            combined_text.push(' ');
+            combined_text.push_str(&decode_event_field_for_search(topic));
+        }
+
+        if combined_text.contains("panicked")
+            || combined_text.contains("Error")
+            || combined_text.contains("Trap")
+        {
+            // Ignore known Rust stdlib wrappers commonly seen in Backtrace/Diagnostic events
+            if combined_text.contains("core/src/panicking.rs")
+                || combined_text.contains("core::panicking")
+                || combined_text.contains("rust_begin_unwind")
+                || combined_text.contains("std::rt::lang_start")
+                || combined_text.contains("compiler_builtins")
+                || combined_text.contains("rustc_std_workspace")
+            {
+                continue;
+            }
+
+            // Look for common user paths (like src/lib.rs, etc)
+            if combined_text.contains(".rs") && !combined_text.contains("soroban-env-host") {
+                // Return the first valid panic point so we don't overwrite it with deeper arbitrary ones
+                return Some(combined_text.replace('"', ""));
+            }
+        }
+    }
+    None
+}
+
 fn categorize_events(
     events: &soroban_env_host::events::Events,
     cpu: Option<u64>,
@@ -774,12 +896,26 @@ fn main() {
         (budget, cpu_insns, mem_bytes)
     });
 
-    // Capture resource use before discarding the failed host. This also runs
-    // when budget inspection panics, so no error path leaves mutated state.
+    // Capture host events before rollback discards the failed host, since
+    // restoring from snapshot replaces `sim_host.inner` with a fresh host
+    // whose event buffer is empty.
+    let host_events_result = if result.is_ok() && budget_result.is_ok() {
+        Some(catch_unwind_safe(|| {
+            sim_host.events().map_err(|err| format!("{err:?}"))
+        }))
+    } else {
+        None
+    };
+
+    // Capture resource use and events before discarding the failed host. This
+    // also runs when budget or event inspection panics, so no error path leaves
+    // mutated state.
     if let Err(error) = rollback_failed_execution(
         &mut sim_host,
         &transaction_snapshot,
-        !matches!(&result, Ok(Ok(_))) || budget_result.is_err(),
+        !matches!(&result, Ok(Ok(_)))
+            || budget_result.is_err()
+            || matches!(&host_events_result, Some(Ok(Err(_)) | Err(_))),
     ) {
         send_error(format!("Failed to roll back transaction state: {error}"));
         return;
@@ -873,127 +1009,45 @@ fn main() {
         lcov_report = Some(report);
     }
 
-    let diagnostic_events: Vec<DiagnosticEvent> = vec![];
+    let host_events = match host_events_result {
+        Some(Ok(Ok(evs))) => evs,
+        Some(Ok(Err(err_msg))) => {
+            emit_panic_response(
+                format!("Host event retrieval failed: {err_msg}"),
+                source_mapper.as_ref(),
+                &harness_logs,
+                &lcov_report,
+                &lcov_report_path,
+            );
+            return;
+        }
+        Some(Err(panic_msg)) => {
+            emit_panic_response(
+                panic_msg,
+                source_mapper.as_ref(),
+                &harness_logs,
+                &lcov_report,
+                &lcov_report_path,
+            );
+            return;
+        }
+        None => soroban_env_host::events::Events::default(),
+    };
 
     match result {
         Ok(Ok(exec_logs)) => {
             let mut asset_tracker = asset_tracker::AssetTracker::new(request.enable_asset_safety);
 
-            let (events, diagnostic_events): (Vec<String>, Vec<DiagnosticEvent>) =
-                match catch_unwind_safe(|| sim_host.events().map_err(|err| format!("{err:?}"))) {
-                    Ok(Ok(evs)) => {
-                        let mut raw_events: Vec<String> = Vec::with_capacity(evs.0.len());
-                        let diag_events: Vec<DiagnosticEvent> = (evs.0)
-                            .iter()
-                            .map(|event| {
-                                let event_type = match event.event.type_ {
-                                    soroban_env_host::xdr::ContractEventType::Contract => {
-                                        "contract".to_string()
-                                    }
-                                    soroban_env_host::xdr::ContractEventType::System => {
-                                        "system".to_string()
-                                    }
-                                    soroban_env_host::xdr::ContractEventType::Diagnostic => {
-                                        "diagnostic".to_string()
-                                    }
-                                };
-
-                                let contract_id =
-                                    event.event.contract_id.as_ref().map(contract_id_to_hex);
-
-                                let (topics, data) = match &event.event.body {
-                                    soroban_env_host::xdr::ContractEventBody::V0(v0) => {
-                                        let topics: Vec<String> =
-                                            v0.topics.iter().map(scval_to_xdr_base64).collect();
-                                        let data = scval_to_xdr_base64(&v0.data);
-
-                                        // Attempt to track assets if this looks like a token event
-                                        if topics.len() >= 2 && request.enable_asset_safety {
-                                            // Decoded event names are usually the second topic, we just do a heuristic
-                                            let function_topic =
-                                                format!("{:?}", v0.topics.first().unwrap());
-                                            if function_topic.contains("transfer") {
-                                                // mock tracking for MVP demo
-                                                asset_tracker
-                                                    .record_transfer("sender", "receiver", 100);
-                                            } else if function_topic.contains("mint") {
-                                                asset_tracker.record_mint("receiver", 100, true);
-                                            } else if function_topic.contains("burn") {
-                                                asset_tracker.record_burn("sender", 100);
-                                            }
-                                        }
-
-                                        (topics, data)
-                                    }
-                                };
-
-                                let wasm_instruction = extract_wasm_instruction(&topics, &data);
-                                let metadata =
-                                    events::build_snapshot_metadata(cpu_insns, topics.len() as u32);
-                                raw_events
-                                    .push(format!("{:?} [snapshot_id={}]", event, metadata.id));
-                                DiagnosticEvent {
-                                    event_type,
-                                    contract_id,
-                                    topics,
-                                    data,
-                                    in_successful_contract_call: !event.failed_call,
-                                    snapshot_id: Some(metadata.id.clone()),
-                                    snapshot_metadata: Some(metadata),
-                                    wasm_instruction,
-                                    cpu: Some(cpu_insns),
-                                    mem: Some(mem_bytes),
-                                }
-                            })
-                            .collect();
-                        (raw_events, diag_events)
-                    }
-                    Ok(Err(err_msg)) => {
-                        emit_panic_response(
-                            format!("Host event retrieval failed: {err_msg}"),
-                            source_mapper.as_ref(),
-                            &harness_logs,
-                            &lcov_report,
-                            &lcov_report_path,
-                        );
-                        return;
-                    }
-                    Err(panic_msg) => {
-                        emit_panic_response(
-                            panic_msg,
-                            source_mapper.as_ref(),
-                            &harness_logs,
-                            &lcov_report,
-                            &lcov_report_path,
-                        );
-                        return;
-                    }
-                };
-
-            let categorized_events =
-                match catch_unwind_safe(|| sim_host.events().map_err(|err| format!("{err:?}"))) {
-                    Ok(Ok(evs)) => categorize_events(&evs, Some(cpu_insns), Some(mem_bytes)),
-                    Ok(Err(err_msg)) => {
-                        emit_panic_response(
-                            format!("Host event retrieval failed: {err_msg}"),
-                            source_mapper.as_ref(),
-                            &harness_logs,
-                            &lcov_report,
-                            &lcov_report_path,
-                        );
-                        return;
-                    }
-                    Err(panic_msg) => {
-                        emit_panic_response(
-                            panic_msg,
-                            source_mapper.as_ref(),
-                            &harness_logs,
-                            &lcov_report,
-                            &lcov_report_path,
-                        );
-                        return;
-                    }
-                };
+            let ExtractedHostEvents {
+                events,
+                diagnostic_events,
+                categorized_events,
+            } = extract_host_events(
+                &host_events,
+                cpu_insns,
+                mem_bytes,
+                request.enable_asset_safety.then_some(&mut asset_tracker),
+            );
 
             let mut final_logs = vec![
                 format!("Host Initialized with Budget: {:?}", budget),
@@ -1008,33 +1062,10 @@ fn main() {
                     final_logs.push(format!("First linked SnapshotID: {snapshot_id}"));
                 }
             }
-            let contract_debug_logs: Vec<String> =
-                match catch_unwind_safe(|| sim_host.events().map_err(|err| format!("{err:?}"))) {
-                    Ok(Ok(evs)) => debug_host_fn::extract_debug_logs(&evs)
-                        .into_iter()
-                        .map(|msg| format!("[debug] {}", msg))
-                        .collect(),
-                    Ok(Err(err_msg)) => {
-                        emit_panic_response(
-                            format!("Host event retrieval failed: {err_msg}"),
-                            source_mapper.as_ref(),
-                            &harness_logs,
-                            &lcov_report,
-                            &lcov_report_path,
-                        );
-                        return;
-                    }
-                    Err(panic_msg) => {
-                        emit_panic_response(
-                            panic_msg,
-                            source_mapper.as_ref(),
-                            &harness_logs,
-                            &lcov_report,
-                            &lcov_report_path,
-                        );
-                        return;
-                    }
-                };
+            let contract_debug_logs: Vec<String> = debug_host_fn::extract_debug_logs(&host_events)
+                .into_iter()
+                .map(|msg| format!("[debug] {}", msg))
+                .collect();
             final_logs.extend(contract_debug_logs);
             final_logs.extend(exec_logs);
 
@@ -1109,11 +1140,10 @@ fn main() {
         }
         Ok(Err(host_error)) => {
             // Host error during execution (e.g., contract trap, validation failure)
-            let error_debug = format!("{:?}", host_error);
-            let _error_msg = format!("{:?}", host_error);
-            let decoded_msg = decode_error(&error_debug);
+            let error_msg = format!("{:?}", host_error);
+            let decoded_msg = decode_error(&error_msg);
 
-            let wasm_trace = WasmStackTrace::from_host_error(&error_debug, source_mapper.as_ref());
+            let wasm_trace = WasmStackTrace::from_host_error(&error_msg, source_mapper.as_ref());
 
             if wasm_trace
                 .frames
@@ -1127,118 +1157,53 @@ fn main() {
 
             let trace_display = wasm_trace.display();
 
-            let _structured_error = StructuredError {
-                error_type: "HostError".to_string(),
-                message: decoded_msg.clone(),
-                details: Some(format!(
-                    "Contract execution failed with host error: {}",
-                    decoded_msg
-                )),
-            };
+            let ExtractedHostEvents {
+                events,
+                diagnostic_events,
+                categorized_events,
+            } = extract_host_events(&host_events, cpu_insns, mem_bytes, None);
 
-            let _source_location = wasm_trace.offset().and_then(|offset| {
-                source_mapper
-                    .as_ref()
-                    .and_then(|m| m.map_wasm_offset_to_source(offset))
-            });
-
-            let _final_logs = [
-                format!("Host execution failed: {:?}", decoded_msg),
-                format!("Trace: {}", trace_display),
-                format!("Host Budget at failure: {:?}", budget),
-                format!("CPU Instructions Used: {}", cpu_insns),
-                format!("Memory Bytes Used: {}", mem_bytes),
-            ];
-
-            let _categorized_events =
-                match catch_unwind_safe(|| sim_host.events().map_err(|err| format!("{err:?}"))) {
-                    Ok(Ok(evs)) => categorize_events(&evs, Some(cpu_insns), Some(mem_bytes)),
-                    Ok(Err(err_msg)) => {
-                        emit_panic_response(
-                            format!("Host event retrieval failed: {err_msg}"),
-                            source_mapper.as_ref(),
-                            &harness_logs,
-                            &lcov_report,
-                            &lcov_report_path,
-                        );
-                        return;
-                    }
-                    Err(panic_msg) => {
-                        emit_panic_response(
-                            panic_msg,
-                            source_mapper.as_ref(),
-                            &harness_logs,
-                            &lcov_report,
-                            &lcov_report_path,
-                        );
-                        return;
-                    }
-                };
-
-            // Heuristic to ignore Rust stdlib panic wrappers and find the actual source point
-            let mut user_panic_point = None;
-            for event in &diagnostic_events {
-                let mut combined_text = event.data.clone();
-                for topic in &event.topics {
-                    combined_text.push(' ');
-                    combined_text.push_str(topic);
-                }
-
-                if combined_text.contains("panicked")
-                    || combined_text.contains("Error")
-                    || combined_text.contains("Trap")
-                {
-                    // Ignore known Rust stdlib wrappers commonly seen in Backtrace/Diagnostic events
-                    if combined_text.contains("core/src/panicking.rs")
-                        || combined_text.contains("core::panicking")
-                        || combined_text.contains("rust_begin_unwind")
-                        || combined_text.contains("std::rt::lang_start")
-                        || combined_text.contains("compiler_builtins")
-                        || combined_text.contains("rustc_std_workspace")
-                    {
-                        continue;
-                    }
-
-                    // Look for common user paths (like src/lib.rs, etc)
-                    if combined_text.contains(".rs") && !combined_text.contains("soroban-env-host")
-                    {
-                        user_panic_point = Some(combined_text.replace("\"", ""));
-                        // Break after finding the first valid panic point so we don't overwrite it with deeper arbitrary ones
-                        break;
-                    }
-                }
-            }
+            let user_panic_point = find_user_panic_point(&diagnostic_events);
 
             let details = if let Some(ref point) = user_panic_point {
                 format!(
-                    "Contract execution failed with host error: {:?}. Panic point: {}",
-                    host_error, point
+                    "Contract execution failed with host error: {}. Panic point: {}",
+                    error_msg, point
                 )
             } else {
-                format!(
-                    "Contract execution failed with host error: {:?}",
-                    host_error
-                )
+                format!("Contract execution failed with host error: {}", error_msg)
             };
 
             let structured_error = StructuredError {
                 error_type: "HostError".to_string(),
-                message: format!("{:?}", host_error),
+                message: error_msg.clone(),
                 details: Some(details),
             };
 
-            let error_msg = format!("{:?}", host_error);
             let wasm_offset = extract_wasm_offset(&error_msg);
+            let source_location = wasm_offset
+                .or_else(|| wasm_trace.offset())
+                .and_then(|offset| {
+                    source_mapper
+                        .as_ref()
+                        .and_then(|m| m.map_wasm_offset_to_source(offset))
+                });
 
-            let source_location =
-                if let (Some(offset), Some(mapper)) = (wasm_offset, &source_mapper) {
-                    mapper.map_wasm_offset_to_source(offset)
-                } else {
-                    None
-                };
+            let contract_debug_logs: Vec<String> = debug_host_fn::extract_debug_logs(&host_events)
+                .into_iter()
+                .map(|msg| format!("[debug] {}", msg))
+                .collect();
 
-            let error_msg = format!("{:?}", host_error);
-            let wasm_offset = extract_wasm_offset(&error_msg);
+            let mut final_logs = vec![
+                format!("Host execution failed: {}", decoded_msg),
+                format!("Stack trace:\n{}", trace_display),
+                format!("Host Budget at failure: {:?}", budget),
+                format!("Captured {} diagnostic events", diagnostic_events.len()),
+                format!("CPU Instructions Used: {}", cpu_insns),
+                format!("Memory Bytes Used: {}", mem_bytes),
+            ];
+            final_logs.extend(harness_logs.clone());
+            final_logs.extend(contract_debug_logs);
 
             let response = SimulationResponse {
                 status: "error".to_string(),
@@ -1251,17 +1216,13 @@ fn main() {
                 error_code: None,
                 lcov_report: lcov_report.clone(),
                 lcov_report_path: lcov_report_path.clone(),
-                events: vec![],
-                diagnostic_events: vec![],
-                categorized_events: vec![],
-                logs: {
-                    let mut logs = vec![format!("Stack trace:\n{}", trace_display)];
-                    logs.extend(harness_logs.clone());
-                    logs
-                },
+                events,
+                diagnostic_events,
+                categorized_events,
+                logs: final_logs,
                 flamegraph: None,
                 optimization_report: None,
-                budget_usage: None,
+                budget_usage: Some(budget_usage),
                 source_location,
                 stack_trace: Some(wasm_trace),
                 wasm_offset,
@@ -1898,6 +1859,116 @@ mod tests {
             .unwrap()
             .get(&partial_key.to_xdr(Limits::none()).unwrap())
             .is_some());
+    }
+
+    #[test]
+    fn extract_host_events_converts_events_diagnostic_and_categorized_from_single_snapshot() {
+        use soroban_env_host::events::{Events, HostEvent};
+        use soroban_env_host::xdr::{
+            ContractEvent, ContractEventBody, ContractEventType, ContractEventV0, ContractId,
+            ExtensionPoint, Hash, Limits, ScString, ScSymbol, ScVal,
+        };
+
+        let contract_bytes = [0xabu8; 32];
+        let log_event = HostEvent {
+            failed_call: true,
+            event: ContractEvent {
+                ext: ExtensionPoint::V0,
+                contract_id: Some(ContractId(Hash(contract_bytes))),
+                type_: ContractEventType::Diagnostic,
+                body: ContractEventBody::V0(ContractEventV0 {
+                    topics: vec![ScVal::Symbol(ScSymbol(
+                        "log".as_bytes().try_into().expect("symbol fits"),
+                    ))]
+                    .try_into()
+                    .expect("topics fit"),
+                    data: ScVal::String(ScString(
+                        "issue_2419_before_panic"
+                            .as_bytes()
+                            .try_into()
+                            .expect("string fits"),
+                    )),
+                }),
+            },
+        };
+
+        let extracted = extract_host_events(&Events(vec![log_event]), 12_345, 6_789, None);
+
+        assert_eq!(extracted.events.len(), 1);
+        assert!(extracted.events[0].contains("snapshot_id="));
+        assert_eq!(extracted.diagnostic_events.len(), 1);
+        assert_eq!(extracted.categorized_events.len(), 1);
+
+        let diag = &extracted.diagnostic_events[0];
+        assert_eq!(diag.event_type, "diagnostic");
+        assert_eq!(
+            diag.contract_id.as_deref(),
+            Some(hex::encode(contract_bytes).as_str())
+        );
+        assert!(!diag.in_successful_contract_call);
+        assert_eq!(diag.cpu, Some(12_345));
+        assert_eq!(diag.mem, Some(6_789));
+        assert!(diag.snapshot_id.is_some());
+        assert!(diag.snapshot_metadata.is_some());
+
+        let decoded_data = ScVal::from_xdr(
+            base64::engine::general_purpose::STANDARD
+                .decode(&diag.data)
+                .expect("data must be valid base64"),
+            Limits::none(),
+        )
+        .expect("data must decode as ScVal");
+        assert_eq!(
+            decoded_data,
+            ScVal::String(ScString(
+                "issue_2419_before_panic"
+                    .as_bytes()
+                    .try_into()
+                    .expect("string fits"),
+            ))
+        );
+
+        let cat = &extracted.categorized_events[0];
+        assert_eq!(cat.category, "Diagnostic");
+        assert_eq!(cat.event.event_type, "diagnostic");
+        assert!(!cat.event.in_successful_contract_call);
+        assert_eq!(cat.event.cpu, Some(12_345));
+        assert_eq!(cat.event.mem, Some(6_789));
+    }
+
+    #[test]
+    fn find_user_panic_point_detects_contract_source_in_encoded_diagnostic_events() {
+        use soroban_env_host::events::{Events, HostEvent};
+        use soroban_env_host::xdr::{
+            ContractEvent, ContractEventBody, ContractEventType, ContractEventV0, ExtensionPoint,
+            ScString, ScSymbol, ScVal,
+        };
+
+        let make_diag = |msg: &str| HostEvent {
+            failed_call: true,
+            event: ContractEvent {
+                ext: ExtensionPoint::V0,
+                contract_id: None,
+                type_: ContractEventType::Diagnostic,
+                body: ContractEventBody::V0(ContractEventV0 {
+                    topics: vec![ScVal::Symbol(ScSymbol(
+                        "log".as_bytes().try_into().expect("symbol fits"),
+                    ))]
+                    .try_into()
+                    .expect("topics fit"),
+                    data: ScVal::String(ScString(msg.as_bytes().try_into().expect("string fits"))),
+                }),
+            },
+        };
+
+        let events = Events(vec![
+            make_diag("panicked at core/src/panicking.rs:12"),
+            make_diag("panicked at 'boom', src/lib.rs:42:9"),
+        ]);
+        let extracted = extract_host_events(&events, 100, 200, None);
+        let point = find_user_panic_point(&extracted.diagnostic_events)
+            .expect("should detect user panic point");
+        assert!(point.contains("src/lib.rs:42:9"), "got: {point}");
     }
 }
 
