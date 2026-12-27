@@ -86,6 +86,7 @@ fn send_error(msg: String) {
         linear_memory_dump: None,
         asset_anomalies: vec![],
         pprof_profile: None,
+        footprint_report: None,
     };
     ipc::response::emit_response(&res);
     std::process::exit(1);
@@ -116,6 +117,7 @@ fn emit_runner_error(error: runner::SimHostError) {
         linear_memory_dump: None,
         asset_anomalies: vec![],
         pprof_profile: None,
+        footprint_report: None,
     };
     ipc::response::emit_response(&response);
 }
@@ -193,6 +195,7 @@ fn emit_panic_response(
         linear_memory_dump: None,
         asset_anomalies: vec![],
         pprof_profile: None,
+        footprint_report: None,
     };
     ipc::response::emit_response(&response);
 }
@@ -545,6 +548,7 @@ fn main() {
             linear_memory_dump: None,
             asset_anomalies: vec![],
             pprof_profile: None,
+            footprint_report: None,
         };
         tracing::error!("Failed to read stdin: {}", e);
         ipc::response::emit_response(&res);
@@ -604,6 +608,7 @@ fn main() {
                 linear_memory_dump: None,
                 asset_anomalies: vec![],
                 pprof_profile: pprof_b64,
+                footprint_report: None,
             };
             ipc::response::emit_response(&res);
             return;
@@ -683,7 +688,7 @@ fn main() {
     let host_config = HostConfig::default()
         .with_calibration(request.resource_calibration.clone())
         .with_memory_limit(request.memory_limit);
-    let mut sim_host = runner::SimHost::new(host_config);
+    let mut sim_host = runner::SimHost::new(host_config.clone());
     if let Err(e) = sim_host.apply_request_ledger_context(&request) {
         send_error(format!("Failed to set ledger context: {e}"));
         return;
@@ -733,7 +738,7 @@ fn main() {
     // keys it was about to create) the way stellar-core does.
     let declared_footprint = replay::declared_footprint(&envelope);
     if !declared_footprint.is_empty() {
-        if let Err(e) = sim_host.set_declared_footprint(declared_footprint) {
+        if let Err(e) = sim_host.set_declared_footprint(declared_footprint.clone()) {
             send_error(format!("Failed to apply the transaction footprint: {e}"));
             return;
         }
@@ -797,6 +802,21 @@ fn main() {
             );
             return;
         }
+    };
+
+    let footprint_report = if request.footprint_doctor && result.is_ok() {
+        let ledger_info = sim_host.effective_ledger_info(&request);
+        Some(diagnose_footprint(
+            &transaction_snapshot,
+            &declared_footprint,
+            operations,
+            &tx_source,
+            &request,
+            ledger_info,
+            &host_config,
+        ))
+    } else {
+        None
     };
 
     let cpu_usage_percent = (cpu_insns as f64 / CPU_LIMIT as f64) * 100.0;
@@ -1073,6 +1093,7 @@ fn main() {
                         linear_memory_dump: None,
                         asset_anomalies: vec![],
                         pprof_profile: pprof_profile_b64.clone(),
+                        footprint_report: footprint_report.clone(),
                     };
 
                     ipc::response::emit_response(&response);
@@ -1103,6 +1124,7 @@ fn main() {
                 linear_memory_dump: None,
                 asset_anomalies: asset_tracker.finalize(),
                 pprof_profile: pprof_profile_b64.clone(),
+                footprint_report,
             };
 
             ipc::response::emit_response(&response);
@@ -1268,6 +1290,7 @@ fn main() {
                 linear_memory_dump: None,
                 asset_anomalies: vec![],
                 pprof_profile: pprof_profile_b64.clone(),
+                footprint_report,
             };
             ipc::response::emit_response(&response);
         }
@@ -1327,10 +1350,194 @@ fn main() {
                 linear_memory_dump: None,
                 asset_anomalies: vec![],
                 pprof_profile: pprof_profile_b64.clone(),
+                footprint_report: None,
             };
             ipc::response::emit_response(&response);
         }
     }
+}
+
+fn encode_ledger_key_base64(key: &soroban_env_host::xdr::LedgerKey) -> String {
+    let bytes = key
+        .to_xdr(soroban_env_host::xdr::Limits::none())
+        .unwrap_or_default();
+    base64::engine::general_purpose::STANDARD.encode(bytes)
+}
+
+fn compare_footprints(
+    declared: &[(
+        soroban_env_host::xdr::LedgerKey,
+        soroban_env_host::storage::AccessType,
+    )],
+    recorded: &std::collections::BTreeMap<
+        soroban_env_host::xdr::LedgerKey,
+        soroban_env_host::storage::AccessType,
+    >,
+    error: Option<String>,
+) -> FootprintReport {
+    use soroban_env_host::storage::AccessType;
+    use std::collections::BTreeMap;
+
+    let mut declared_map: BTreeMap<&soroban_env_host::xdr::LedgerKey, AccessType> = BTreeMap::new();
+    for (key, access) in declared {
+        declared_map
+            .entry(key)
+            .and_modify(|existing| *existing = (*existing).max(*access))
+            .or_insert(*access);
+    }
+
+    let mut missing = Vec::new();
+    let mut mismatched = Vec::new();
+    let mut unused = Vec::new();
+    let mut recorded_read_only = Vec::new();
+    let mut recorded_read_write = Vec::new();
+
+    for (key, &recorded_access) in recorded {
+        let encoded = encode_ledger_key_base64(key);
+        match recorded_access {
+            AccessType::ReadOnly => recorded_read_only.push(encoded.clone()),
+            AccessType::ReadWrite => recorded_read_write.push(encoded.clone()),
+        }
+
+        match declared_map.get(key) {
+            None => missing.push(FootprintKeyAccess {
+                key: encoded,
+                access: FootprintAccess::from(recorded_access),
+            }),
+            Some(&declared_access) if declared_access != recorded_access => {
+                mismatched.push(FootprintAccessMismatch {
+                    key: encoded,
+                    declared: FootprintAccess::from(declared_access),
+                    recorded: FootprintAccess::from(recorded_access),
+                });
+            }
+            Some(_) => {}
+        }
+    }
+
+    for (key, &declared_access) in &declared_map {
+        if !recorded.contains_key(*key) {
+            unused.push(FootprintKeyAccess {
+                key: encode_ledger_key_base64(key),
+                access: FootprintAccess::from(declared_access),
+            });
+        }
+    }
+
+    FootprintReport {
+        missing,
+        mismatched,
+        unused,
+        recorded_read_only,
+        recorded_read_write,
+        error,
+    }
+}
+
+fn diagnose_footprint(
+    snapshot: &snapshot::LedgerSnapshot,
+    declared_footprint: &[(
+        soroban_env_host::xdr::LedgerKey,
+        soroban_env_host::storage::AccessType,
+    )],
+    operations: &[Operation],
+    tx_source: &soroban_env_host::xdr::AccountId,
+    request: &SimulationRequest,
+    ledger_info: soroban_env_host::LedgerInfo,
+    host_config: &HostConfig,
+) -> FootprintReport {
+    use soroban_env_host::e2e_invoke::{
+        invoke_host_function_in_recording_mode, RecordingInvocationAuthMode,
+    };
+    use soroban_env_host::storage::{AccessType, SnapshotSource};
+    use std::collections::BTreeMap;
+    use std::rc::Rc;
+
+    let replay_source: Rc<dyn SnapshotSource> =
+        match snapshot::ReplaySnapshot::from_ledger_snapshot(snapshot, request.ledger_sequence) {
+            Ok(source) => Rc::new(source),
+            Err(err) => {
+                return FootprintReport {
+                    error: Some(format!("failed to build replay snapshot: {err}")),
+                    ..FootprintReport::default()
+                };
+            }
+        };
+
+    let enforce_auth = request.network_passphrase.is_some();
+    let mut recorded: BTreeMap<soroban_env_host::xdr::LedgerKey, AccessType> = BTreeMap::new();
+    let mut recording_error = None;
+
+    for op in operations {
+        let OperationBody::InvokeHostFunction(invoke_op) = &op.body else {
+            continue;
+        };
+
+        if let Err(err) = host::verify_contract_auth(&invoke_op.auth) {
+            recording_error = Some(err.to_string());
+            break;
+        }
+
+        if let Some(false) = check_signature_verification_mocks(request, &invoke_op.host_function) {
+            recording_error = Some("mock signature verification rejected invocation".to_string());
+            break;
+        }
+
+        let budget = host_config.build_budget();
+        let auth_mode = if enforce_auth {
+            RecordingInvocationAuthMode::Enforcing(invoke_op.auth.to_vec())
+        } else {
+            RecordingInvocationAuthMode::recording(false, true)
+        };
+        let op_source = replay::operation_source_account(op.source_account.as_ref(), tx_source);
+        let mut diagnostic_events = Vec::new();
+
+        let invoke_res = catch_unwind_safe(|| {
+            invoke_host_function_in_recording_mode(
+                &budget,
+                false,
+                &invoke_op.host_function,
+                &op_source,
+                auth_mode,
+                ledger_info.clone(),
+                Rc::clone(&replay_source),
+                runner::REPLAY_PRNG_SEED,
+                &mut diagnostic_events,
+            )
+        });
+
+        match invoke_res {
+            Ok(Ok(res)) => {
+                let mut record_access =
+                    |key: &soroban_env_host::xdr::LedgerKey, access: AccessType| {
+                        recorded
+                            .entry(key.clone())
+                            .and_modify(|existing| *existing = (*existing).max(access))
+                            .or_insert(access);
+                    };
+                for key in res.resources.footprint.read_only.as_slice() {
+                    record_access(key, AccessType::ReadOnly);
+                }
+                for key in res.resources.footprint.read_write.as_slice() {
+                    record_access(key, AccessType::ReadWrite);
+                }
+                if let Err(host_err) = res.invoke_result {
+                    recording_error = Some(format!("{host_err:?}"));
+                    break;
+                }
+            }
+            Ok(Err(host_err)) => {
+                recording_error = Some(format!("{host_err:?}"));
+                break;
+            }
+            Err(panic_msg) => {
+                recording_error = Some(format!("recording mode panicked: {panic_msg}"));
+                break;
+            }
+        }
+    }
+
+    compare_footprints(declared_footprint, &recorded, recording_error)
 }
 
 fn extract_wasm_instruction(topics: &[String], data: &str) -> Option<String> {
@@ -2046,5 +2253,472 @@ mod budget_flamegraph_tests {
         assert_eq!(cost_type_area("Bn254Pairing"), "crypto");
         assert_eq!(cost_type_area("ValSer"), "serialization");
         assert_eq!(cost_type_area("Int256Mul"), "host");
+    }
+}
+
+#[cfg(test)]
+mod footprint_doctor_tests {
+    use super::*;
+    use base64::engine::general_purpose::STANDARD;
+    use sha2::{Digest, Sha256};
+    use soroban_env_host::storage::AccessType;
+    use soroban_env_host::xdr::{
+        AccountId, ContractCodeEntry, ContractCodeEntryExt, ContractDataDurability,
+        ContractDataEntry, ContractExecutable, ContractId, ExtensionPoint, Hash, HostFunction,
+        InvokeContractArgs, InvokeHostFunctionOp, LedgerEntry, LedgerEntryData, LedgerEntryExt,
+        LedgerFootprint, LedgerKey, LedgerKeyContractCode, LedgerKeyContractData, LedgerKeyTtl,
+        Limits, Memo, MuxedAccount, Preconditions, PublicKey, ScAddress, ScContractInstance,
+        ScEnvMetaEntry, ScEnvMetaEntryInterfaceVersion, ScSymbol, ScVal, SequenceNumber,
+        SorobanResources, SorobanTransactionData, SorobanTransactionDataExt, Transaction,
+        TransactionEnvelope, TransactionExt, TransactionV1Envelope, TtlEntry, Uint256, VecM,
+        WriteXdr,
+    };
+
+    fn push_leb128_u32(out: &mut Vec<u8>, mut value: u32) {
+        loop {
+            let byte = (value & 0x7f) as u8;
+            value >>= 7;
+            if value == 0 {
+                out.push(byte);
+                break;
+            }
+            out.push(byte | 0x80);
+        }
+    }
+
+    fn soroban_storage_contract_wasm() -> Vec<u8> {
+        // StorageType::Persistent == 1; Val::VOID == 2.
+        let wat = r#"
+            (module
+                (import "l" "1" (func $get_contract_data (param i64 i64) (result i64)))
+                (import "l" "_" (func $put_contract_data (param i64 i64 i64) (result i64)))
+                (memory (export "memory") 1)
+                (func (export "read_key") (param $k i64) (result i64)
+                    (call $get_contract_data (local.get $k) (i64.const 1))
+                )
+                (func (export "write_key") (param $k i64) (param $v i64) (result i64)
+                    (drop (call $put_contract_data (local.get $k) (local.get $v) (i64.const 1)))
+                    (i64.const 2)
+                )
+            )
+        "#;
+        let mut wasm = wat::parse_str(wat).expect("WAT should compile");
+
+        let meta_xdr =
+            ScEnvMetaEntry::ScEnvMetaKindInterfaceVersion(ScEnvMetaEntryInterfaceVersion {
+                protocol: soroban_env_host::meta::INTERFACE_VERSION.protocol,
+                pre_release: soroban_env_host::meta::INTERFACE_VERSION.pre_release,
+            })
+            .to_xdr(Limits::none())
+            .expect("env meta should encode");
+
+        let name = b"contractenvmetav0";
+        let mut payload = Vec::new();
+        push_leb128_u32(&mut payload, name.len() as u32);
+        payload.extend_from_slice(name);
+        payload.extend_from_slice(&meta_xdr);
+
+        wasm.push(0x00);
+        push_leb128_u32(&mut wasm, payload.len() as u32);
+        wasm.extend_from_slice(&payload);
+        wasm
+    }
+
+    fn ttl_entry_for(key: &LedgerKey, live_until_ledger_seq: u32) -> (String, String) {
+        let key_hash = crate::state::compute_key_hash(key).expect("hash key");
+        let ttl_key = LedgerKey::Ttl(LedgerKeyTtl {
+            key_hash: key_hash.clone(),
+        });
+        let ttl_entry = LedgerEntry {
+            last_modified_ledger_seq: 100,
+            data: LedgerEntryData::Ttl(TtlEntry {
+                key_hash,
+                live_until_ledger_seq,
+            }),
+            ext: LedgerEntryExt::V0,
+        };
+        (
+            encode_ledger_key_base64(&ttl_key),
+            STANDARD.encode(ttl_entry.to_xdr(Limits::none()).unwrap()),
+        )
+    }
+
+    struct ContractFixture {
+        code_key: LedgerKey,
+        instance_key: LedgerKey,
+        data_key: LedgerKey,
+        entries: HashMap<String, String>,
+        contract_address: ScAddress,
+    }
+
+    fn build_contract_fixture(include_data_entry: bool) -> ContractFixture {
+        let wasm = soroban_storage_contract_wasm();
+        let wasm_hash: [u8; 32] = Sha256::digest(&wasm).into();
+        let contract_id = Hash([0x11; 32]);
+        let contract_address = ScAddress::Contract(ContractId(contract_id));
+
+        let code_key = LedgerKey::ContractCode(LedgerKeyContractCode {
+            hash: Hash(wasm_hash),
+        });
+        let code_entry = LedgerEntry {
+            last_modified_ledger_seq: 100,
+            data: LedgerEntryData::ContractCode(ContractCodeEntry {
+                ext: ContractCodeEntryExt::V0,
+                hash: Hash(wasm_hash),
+                code: wasm.try_into().unwrap(),
+            }),
+            ext: LedgerEntryExt::V0,
+        };
+
+        let instance_key = LedgerKey::ContractData(LedgerKeyContractData {
+            contract: contract_address.clone(),
+            key: ScVal::LedgerKeyContractInstance,
+            durability: ContractDataDurability::Persistent,
+        });
+        let instance_entry = LedgerEntry {
+            last_modified_ledger_seq: 100,
+            data: LedgerEntryData::ContractData(ContractDataEntry {
+                ext: ExtensionPoint::V0,
+                contract: contract_address.clone(),
+                key: ScVal::LedgerKeyContractInstance,
+                durability: ContractDataDurability::Persistent,
+                val: ScVal::ContractInstance(ScContractInstance {
+                    executable: ContractExecutable::Wasm(Hash(wasm_hash)),
+                    storage: None,
+                }),
+            }),
+            ext: LedgerEntryExt::V0,
+        };
+
+        let data_key = LedgerKey::ContractData(LedgerKeyContractData {
+            contract: contract_address.clone(),
+            key: ScVal::U32(42),
+            durability: ContractDataDurability::Persistent,
+        });
+        let data_entry = LedgerEntry {
+            last_modified_ledger_seq: 100,
+            data: LedgerEntryData::ContractData(ContractDataEntry {
+                ext: ExtensionPoint::V0,
+                contract: contract_address.clone(),
+                key: ScVal::U32(42),
+                durability: ContractDataDurability::Persistent,
+                val: ScVal::U64(777),
+            }),
+            ext: LedgerEntryExt::V0,
+        };
+
+        let mut entries = HashMap::new();
+        for (k, e) in [(&code_key, &code_entry), (&instance_key, &instance_entry)] {
+            entries.insert(
+                encode_ledger_key_base64(k),
+                STANDARD.encode(e.to_xdr(Limits::none()).unwrap()),
+            );
+            let (tk, te) = ttl_entry_for(k, 500);
+            entries.insert(tk, te);
+        }
+        if include_data_entry {
+            entries.insert(
+                encode_ledger_key_base64(&data_key),
+                STANDARD.encode(data_entry.to_xdr(Limits::none()).unwrap()),
+            );
+            let (tk, te) = ttl_entry_for(&data_key, 500);
+            entries.insert(tk, te);
+        }
+
+        ContractFixture {
+            code_key,
+            instance_key,
+            data_key,
+            entries,
+            contract_address,
+        }
+    }
+
+    fn build_invoke_envelope(
+        contract_address: ScAddress,
+        fn_name: &str,
+        args: Vec<ScVal>,
+        read_only: Vec<LedgerKey>,
+        read_write: Vec<LedgerKey>,
+    ) -> TransactionEnvelope {
+        TransactionEnvelope::Tx(TransactionV1Envelope {
+            tx: Transaction {
+                source_account: MuxedAccount::Ed25519(Uint256([0x22; 32])),
+                fee: 100,
+                seq_num: SequenceNumber(1),
+                cond: Preconditions::None,
+                memo: Memo::None,
+                operations: vec![Operation {
+                    source_account: None,
+                    body: OperationBody::InvokeHostFunction(InvokeHostFunctionOp {
+                        host_function: HostFunction::InvokeContract(InvokeContractArgs {
+                            contract_address,
+                            function_name: ScSymbol(fn_name.try_into().unwrap()),
+                            args: args.try_into().unwrap(),
+                        }),
+                        auth: VecM::default(),
+                    }),
+                }]
+                .try_into()
+                .unwrap(),
+                ext: TransactionExt::V1(SorobanTransactionData {
+                    ext: SorobanTransactionDataExt::V0,
+                    resources: SorobanResources {
+                        footprint: LedgerFootprint {
+                            read_only: read_only.try_into().unwrap(),
+                            read_write: read_write.try_into().unwrap(),
+                        },
+                        instructions: 0,
+                        disk_read_bytes: 0,
+                        write_bytes: 0,
+                    },
+                    resource_fee: 0,
+                }),
+            },
+            signatures: VecM::default(),
+        })
+    }
+
+    fn minimal_request(ledger_sequence: u32, footprint_doctor: bool) -> SimulationRequest {
+        serde_json::from_value(serde_json::json!({
+            "envelope_xdr": "",
+            "result_meta_xdr": "",
+            "enable_optimization_advisor": false,
+            "ledger_sequence": ledger_sequence,
+            "footprint_doctor": footprint_doctor,
+        }))
+        .expect("request should deserialize")
+    }
+
+    fn run_doctor_for_envelope(
+        fixture: &ContractFixture,
+        envelope: &TransactionEnvelope,
+    ) -> (Result<Vec<String>, runner::SimHostError>, FootprintReport) {
+        let request = minimal_request(100, true);
+        let host_config = HostConfig::default();
+        let mut sim_host = runner::SimHost::new(host_config.clone());
+        sim_host
+            .apply_request_ledger_context(&request)
+            .expect("ledger context should apply");
+        load_ledger_entries(&mut sim_host, &fixture.entries, request.ledger_sequence)
+            .expect("entries should load");
+
+        let declared = replay::declared_footprint(envelope);
+        sim_host
+            .set_declared_footprint(declared.clone())
+            .expect("footprint should apply");
+        let snapshot = sim_host
+            .capture_snapshot()
+            .expect("snapshot should capture");
+        let tx_source = replay::transaction_source_account(envelope);
+        let operations = match envelope {
+            TransactionEnvelope::Tx(tx_v1) => &tx_v1.tx.operations,
+            _ => unreachable!(),
+        };
+
+        let mut coverage = CoverageTracker::default();
+        let exec_res =
+            execute_operations(&sim_host, operations, &tx_source, &request, &mut coverage);
+        let ledger_info = sim_host.effective_ledger_info(&request);
+        let report = diagnose_footprint(
+            &snapshot,
+            &declared,
+            operations,
+            &tx_source,
+            &request,
+            ledger_info,
+            &host_config,
+        );
+        (exec_res, report)
+    }
+
+    #[test]
+    fn omitted_read_only_contract_data_key_is_reported_in_missing() {
+        let fixture = build_contract_fixture(true);
+        // Omit `fixture.data_key` from the declared footprint.
+        let envelope = build_invoke_envelope(
+            fixture.contract_address.clone(),
+            "read_key",
+            vec![ScVal::U32(42)],
+            vec![fixture.code_key.clone(), fixture.instance_key.clone()],
+            vec![],
+        );
+
+        let (_exec_res, report) = run_doctor_for_envelope(&fixture, &envelope);
+        assert_eq!(report.error, None);
+        assert_eq!(
+            report.missing,
+            vec![FootprintKeyAccess {
+                key: encode_ledger_key_base64(&fixture.data_key),
+                access: FootprintAccess::ReadOnly,
+            }]
+        );
+        assert!(report.mismatched.is_empty());
+        assert!(report.unused.is_empty());
+    }
+
+    #[test]
+    fn omitted_read_write_contract_data_key_is_reported_in_missing_even_when_enforcing_fails() {
+        let fixture = build_contract_fixture(false);
+        // `fixture.data_key` is absent from both snapshot and declared footprint;
+        // enforcing mode fails with ExceededLimit, while recording mode records it ReadWrite.
+        let envelope = build_invoke_envelope(
+            fixture.contract_address.clone(),
+            "write_key",
+            vec![ScVal::U32(42), ScVal::U64(999)],
+            vec![fixture.code_key.clone(), fixture.instance_key.clone()],
+            vec![],
+        );
+
+        let (exec_res, report) = run_doctor_for_envelope(&fixture, &envelope);
+        assert!(
+            exec_res.is_err(),
+            "enforcing mode should fail when writing an undeclared absent key"
+        );
+        assert_eq!(report.error, None);
+        assert_eq!(
+            report.missing,
+            vec![FootprintKeyAccess {
+                key: encode_ledger_key_base64(&fixture.data_key),
+                access: FootprintAccess::ReadWrite,
+            }]
+        );
+        assert!(report.mismatched.is_empty());
+        assert!(report.unused.is_empty());
+    }
+
+    #[test]
+    fn read_only_key_written_by_contract_is_reported_as_mismatched() {
+        let fixture = build_contract_fixture(true);
+        let envelope = build_invoke_envelope(
+            fixture.contract_address.clone(),
+            "write_key",
+            vec![ScVal::U32(42), ScVal::U64(1000)],
+            vec![
+                fixture.code_key.clone(),
+                fixture.instance_key.clone(),
+                fixture.data_key.clone(),
+            ],
+            vec![],
+        );
+
+        let (exec_res, report) = run_doctor_for_envelope(&fixture, &envelope);
+        assert!(
+            exec_res.is_err(),
+            "enforcing mode should reject write to ReadOnly key"
+        );
+        assert_eq!(report.error, None);
+        assert!(report.missing.is_empty());
+        assert_eq!(
+            report.mismatched,
+            vec![FootprintAccessMismatch {
+                key: encode_ledger_key_base64(&fixture.data_key),
+                declared: FootprintAccess::ReadOnly,
+                recorded: FootprintAccess::ReadWrite,
+            }]
+        );
+    }
+
+    #[test]
+    fn accurate_footprint_yields_empty_missing_and_mismatched() {
+        let fixture = build_contract_fixture(true);
+        let envelope = build_invoke_envelope(
+            fixture.contract_address.clone(),
+            "read_key",
+            vec![ScVal::U32(42)],
+            vec![
+                fixture.code_key.clone(),
+                fixture.instance_key.clone(),
+                fixture.data_key.clone(),
+            ],
+            vec![],
+        );
+
+        let (exec_res, report) = run_doctor_for_envelope(&fixture, &envelope);
+        assert!(
+            exec_res.is_ok(),
+            "enforcing mode should succeed: {exec_res:?}"
+        );
+        assert_eq!(report.error, None);
+        assert!(report.missing.is_empty());
+        assert!(report.mismatched.is_empty());
+        assert!(report.unused.is_empty());
+    }
+
+    #[test]
+    fn footprint_doctor_flag_defaults_false_and_report_omitted_when_none() {
+        let req: SimulationRequest = serde_json::from_value(serde_json::json!({
+            "envelope_xdr": "",
+            "result_meta_xdr": "",
+            "enable_optimization_advisor": false,
+        }))
+        .expect("default request should deserialize");
+        assert!(!req.footprint_doctor);
+
+        let mut resp = SimulationResponse {
+            status: "success".to_string(),
+            error: None,
+            error_code: None,
+            lcov_report: None,
+            lcov_report_path: None,
+            events: vec![],
+            diagnostic_events: vec![],
+            categorized_events: vec![],
+            logs: vec![],
+            flamegraph: None,
+            optimization_report: None,
+            budget_usage: None,
+            source_location: None,
+            stack_trace: None,
+            wasm_offset: None,
+            linear_memory_dump: None,
+            asset_anomalies: vec![],
+            pprof_profile: None,
+            footprint_report: None,
+        };
+        let without_report = serde_json::to_value(&resp).unwrap();
+        assert!(without_report.get("footprint_report").is_none());
+
+        resp.footprint_report = Some(FootprintReport {
+            missing: vec![FootprintKeyAccess {
+                key: "AAAA".to_string(),
+                access: FootprintAccess::ReadWrite,
+            }],
+            ..FootprintReport::default()
+        });
+        let with_report = serde_json::to_value(&resp).unwrap();
+        assert_eq!(with_report["footprint_report"]["missing"][0]["key"], "AAAA");
+        assert_eq!(
+            with_report["footprint_report"]["missing"][0]["access"],
+            "read_write"
+        );
+    }
+
+    #[test]
+    fn compare_footprints_deduplicates_declared_and_reports_unused() {
+        let k_ro = LedgerKey::Account(soroban_env_host::xdr::LedgerKeyAccount {
+            account_id: AccountId(PublicKey::PublicKeyTypeEd25519(Uint256([1; 32]))),
+        });
+        let k_unused = LedgerKey::Account(soroban_env_host::xdr::LedgerKeyAccount {
+            account_id: AccountId(PublicKey::PublicKeyTypeEd25519(Uint256([2; 32]))),
+        });
+        let declared = vec![
+            (k_ro.clone(), AccessType::ReadOnly),
+            (k_ro.clone(), AccessType::ReadWrite),
+            (k_unused.clone(), AccessType::ReadOnly),
+        ];
+        let mut recorded = std::collections::BTreeMap::new();
+        recorded.insert(k_ro, AccessType::ReadWrite);
+
+        let report = compare_footprints(&declared, &recorded, None);
+        assert!(report.missing.is_empty());
+        assert!(report.mismatched.is_empty());
+        assert_eq!(
+            report.unused,
+            vec![FootprintKeyAccess {
+                key: encode_ledger_key_base64(&k_unused),
+                access: FootprintAccess::ReadOnly,
+            }]
+        );
     }
 }

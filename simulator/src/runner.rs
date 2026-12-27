@@ -290,6 +290,28 @@ impl HostConfig {
         self.memory_limit = memory_limit;
         self
     }
+
+    /// Constructs a [`Budget`] matching this configuration's CPU and memory limits.
+    #[must_use]
+    pub fn build_budget(&self) -> Budget {
+        let budget = Budget::default();
+
+        if let Some((cpu, mem)) = self.budget_limits {
+            let _ = budget.reset_limits(cpu, mem);
+        } else if let Some(mem) = self.memory_limit {
+            // soroban sdk uses u32::MAX for no limit but casted to u64, or u64::MAX.
+            let _ = budget.reset_unlimited();
+            let _ = budget.reset_limits(
+                budget
+                    .get_cpu_insns_consumed()
+                    .unwrap_or(0)
+                    .saturating_add(u32::MAX as u64),
+                mem,
+            );
+        }
+
+        budget
+    }
 }
 
 pub struct SimHost {
@@ -307,7 +329,7 @@ pub struct SimHost {
 /// Seed for the host's base PRNG. stellar-core derives it from the
 /// transaction set, which a replay does not have; a fixed seed at least keeps
 /// `prng_*` host functions working and replays deterministic.
-const REPLAY_PRNG_SEED: [u8; 32] = [0u8; 32];
+pub const REPLAY_PRNG_SEED: [u8; 32] = [0u8; 32];
 
 impl SimHost {
     fn panic_payload_to_string(panic_info: &(dyn std::any::Any + Send)) -> String {
@@ -393,21 +415,7 @@ impl SimHost {
     )]
     pub fn new(config: HostConfig) -> Self {
         debug!("initializing simulator host");
-        let budget = Budget::default();
-
-        if let Some((cpu, mem)) = config.budget_limits {
-            let _ = budget.reset_limits(cpu, mem);
-        } else if let Some(mem) = config.memory_limit {
-            // soroban sdk uses u32::MAX for no limit but casted to u64, or u64::MAX.
-            let _ = budget.reset_unlimited();
-            let _ = budget.reset_limits(
-                budget
-                    .get_cpu_insns_consumed()
-                    .unwrap_or(0)
-                    .saturating_add(u32::MAX as u64),
-                mem,
-            );
-        }
+        let budget = config.build_budget();
 
         // Host::with_storage_and_budget is available in recent versions
         let host = Host::with_storage_and_budget(Storage::default(), budget);
@@ -449,20 +457,7 @@ impl SimHost {
         replay_sequence: Option<u32>,
     ) -> Result<Self, SimHostError> {
         debug!("restoring simulator host from snapshot");
-        let budget = Budget::default();
-
-        if let Some((cpu, mem)) = config.budget_limits {
-            let _ = budget.reset_limits(cpu, mem);
-        } else if let Some(mem) = config.memory_limit {
-            let _ = budget.reset_unlimited();
-            let _ = budget.reset_limits(
-                budget
-                    .get_cpu_insns_consumed()
-                    .unwrap_or(0)
-                    .saturating_add(u32::MAX as u64),
-                mem,
-            );
-        }
+        let budget = config.build_budget();
 
         let host = Host::with_storage_and_budget(Storage::default(), budget);
         Self::load_snapshot_into_host(&host, snapshot, &declared_footprint, replay_sequence)?;
@@ -856,6 +851,34 @@ impl SimHost {
         self.inner
             .with_ledger_info(|li| Ok(li.clone()))
             .map_err(SimHostError::Host)
+    }
+
+    /// Returns the host's active `LedgerInfo`, or a default replay `LedgerInfo`
+    /// derived from `request` and the host's clock when none was explicitly set.
+    #[must_use]
+    pub fn effective_ledger_info(
+        &self,
+        request: &crate::types::SimulationRequest,
+    ) -> soroban_env_host::LedgerInfo {
+        self.ledger_info()
+            .unwrap_or_else(|_| soroban_env_host::LedgerInfo {
+                protocol_version: request
+                    .protocol_version
+                    .unwrap_or_else(host_protocol_version),
+                sequence_number: request.ledger_sequence.unwrap_or(0),
+                timestamp: request
+                    .ledger_timestamp
+                    .unwrap_or_else(|| self.clock.get_clock()),
+                network_id: request
+                    .network_passphrase
+                    .as_deref()
+                    .map(crate::replay::network_id)
+                    .unwrap_or([0u8; 32]),
+                base_reserve: 10,
+                min_temp_entry_ttl: 16,
+                min_persistent_entry_ttl: 4096,
+                max_entry_ttl: 6_312_000,
+            })
     }
 
     /// Applies ledger sequence, clock initialization/drift, and protocol version
