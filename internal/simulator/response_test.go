@@ -88,3 +88,67 @@ func TestSimulationResponseUnmarshalSnapshots(t *testing.T) {
 		t.Fatalf("expected 1 lazy snapshot id, got %d", got)
 	}
 }
+
+func TestSimulationRequestFootprintDoctorJSON(t *testing.T) {
+	reqOff := SimulationRequest{
+		EnvelopeXdr:   "AAAA",
+		ResultMetaXdr: "AAAA",
+	}
+	rawOff, err := json.Marshal(reqOff)
+	if err != nil {
+		t.Fatalf("marshal failed: %v", err)
+	}
+	assert.NotContains(t, string(rawOff), "footprint_doctor")
+
+	reqOn := SimulationRequest{
+		EnvelopeXdr:     "AAAA",
+		ResultMetaXdr:   "AAAA",
+		FootprintDoctor: true,
+	}
+	rawOn, err := json.Marshal(reqOn)
+	if err != nil {
+		t.Fatalf("marshal failed: %v", err)
+	}
+	assert.Contains(t, string(rawOn), `"footprint_doctor":true`)
+}
+
+func TestSimulationResponseUnmarshalFootprintReport(t *testing.T) {
+	payload := []byte(`{
+		"status": "error",
+		"error": "HostError",
+		"footprint_report": {
+			"missing": [
+				{"key": "AAAA", "access": "read_write"},
+				{"key": "BBBB", "access": "read_only"}
+			],
+			"mismatched": [
+				{"key": "CCCC", "declared": "read_only", "recorded": "read_write"}
+			],
+			"unused": [
+				{"key": "DDDD", "access": "read_only"}
+			],
+			"recorded_read_only": ["BBBB"],
+			"recorded_read_write": ["AAAA", "CCCC"]
+		}
+	}`)
+
+	var resp SimulationResponse
+	if err := json.Unmarshal(payload, &resp); err != nil {
+		t.Fatalf("expected no error unmarshalling footprint_report, got %v", err)
+	}
+	if resp.FootprintReport == nil {
+		t.Fatal("expected footprint_report to be populated")
+	}
+	assert.Len(t, resp.FootprintReport.Missing, 2)
+	assert.Equal(t, FootprintKeyAccess{Key: "AAAA", Access: FootprintAccessReadWrite}, resp.FootprintReport.Missing[0])
+	assert.Equal(t, FootprintKeyAccess{Key: "BBBB", Access: FootprintAccessReadOnly}, resp.FootprintReport.Missing[1])
+	assert.Len(t, resp.FootprintReport.Mismatched, 1)
+	assert.Equal(t, FootprintAccessMismatch{
+		Key:      "CCCC",
+		Declared: FootprintAccessReadOnly,
+		Recorded: FootprintAccessReadWrite,
+	}, resp.FootprintReport.Mismatched[0])
+	assert.Equal(t, []FootprintKeyAccess{{Key: "DDDD", Access: FootprintAccessReadOnly}}, resp.FootprintReport.Unused)
+	assert.Equal(t, []string{"BBBB"}, resp.FootprintReport.RecordedReadOnly)
+	assert.Equal(t, []string{"AAAA", "CCCC"}, resp.FootprintReport.RecordedReadWrite)
+}

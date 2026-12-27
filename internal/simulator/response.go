@@ -25,6 +25,40 @@ type SimulationResponse struct {
 	WasmOffset         *uint64              `json:"wasm_offset,omitempty"`
 	LinearMemoryDump   string               `json:"linear_memory_dump,omitempty"`
 	AssetAnomalies     []AssetAnomaly       `json:"asset_anomalies,omitempty"`
+	FootprintReport    *FootprintReport     `json:"footprint_report,omitempty"`
+}
+
+// FootprintAccess identifies whether a ledger key is accessed read-only or read-write.
+type FootprintAccess string
+
+const (
+	FootprintAccessReadOnly  FootprintAccess = "read_only"
+	FootprintAccessReadWrite FootprintAccess = "read_write"
+)
+
+// FootprintKeyAccess pairs a base64-encoded LedgerKey XDR string with its access type.
+type FootprintKeyAccess struct {
+	Key    string          `json:"key"`
+	Access FootprintAccess `json:"access"`
+}
+
+// FootprintAccessMismatch records a key whose declared access type differed from
+// what recording-mode execution observed.
+type FootprintAccessMismatch struct {
+	Key      string          `json:"key"`
+	Declared FootprintAccess `json:"declared"`
+	Recorded FootprintAccess `json:"recorded"`
+}
+
+// FootprintReport compares a transaction's declared footprint against the
+// footprint recorded during a recording-mode pass over ReplaySnapshot.
+type FootprintReport struct {
+	Missing           []FootprintKeyAccess      `json:"missing"`
+	Mismatched        []FootprintAccessMismatch `json:"mismatched,omitempty"`
+	Unused            []FootprintKeyAccess      `json:"unused,omitempty"`
+	RecordedReadOnly  []string                  `json:"recorded_read_only,omitempty"`
+	RecordedReadWrite []string                  `json:"recorded_read_write,omitempty"`
+	Error             string                    `json:"error,omitempty"`
 }
 
 type AssetAnomaly struct {

@@ -85,6 +85,11 @@ pub struct SimulationRequest {
     /// chain; without it authorization is recorded instead of enforced.
     #[serde(default)]
     pub network_passphrase: Option<String>,
+    /// When true, execute a recording-mode pass over [`ReplaySnapshot`](crate::snapshot::ReplaySnapshot)
+    /// and include `footprint_report` comparing recorded keys against the
+    /// transaction's declared footprint.
+    #[serde(default)]
+    pub footprint_doctor: bool,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone)]
@@ -132,6 +137,72 @@ pub struct SimulationResponse {
     /// Base64-encoded pprof protobuf data when `pprof_output_path` is set.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pprof_profile: Option<String>,
+    /// Footprint doctor report produced when `footprint_doctor` is `true`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub footprint_report: Option<FootprintReport>,
+}
+
+/// Access mode for a ledger key in a Soroban footprint.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FootprintAccess {
+    ReadOnly,
+    ReadWrite,
+}
+
+impl From<soroban_env_host::storage::AccessType> for FootprintAccess {
+    fn from(access: soroban_env_host::storage::AccessType) -> Self {
+        match access {
+            soroban_env_host::storage::AccessType::ReadOnly => Self::ReadOnly,
+            soroban_env_host::storage::AccessType::ReadWrite => Self::ReadWrite,
+        }
+    }
+}
+
+/// A ledger key paired with its footprint access type.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FootprintKeyAccess {
+    /// Base64-encoded `LedgerKey` XDR.
+    pub key: String,
+    pub access: FootprintAccess,
+}
+
+/// A key declared in the transaction's footprint with an access type that
+/// differs from what recording mode observed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FootprintAccessMismatch {
+    /// Base64-encoded `LedgerKey` XDR.
+    pub key: String,
+    pub declared: FootprintAccess,
+    pub recorded: FootprintAccess,
+}
+
+/// Comparison between the transaction's declared footprint and the footprint
+/// recorded during a recording-mode pass over [`ReplaySnapshot`](crate::snapshot::ReplaySnapshot).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FootprintReport {
+    /// Keys accessed during recording-mode execution that were not declared in
+    /// the transaction's footprint.
+    pub missing: Vec<FootprintKeyAccess>,
+    /// Keys present in both footprints whose declared access type differs from
+    /// the recorded access type (e.g. declared `read_only` when `read_write`
+    /// was required).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mismatched: Vec<FootprintAccessMismatch>,
+    /// Keys declared in the transaction's footprint that recording mode did
+    /// not access.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unused: Vec<FootprintKeyAccess>,
+    /// All keys recorded as read-only (base64-encoded `LedgerKey` XDR).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub recorded_read_only: Vec<String>,
+    /// All keys recorded as read-write (base64-encoded `LedgerKey` XDR).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub recorded_read_write: Vec<String>,
+    /// Optional error message if recording-mode invocation failed before
+    /// finishing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
 }
 
 #[derive(Debug, Serialize)]

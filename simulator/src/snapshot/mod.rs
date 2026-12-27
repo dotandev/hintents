@@ -14,6 +14,7 @@
 #![allow(dead_code)]
 
 pub mod delta;
+pub mod replay_source;
 
 use base64::Engine;
 use bincode::Options;
@@ -27,6 +28,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 pub use delta::DeltaSnapshot;
+pub use replay_source::ReplaySnapshot;
 
 const SNAPSHOT_FORMAT_VERSION: u8 = 1;
 

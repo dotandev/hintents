@@ -48,6 +48,7 @@ type SimulationRequest struct {
 	SandboxNativeTokenCapStroops *uint64 `json:"sandbox_native_token_cap_stroops,omitempty"`
 	ContractWasm                 *string `json:"contract_wasm,omitempty"`
 	EnableAssetSafety            bool    `json:"enable_asset_safety,omitempty"`
+	FootprintDoctor              bool    `json:"footprint_doctor,omitempty"`
 }
 
 type ResourceCalibration struct {
