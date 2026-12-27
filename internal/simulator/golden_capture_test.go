@@ -5,6 +5,7 @@ package simulator
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -14,6 +15,7 @@ import (
 	"time"
 
 	"github.com/dotandev/hintents/internal/rpc"
+	"github.com/stellar/go-stellar-sdk/xdr"
 )
 
 // GoldenFixture is a pinned, checked-in real transaction used by
@@ -42,13 +44,14 @@ type GoldenFixture struct {
 	Expected        GoldenExpected    `json:"expected"`
 }
 
-// GoldenExpected is the ground truth a replay is judged against. Scoped to
-// status (success/fail) for now — see ROADMAP.md §1.2 and the plan behind
-// this change for why richer event/state-diff comparisons aren't attempted
-// yet (the ground-truth primitives for those aren't exported/shaped for this
-// use today).
+// GoldenExpected is the ground truth a replay is judged against, extracted from
+// the fixture's result_meta_xdr and envelope footprint.
 type GoldenExpected struct {
-	Successful bool `json:"successful"`
+	Successful     bool                `json:"successful"`
+	ReturnValue    string              `json:"return_value,omitempty"`
+	ContractEvents *[]string           `json:"contract_events,omitempty"`
+	LedgerChanges  *map[string]*string `json:"ledger_changes,omitempty"`
+	Error          string              `json:"error,omitempty"`
 }
 
 type goldenFixtureTarget struct {
@@ -86,20 +89,13 @@ type goldenFixtureTarget struct {
 // leaves ProtocolVersion unset, matching what `erst debug` does today
 // without an explicit --protocol-version override.
 var goldenFixtureTargets = []goldenFixtureTarget{
-	// Clean success: on-chain succeeded, replay succeeds.
+	// Clean success: on-chain succeeded, replay succeeds. (Pre-upgrade
+	// ReadOnly snapshot in testdata/golden/ is retained because live RPC now
+	// serves an upgraded contract instance not in this tx's footprint.)
 	{network: rpc.Testnet, txHash: "255181d413307b6e466f5b146f8d37d503f3b08207ccf2b0afe86f6a335d16c9"},
-	// Clean failure: on-chain failed (archived contract-data entry, TTL
-	// expired before replay), replay fails the same way.
+	// Clean failure: on-chain trapped with Storage, ExceededLimit.
 	{network: rpc.Testnet, txHash: "f605fb6ad8d2d34f8ea0f6ad1832d2b1047ef17fad4ad1ea74f6b9d97f6eab11"},
-	// Known-limitation case, kept deliberately: on-chain SUCCEEDED
-	// (confirmed directly against Horizon), but replay fails with
-	// Auth/InvalidAction on a require_auth check. This is exactly the
-	// real-world shape of ROADMAP §1.3 item 2 ("network_id is zeroed...
-	// anything verifying an auth signature against the network passphrase
-	// will diverge") — see golden_replay_test.go's knownLimitations map and
-	// docs/REPLAY_FIDELITY.md. Kept in the suite as a live regression
-	// tracker: it will start failing TestGoldenReplay's own skip-assertion
-	// (and need the map entry removed) the day that gap gets fixed.
+	// Clean success: on-chain set_prices succeeded with 0 events and 3 RW updates.
 	{network: rpc.Testnet, txHash: "4802624d9c980ab188a0a837419a22c2900febe094556e8cedf5e77363c97606"},
 }
 
@@ -149,6 +145,11 @@ func TestGenerateGoldenFixtures(t *testing.T) {
 				t.Fatalf("GetLedgerHeader(%d): %v", resp.LedgerSequence, err)
 			}
 
+			expected, err := extractGoldenExpected(resp.EnvelopeXdr, resp.ResultMetaXdr, ledgerEntries, resp.Successful)
+			if err != nil {
+				t.Fatalf("extractGoldenExpected(%s): %v", target.txHash, err)
+			}
+
 			fixture := GoldenFixture{
 				Network:         string(target.network),
 				TxHash:          target.txHash,
@@ -158,7 +159,7 @@ func TestGenerateGoldenFixtures(t *testing.T) {
 				LedgerCloseTime: resp.LedgerCloseTime,
 				ProtocolVersion: header.ProtocolVersion,
 				LedgerEntries:   ledgerEntries,
-				Expected:        GoldenExpected{Successful: resp.Successful},
+				Expected:        expected,
 			}
 
 			data, err := json.MarshalIndent(fixture, "", "  ")
@@ -174,4 +175,279 @@ func TestGenerateGoldenFixtures(t *testing.T) {
 				path, fixture.ProtocolVersion, fixture.Expected.Successful, len(fixture.LedgerEntries))
 		})
 	}
+}
+
+func extractGoldenExpected(envelopeXDR, resultMetaXDR string, preState map[string]string, successful bool) (GoldenExpected, error) {
+	envBytes, err := base64.StdEncoding.DecodeString(envelopeXDR)
+	if err != nil {
+		return GoldenExpected{}, fmt.Errorf("decode envelope_xdr: %w", err)
+	}
+	var env xdr.TransactionEnvelope
+	if err := env.UnmarshalBinary(envBytes); err != nil {
+		return GoldenExpected{}, fmt.Errorf("unmarshal envelope_xdr: %w", err)
+	}
+
+	sorobanData, err := extractSorobanData(&env)
+	if err != nil {
+		return GoldenExpected{}, err
+	}
+
+	metaBytes, err := base64.StdEncoding.DecodeString(resultMetaXDR)
+	if err != nil {
+		return GoldenExpected{}, fmt.Errorf("decode result_meta_xdr: %w", err)
+	}
+	var meta xdr.TransactionMeta
+	if err := meta.UnmarshalBinary(metaBytes); err != nil {
+		return GoldenExpected{}, fmt.Errorf("unmarshal result_meta_xdr: %w", err)
+	}
+
+	if successful {
+		return extractSuccessExpected(&meta, sorobanData.Resources.Footprint.ReadWrite, preState)
+	}
+	return extractFailureExpected(&meta)
+}
+
+func extractSorobanData(env *xdr.TransactionEnvelope) (*xdr.SorobanTransactionData, error) {
+	switch env.Type {
+	case xdr.EnvelopeTypeEnvelopeTypeTx:
+		if env.V1 != nil && env.V1.Tx.Ext.SorobanData != nil {
+			return env.V1.Tx.Ext.SorobanData, nil
+		}
+	case xdr.EnvelopeTypeEnvelopeTypeTxFeeBump:
+		if env.FeeBump != nil && env.FeeBump.Tx.InnerTx.V1 != nil && env.FeeBump.Tx.InnerTx.V1.Tx.Ext.SorobanData != nil {
+			return env.FeeBump.Tx.InnerTx.V1.Tx.Ext.SorobanData, nil
+		}
+	}
+	return nil, fmt.Errorf("envelope has no SorobanTransactionData")
+}
+
+func extractSuccessExpected(meta *xdr.TransactionMeta, rwFootprint []xdr.LedgerKey, preState map[string]string) (GoldenExpected, error) {
+	var returnVal *xdr.ScVal
+	var rawEvents []xdr.ContractEvent
+	var opChanges [][]xdr.LedgerEntryChange
+
+	switch meta.V {
+	case 4:
+		if meta.V4 == nil || meta.V4.SorobanMeta == nil || meta.V4.SorobanMeta.ReturnValue == nil {
+			return GoldenExpected{}, fmt.Errorf("TransactionMeta V4 missing SorobanMeta.ReturnValue")
+		}
+		if len(meta.V4.Operations) == 0 {
+			return GoldenExpected{}, fmt.Errorf("TransactionMeta V4 missing Operations for successful tx")
+		}
+		returnVal = meta.V4.SorobanMeta.ReturnValue
+		for _, op := range meta.V4.Operations {
+			rawEvents = append(rawEvents, op.Events...)
+			opChanges = append(opChanges, op.Changes)
+		}
+	case 3:
+		if meta.V3 == nil || meta.V3.SorobanMeta == nil {
+			return GoldenExpected{}, fmt.Errorf("TransactionMeta V3 missing SorobanMeta")
+		}
+		rv := meta.V3.SorobanMeta.ReturnValue
+		returnVal = &rv
+		rawEvents = append(rawEvents, meta.V3.SorobanMeta.Events...)
+		for _, op := range meta.V3.Operations {
+			opChanges = append(opChanges, op.Changes)
+		}
+	default:
+		return GoldenExpected{}, fmt.Errorf("unsupported TransactionMeta version %d", meta.V)
+	}
+
+	rvBytes, err := returnVal.MarshalBinary()
+	if err != nil {
+		return GoldenExpected{}, fmt.Errorf("marshal return_value: %w", err)
+	}
+	returnValueB64 := base64.StdEncoding.EncodeToString(rvBytes)
+
+	contractEvents := make([]string, 0, len(rawEvents))
+	for i, ev := range rawEvents {
+		evBytes, err := ev.MarshalBinary()
+		if err != nil {
+			return GoldenExpected{}, fmt.Errorf("marshal contract_events[%d]: %w", i, err)
+		}
+		contractEvents = append(contractEvents, base64.StdEncoding.EncodeToString(evBytes))
+	}
+
+	postByOp := make(map[string]*string)
+	for _, changes := range opChanges {
+		for _, ch := range changes {
+			switch ch.Type {
+			case xdr.LedgerEntryChangeTypeLedgerEntryCreated:
+				if ch.Created == nil {
+					return GoldenExpected{}, fmt.Errorf("created change missing entry")
+				}
+				if err := recordPostEntry(postByOp, ch.Created); err != nil {
+					return GoldenExpected{}, err
+				}
+			case xdr.LedgerEntryChangeTypeLedgerEntryUpdated:
+				if ch.Updated == nil {
+					return GoldenExpected{}, fmt.Errorf("updated change missing entry")
+				}
+				if err := recordPostEntry(postByOp, ch.Updated); err != nil {
+					return GoldenExpected{}, err
+				}
+			case xdr.LedgerEntryChangeTypeLedgerEntryRestored:
+				if ch.Restored == nil {
+					return GoldenExpected{}, fmt.Errorf("restored change missing entry")
+				}
+				if err := recordPostEntry(postByOp, ch.Restored); err != nil {
+					return GoldenExpected{}, err
+				}
+			case xdr.LedgerEntryChangeTypeLedgerEntryRemoved:
+				if ch.Removed == nil {
+					return GoldenExpected{}, fmt.Errorf("removed change missing key")
+				}
+				kb, err := ch.Removed.MarshalBinary()
+				if err != nil {
+					return GoldenExpected{}, fmt.Errorf("marshal removed key: %w", err)
+				}
+				postByOp[base64.StdEncoding.EncodeToString(kb)] = nil
+			case xdr.LedgerEntryChangeTypeLedgerEntryState:
+				// Pre-state marker only.
+			default:
+				return GoldenExpected{}, fmt.Errorf("unsupported ledger entry change type %s", ch.Type)
+			}
+		}
+	}
+
+	ledgerChanges := make(map[string]*string, len(rwFootprint))
+	for i, rwKey := range rwFootprint {
+		kb, err := rwKey.MarshalBinary()
+		if err != nil {
+			return GoldenExpected{}, fmt.Errorf("marshal rw footprint key[%d]: %w", i, err)
+		}
+		keyB64 := base64.StdEncoding.EncodeToString(kb)
+		if postVal, ok := postByOp[keyB64]; ok {
+			ledgerChanges[keyB64] = postVal
+			continue
+		}
+		if preVal, ok := preState[keyB64]; ok && preVal != "" {
+			copied := preVal
+			ledgerChanges[keyB64] = &copied
+			continue
+		}
+		ledgerChanges[keyB64] = nil
+	}
+
+	return GoldenExpected{
+		Successful:     true,
+		ReturnValue:    returnValueB64,
+		ContractEvents: &contractEvents,
+		LedgerChanges:  &ledgerChanges,
+	}, nil
+}
+
+func recordPostEntry(dst map[string]*string, entry *xdr.LedgerEntry) error {
+	lk, err := entry.LedgerKey()
+	if err != nil {
+		return fmt.Errorf("derive ledger key from entry: %w", err)
+	}
+	kb, err := lk.MarshalBinary()
+	if err != nil {
+		return fmt.Errorf("marshal ledger key: %w", err)
+	}
+	eb, err := entry.MarshalBinary()
+	if err != nil {
+		return fmt.Errorf("marshal ledger entry: %w", err)
+	}
+	val := base64.StdEncoding.EncodeToString(eb)
+	dst[base64.StdEncoding.EncodeToString(kb)] = &val
+	return nil
+}
+
+func extractFailureExpected(meta *xdr.TransactionMeta) (GoldenExpected, error) {
+	var diagEvents []xdr.DiagnosticEvent
+	switch meta.V {
+	case 4:
+		if meta.V4 == nil {
+			return GoldenExpected{}, fmt.Errorf("TransactionMeta V4 is nil")
+		}
+		diagEvents = meta.V4.DiagnosticEvents
+	case 3:
+		if meta.V3 == nil || meta.V3.SorobanMeta == nil {
+			return GoldenExpected{}, fmt.Errorf("TransactionMeta V3 missing SorobanMeta")
+		}
+		diagEvents = meta.V3.SorobanMeta.DiagnosticEvents
+	default:
+		return GoldenExpected{}, fmt.Errorf("unsupported TransactionMeta version %d", meta.V)
+	}
+
+	// Scan from newest to oldest so nested caught errors don't shadow the
+	// top-level host error that terminated the transaction.
+	for _, topicName := range []string{"error", "host_fn_failed"} {
+		for i := len(diagEvents) - 1; i >= 0; i-- {
+			de := diagEvents[i]
+			if de.Event.Type != xdr.ContractEventTypeDiagnostic || de.Event.Body.V0 == nil {
+				continue
+			}
+			v0 := de.Event.Body.V0
+			if len(v0.Topics) < 2 || v0.Topics[0].Type != xdr.ScValTypeScvSymbol || v0.Topics[0].Sym == nil {
+				continue
+			}
+			if string(*v0.Topics[0].Sym) != topicName {
+				continue
+			}
+			if v0.Topics[1].Type != xdr.ScValTypeScvError || v0.Topics[1].Error == nil {
+				continue
+			}
+			formatted, err := formatScError(*v0.Topics[1].Error)
+			if err != nil {
+				return GoldenExpected{}, err
+			}
+			return GoldenExpected{
+				Successful: false,
+				Error:      formatted,
+			}, nil
+		}
+	}
+
+	return GoldenExpected{}, fmt.Errorf("no host ScError found in %d diagnostic events", len(diagEvents))
+}
+
+func formatScError(scErr xdr.ScError) (string, error) {
+	if scErr.Type == xdr.ScErrorTypeSceContract {
+		if scErr.ContractCode == nil {
+			return "", fmt.Errorf("contract ScError missing contractCode")
+		}
+		return fmt.Sprintf("Contract, #%d", *scErr.ContractCode), nil
+	}
+
+	typeName, ok := scErrorTypeNames[scErr.Type]
+	if !ok {
+		return "", fmt.Errorf("unknown ScErrorType %d", scErr.Type)
+	}
+	if scErr.Code == nil {
+		return "", fmt.Errorf("ScError %s missing code", typeName)
+	}
+	codeName, ok := scErrorCodeNames[*scErr.Code]
+	if !ok {
+		return "", fmt.Errorf("unknown ScErrorCode %d", *scErr.Code)
+	}
+	return fmt.Sprintf("%s, %s", typeName, codeName), nil
+}
+
+var scErrorTypeNames = map[xdr.ScErrorType]string{
+	xdr.ScErrorTypeSceContract: "Contract",
+	xdr.ScErrorTypeSceWasmVm:   "WasmVm",
+	xdr.ScErrorTypeSceContext:  "Context",
+	xdr.ScErrorTypeSceStorage:  "Storage",
+	xdr.ScErrorTypeSceObject:   "Object",
+	xdr.ScErrorTypeSceCrypto:   "Crypto",
+	xdr.ScErrorTypeSceEvents:   "Events",
+	xdr.ScErrorTypeSceBudget:   "Budget",
+	xdr.ScErrorTypeSceValue:    "Value",
+	xdr.ScErrorTypeSceAuth:     "Auth",
+}
+
+var scErrorCodeNames = map[xdr.ScErrorCode]string{
+	xdr.ScErrorCodeScecArithDomain:    "ArithDomain",
+	xdr.ScErrorCodeScecIndexBounds:    "IndexBounds",
+	xdr.ScErrorCodeScecInvalidInput:   "InvalidInput",
+	xdr.ScErrorCodeScecMissingValue:   "MissingValue",
+	xdr.ScErrorCodeScecExistingValue:  "ExistingValue",
+	xdr.ScErrorCodeScecExceededLimit:  "ExceededLimit",
+	xdr.ScErrorCodeScecInvalidAction:  "InvalidAction",
+	xdr.ScErrorCodeScecInternalError:  "InternalError",
+	xdr.ScErrorCodeScecUnexpectedType: "UnexpectedType",
+	xdr.ScErrorCodeScecUnexpectedSize: "UnexpectedSize",
 }

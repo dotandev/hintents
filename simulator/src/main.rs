@@ -86,6 +86,10 @@ fn send_error(msg: String) {
         linear_memory_dump: None,
         asset_anomalies: vec![],
         pprof_profile: None,
+        return_value: None,
+        contract_events: vec![],
+        ledger_changes: None,
+        host_error: None,
     };
     ipc::response::emit_response(&res);
     std::process::exit(1);
@@ -116,6 +120,10 @@ fn emit_runner_error(error: runner::SimHostError) {
         linear_memory_dump: None,
         asset_anomalies: vec![],
         pprof_profile: None,
+        return_value: None,
+        contract_events: vec![],
+        ledger_changes: None,
+        host_error: None,
     };
     ipc::response::emit_response(&response);
 }
@@ -193,6 +201,10 @@ fn emit_panic_response(
         linear_memory_dump: None,
         asset_anomalies: vec![],
         pprof_profile: None,
+        return_value: None,
+        contract_events: vec![],
+        ledger_changes: None,
+        host_error: None,
     };
     ipc::response::emit_response(&response);
 }
@@ -259,6 +271,12 @@ fn load_ledger_entries(
     crate::state::load_ledger_entries(sim_host, entries, replay_sequence).map_err(|e| e.to_string())
 }
 
+struct ExecutionOutput {
+    logs: Vec<String>,
+    return_value: Option<String>,
+}
+
+#[cfg(test)]
 fn execute_operations(
     sim_host: &runner::SimHost,
     operations: &[Operation],
@@ -266,11 +284,23 @@ fn execute_operations(
     request: &SimulationRequest,
     coverage: &mut CoverageTracker,
 ) -> Result<Vec<String>, crate::runner::SimHostError> {
+    execute_operations_with_result(sim_host, operations, tx_source, request, coverage)
+        .map(|out| out.logs)
+}
+
+fn execute_operations_with_result(
+    sim_host: &runner::SimHost,
+    operations: &[Operation],
+    tx_source: &soroban_env_host::xdr::AccountId,
+    request: &SimulationRequest,
+    coverage: &mut CoverageTracker,
+) -> Result<ExecutionOutput, crate::runner::SimHostError> {
     // Signatures can only be checked against the real network id; without
     // the passphrase, record authorization instead of failing every
     // address-credential entry on its signature.
     let enforce_auth = request.network_passphrase.is_some();
     let mut logs = Vec::new();
+    let mut return_value = None;
     sim_host.check_memory_limit();
     for op in operations {
         coverage.record_operation(op);
@@ -303,6 +333,7 @@ fn execute_operations(
                     enforce_auth,
                 )?;
                 let val = sim_host.invoke_function(invoke_op.host_function.clone())?;
+                return_value = Some(scval_to_xdr_base64(&val));
                 logs.push(format!("Result: {val:?}"));
                 sim_host.check_memory_limit();
             }
@@ -315,7 +346,7 @@ fn execute_operations(
             }
         }
     }
-    Ok(logs)
+    Ok(ExecutionOutput { logs, return_value })
 }
 
 fn rollback_failed_execution(
@@ -327,6 +358,102 @@ fn rollback_failed_execution(
         sim_host.restore_from_snapshot(before)?;
     }
     Ok(())
+}
+
+/// Encode a `ContractEvent` to base64-encoded XDR.
+fn contract_event_to_xdr_base64(
+    ev: &soroban_env_host::xdr::ContractEvent,
+) -> Result<String, String> {
+    ev.to_xdr(soroban_env_host::xdr::Limits::none())
+        .map(|bytes| base64::engine::general_purpose::STANDARD.encode(bytes))
+        .map_err(|e| format!("Failed to encode contract event: {e}"))
+}
+
+fn collect_contract_events(
+    events: &soroban_env_host::events::Events,
+) -> Result<Vec<String>, String> {
+    let mut out = Vec::new();
+    for event in &events.0 {
+        if !event.failed_call
+            && !matches!(
+                event.event.type_,
+                soroban_env_host::xdr::ContractEventType::Diagnostic
+            )
+        {
+            out.push(contract_event_to_xdr_base64(&event.event)?);
+        }
+    }
+    Ok(out)
+}
+
+fn has_soroban_data(envelope: &soroban_env_host::xdr::TransactionEnvelope) -> bool {
+    use soroban_env_host::xdr::{
+        FeeBumpTransactionInnerTx, TransactionEnvelope, TransactionExt, TransactionV1Envelope,
+    };
+    let tx_ext = match envelope {
+        TransactionEnvelope::Tx(TransactionV1Envelope { tx, .. }) => Some(&tx.ext),
+        TransactionEnvelope::TxFeeBump(bump) => match &bump.tx.inner_tx {
+            FeeBumpTransactionInnerTx::Tx(TransactionV1Envelope { tx, .. }) => Some(&tx.ext),
+        },
+        TransactionEnvelope::TxV0(_) => None,
+    };
+    matches!(tx_ext, Some(TransactionExt::V1(_)))
+}
+
+fn collect_ledger_changes(
+    host: &soroban_env_host::Host,
+    has_soroban_ext: bool,
+    rw_keys: &[soroban_env_host::xdr::LedgerKey],
+) -> Result<Option<HashMap<String, Option<String>>>, String> {
+    if !has_soroban_ext && rw_keys.is_empty() {
+        return Ok(None);
+    }
+
+    let stored = host
+        .get_stored_entries()
+        .map_err(|err| format!("{err:?}"))?;
+    let mut by_key_xdr: HashMap<Vec<u8>, Option<String>> = HashMap::with_capacity(stored.len());
+    for (key, maybe_entry) in stored {
+        let key_bytes = key
+            .to_xdr(soroban_env_host::xdr::Limits::none())
+            .map_err(|err| format!("Failed to encode stored ledger key: {err}"))?;
+        let entry_b64 = match maybe_entry {
+            Some((entry, _live_until)) => {
+                let entry_bytes = entry
+                    .to_xdr(soroban_env_host::xdr::Limits::none())
+                    .map_err(|err| format!("Failed to encode stored ledger entry: {err}"))?;
+                Some(base64::engine::general_purpose::STANDARD.encode(entry_bytes))
+            }
+            None => None,
+        };
+        by_key_xdr.insert(key_bytes, entry_b64);
+    }
+
+    let mut changes = HashMap::with_capacity(rw_keys.len());
+    for rw_key in rw_keys {
+        let key_bytes = rw_key
+            .to_xdr(soroban_env_host::xdr::Limits::none())
+            .map_err(|err| format!("Failed to encode footprint key: {err}"))?;
+        let key_b64 = base64::engine::general_purpose::STANDARD.encode(&key_bytes);
+        let post_entry = by_key_xdr.get(&key_bytes).cloned().flatten();
+        changes.insert(key_b64, post_entry);
+    }
+
+    Ok(Some(changes))
+}
+
+fn format_host_error(err: &runner::SimHostError) -> Option<String> {
+    if let runner::SimHostError::Host(host_err) = err {
+        let raw = format!("{:?}", host_err.error);
+        let formatted = raw
+            .strip_prefix("Error(")
+            .and_then(|s| s.strip_suffix(')'))
+            .unwrap_or(&raw)
+            .to_string();
+        Some(formatted)
+    } else {
+        None
+    }
 }
 
 /// Encode an ScVal to base64-encoded XDR, matching Soroban CLI output format.
@@ -545,6 +672,10 @@ fn main() {
             linear_memory_dump: None,
             asset_anomalies: vec![],
             pprof_profile: None,
+            return_value: None,
+            contract_events: vec![],
+            ledger_changes: None,
+            host_error: None,
         };
         tracing::error!("Failed to read stdin: {}", e);
         ipc::response::emit_response(&res);
@@ -577,14 +708,9 @@ fn main() {
         return;
     }
 
-    let mut pprof_guard = profiler::PprofGuard::start(99);
-
     let request: SimulationRequest = match serde_json::from_str(&buffer) {
         Ok(req) => req,
         Err(e) => {
-            let pprof_b64 = pprof_guard
-                .stop()
-                .map(|bytes| base64::engine::general_purpose::STANDARD.encode(&bytes));
             let res = SimulationResponse {
                 status: "error".to_string(),
                 error: Some(format!("Invalid JSON: {e}")),
@@ -603,12 +729,21 @@ fn main() {
                 wasm_offset: None,
                 linear_memory_dump: None,
                 asset_anomalies: vec![],
-                pprof_profile: pprof_b64,
+                pprof_profile: None,
+                return_value: None,
+                contract_events: vec![],
+                ledger_changes: None,
+                host_error: None,
             };
             ipc::response::emit_response(&res);
             return;
         }
     };
+
+    let mut pprof_guard = request
+        .pprof_output_path
+        .as_ref()
+        .map(|_| profiler::PprofGuard::start(99));
 
     let mut harness_ctx = context::HarnessContext::default();
     let harness_logs = match harness_ctx.apply_control_command(&request) {
@@ -732,6 +867,12 @@ fn main() {
     // Enforce the transaction's declared footprint (read-only vs read-write,
     // keys it was about to create) the way stellar-core does.
     let declared_footprint = replay::declared_footprint(&envelope);
+    let has_soroban_ext = has_soroban_data(&envelope);
+    let rw_footprint_keys: Vec<soroban_env_host::xdr::LedgerKey> = declared_footprint
+        .iter()
+        .filter(|(_, access)| matches!(access, soroban_env_host::storage::AccessType::ReadWrite))
+        .map(|(key, _)| key.clone())
+        .collect();
     if !declared_footprint.is_empty() {
         if let Err(e) = sim_host.set_declared_footprint(declared_footprint) {
             send_error(format!("Failed to apply the transaction footprint: {e}"));
@@ -761,7 +902,7 @@ fn main() {
     // Wrap the operation execution in panic protection.
     let mut coverage = CoverageTracker::default();
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        execute_operations(&sim_host, operations, &tx_source, &request, &mut coverage)
+        execute_operations_with_result(&sim_host, operations, &tx_source, &request, &mut coverage)
     }));
 
     let mut lcov_report = None;
@@ -826,7 +967,7 @@ fn main() {
 
     let mut pprof_profile_b64 = None;
     if let Some(ref output_path) = request.pprof_output_path {
-        if let Some(bytes) = pprof_guard.stop() {
+        if let Some(bytes) = pprof_guard.as_mut().and_then(profiler::PprofGuard::stop) {
             if let Err(e) = profiler::write_file(&bytes, output_path.as_ref()) {
                 eprintln!("Failed to write pprof file: {e}");
             } else {
@@ -876,99 +1017,114 @@ fn main() {
     let diagnostic_events: Vec<DiagnosticEvent> = vec![];
 
     match result {
-        Ok(Ok(exec_logs)) => {
+        Ok(Ok(exec_output)) => {
             let mut asset_tracker = asset_tracker::AssetTracker::new(request.enable_asset_safety);
 
-            let (events, diagnostic_events): (Vec<String>, Vec<DiagnosticEvent>) =
-                match catch_unwind_safe(|| sim_host.events().map_err(|err| format!("{err:?}"))) {
-                    Ok(Ok(evs)) => {
-                        let mut raw_events: Vec<String> = Vec::with_capacity(evs.0.len());
-                        let diag_events: Vec<DiagnosticEvent> = (evs.0)
-                            .iter()
-                            .map(|event| {
-                                let event_type = match event.event.type_ {
-                                    soroban_env_host::xdr::ContractEventType::Contract => {
-                                        "contract".to_string()
-                                    }
-                                    soroban_env_host::xdr::ContractEventType::System => {
-                                        "system".to_string()
-                                    }
-                                    soroban_env_host::xdr::ContractEventType::Diagnostic => {
-                                        "diagnostic".to_string()
-                                    }
-                                };
-
-                                let contract_id =
-                                    event.event.contract_id.as_ref().map(contract_id_to_hex);
-
-                                let (topics, data) = match &event.event.body {
-                                    soroban_env_host::xdr::ContractEventBody::V0(v0) => {
-                                        let topics: Vec<String> =
-                                            v0.topics.iter().map(scval_to_xdr_base64).collect();
-                                        let data = scval_to_xdr_base64(&v0.data);
-
-                                        // Attempt to track assets if this looks like a token event
-                                        if topics.len() >= 2 && request.enable_asset_safety {
-                                            // Decoded event names are usually the second topic, we just do a heuristic
-                                            let function_topic =
-                                                format!("{:?}", v0.topics.first().unwrap());
-                                            if function_topic.contains("transfer") {
-                                                // mock tracking for MVP demo
-                                                asset_tracker
-                                                    .record_transfer("sender", "receiver", 100);
-                                            } else if function_topic.contains("mint") {
-                                                asset_tracker.record_mint("receiver", 100, true);
-                                            } else if function_topic.contains("burn") {
-                                                asset_tracker.record_burn("sender", 100);
-                                            }
-                                        }
-
-                                        (topics, data)
-                                    }
-                                };
-
-                                let wasm_instruction = extract_wasm_instruction(&topics, &data);
-                                let metadata =
-                                    events::build_snapshot_metadata(cpu_insns, topics.len() as u32);
-                                raw_events
-                                    .push(format!("{:?} [snapshot_id={}]", event, metadata.id));
-                                DiagnosticEvent {
-                                    event_type,
-                                    contract_id,
-                                    topics,
-                                    data,
-                                    in_successful_contract_call: !event.failed_call,
-                                    snapshot_id: Some(metadata.id.clone()),
-                                    snapshot_metadata: Some(metadata),
-                                    wasm_instruction,
-                                    cpu: Some(cpu_insns),
-                                    mem: Some(mem_bytes),
+            let (events, diagnostic_events, contract_events): (
+                Vec<String>,
+                Vec<DiagnosticEvent>,
+                Vec<String>,
+            ) = match catch_unwind_safe(|| sim_host.events().map_err(|err| format!("{err:?}"))) {
+                Ok(Ok(evs)) => {
+                    let contract_events = match collect_contract_events(&evs) {
+                        Ok(ce) => ce,
+                        Err(err_msg) => {
+                            emit_panic_response(
+                                err_msg,
+                                source_mapper.as_ref(),
+                                &harness_logs,
+                                &lcov_report,
+                                &lcov_report_path,
+                            );
+                            return;
+                        }
+                    };
+                    let mut raw_events: Vec<String> = Vec::with_capacity(evs.0.len());
+                    let diag_events: Vec<DiagnosticEvent> = (evs.0)
+                        .iter()
+                        .map(|event| {
+                            let event_type = match event.event.type_ {
+                                soroban_env_host::xdr::ContractEventType::Contract => {
+                                    "contract".to_string()
                                 }
-                            })
-                            .collect();
-                        (raw_events, diag_events)
-                    }
-                    Ok(Err(err_msg)) => {
-                        emit_panic_response(
-                            format!("Host event retrieval failed: {err_msg}"),
-                            source_mapper.as_ref(),
-                            &harness_logs,
-                            &lcov_report,
-                            &lcov_report_path,
-                        );
-                        return;
-                    }
-                    Err(panic_msg) => {
-                        emit_panic_response(
-                            panic_msg,
-                            source_mapper.as_ref(),
-                            &harness_logs,
-                            &lcov_report,
-                            &lcov_report_path,
-                        );
-                        return;
-                    }
-                };
+                                soroban_env_host::xdr::ContractEventType::System => {
+                                    "system".to_string()
+                                }
+                                soroban_env_host::xdr::ContractEventType::Diagnostic => {
+                                    "diagnostic".to_string()
+                                }
+                            };
+
+                            let contract_id =
+                                event.event.contract_id.as_ref().map(contract_id_to_hex);
+
+                            let (topics, data) = match &event.event.body {
+                                soroban_env_host::xdr::ContractEventBody::V0(v0) => {
+                                    let topics: Vec<String> =
+                                        v0.topics.iter().map(scval_to_xdr_base64).collect();
+                                    let data = scval_to_xdr_base64(&v0.data);
+
+                                    // Attempt to track assets if this looks like a token event
+                                    if topics.len() >= 2 && request.enable_asset_safety {
+                                        // Decoded event names are usually the second topic, we just do a heuristic
+                                        let function_topic =
+                                            format!("{:?}", v0.topics.first().unwrap());
+                                        if function_topic.contains("transfer") {
+                                            // mock tracking for MVP demo
+                                            asset_tracker
+                                                .record_transfer("sender", "receiver", 100);
+                                        } else if function_topic.contains("mint") {
+                                            asset_tracker.record_mint("receiver", 100, true);
+                                        } else if function_topic.contains("burn") {
+                                            asset_tracker.record_burn("sender", 100);
+                                        }
+                                    }
+
+                                    (topics, data)
+                                }
+                            };
+
+                            let wasm_instruction = extract_wasm_instruction(&topics, &data);
+                            let metadata =
+                                events::build_snapshot_metadata(cpu_insns, topics.len() as u32);
+                            raw_events.push(format!("{:?} [snapshot_id={}]", event, metadata.id));
+                            DiagnosticEvent {
+                                event_type,
+                                contract_id,
+                                topics,
+                                data,
+                                in_successful_contract_call: !event.failed_call,
+                                snapshot_id: Some(metadata.id.clone()),
+                                snapshot_metadata: Some(metadata),
+                                wasm_instruction,
+                                cpu: Some(cpu_insns),
+                                mem: Some(mem_bytes),
+                            }
+                        })
+                        .collect();
+                    (raw_events, diag_events, contract_events)
+                }
+                Ok(Err(err_msg)) => {
+                    emit_panic_response(
+                        format!("Host event retrieval failed: {err_msg}"),
+                        source_mapper.as_ref(),
+                        &harness_logs,
+                        &lcov_report,
+                        &lcov_report_path,
+                    );
+                    return;
+                }
+                Err(panic_msg) => {
+                    emit_panic_response(
+                        panic_msg,
+                        source_mapper.as_ref(),
+                        &harness_logs,
+                        &lcov_report,
+                        &lcov_report_path,
+                    );
+                    return;
+                }
+            };
 
             let categorized_events =
                 match catch_unwind_safe(|| sim_host.events().map_err(|err| format!("{err:?}"))) {
@@ -1036,7 +1192,33 @@ fn main() {
                     }
                 };
             final_logs.extend(contract_debug_logs);
-            final_logs.extend(exec_logs);
+            final_logs.extend(exec_output.logs);
+
+            let ledger_changes = match catch_unwind_safe(|| {
+                collect_ledger_changes(&sim_host.inner, has_soroban_ext, &rw_footprint_keys)
+            }) {
+                Ok(Ok(changes)) => changes,
+                Ok(Err(err_msg)) => {
+                    emit_panic_response(
+                        format!("Host storage retrieval failed: {err_msg}"),
+                        source_mapper.as_ref(),
+                        &harness_logs,
+                        &lcov_report,
+                        &lcov_report_path,
+                    );
+                    return;
+                }
+                Err(panic_msg) => {
+                    emit_panic_response(
+                        panic_msg,
+                        source_mapper.as_ref(),
+                        &harness_logs,
+                        &lcov_report,
+                        &lcov_report_path,
+                    );
+                    return;
+                }
+            };
 
             if let Some(required_fee) = mocked_required_fee_stroops(
                 &request,
@@ -1073,6 +1255,10 @@ fn main() {
                         linear_memory_dump: None,
                         asset_anomalies: vec![],
                         pprof_profile: pprof_profile_b64.clone(),
+                        return_value: None,
+                        contract_events: vec![],
+                        ledger_changes: None,
+                        host_error: None,
                     };
 
                     ipc::response::emit_response(&response);
@@ -1103,12 +1289,17 @@ fn main() {
                 linear_memory_dump: None,
                 asset_anomalies: asset_tracker.finalize(),
                 pprof_profile: pprof_profile_b64.clone(),
+                return_value: exec_output.return_value,
+                contract_events,
+                ledger_changes,
+                host_error: None,
             };
 
             ipc::response::emit_response(&response);
         }
         Ok(Err(host_error)) => {
             // Host error during execution (e.g., contract trap, validation failure)
+            let host_err_code = format_host_error(&host_error);
             let error_debug = format!("{:?}", host_error);
             let _error_msg = format!("{:?}", host_error);
             let decoded_msg = decode_error(&error_debug);
@@ -1134,6 +1325,7 @@ fn main() {
                     "Contract execution failed with host error: {}",
                     decoded_msg
                 )),
+                host_error: host_err_code.clone(),
             };
 
             let _source_location = wasm_trace.offset().and_then(|offset| {
@@ -1225,6 +1417,7 @@ fn main() {
                 error_type: "HostError".to_string(),
                 message: format!("{:?}", host_error),
                 details: Some(details),
+                host_error: host_err_code.clone(),
             };
 
             let error_msg = format!("{:?}", host_error);
@@ -1268,6 +1461,10 @@ fn main() {
                 linear_memory_dump: None,
                 asset_anomalies: vec![],
                 pprof_profile: pprof_profile_b64.clone(),
+                return_value: None,
+                contract_events: vec![],
+                ledger_changes: None,
+                host_error: host_err_code,
             };
             ipc::response::emit_response(&response);
         }
@@ -1327,6 +1524,10 @@ fn main() {
                 linear_memory_dump: None,
                 asset_anomalies: vec![],
                 pprof_profile: pprof_profile_b64.clone(),
+                return_value: None,
+                contract_events: vec![],
+                ledger_changes: None,
+                host_error: None,
             };
             ipc::response::emit_response(&response);
         }
@@ -2046,5 +2247,159 @@ mod budget_flamegraph_tests {
         assert_eq!(cost_type_area("Bn254Pairing"), "crypto");
         assert_eq!(cost_type_area("ValSer"), "serialization");
         assert_eq!(cost_type_area("Int256Mul"), "host");
+    }
+}
+
+#[cfg(test)]
+mod golden_fields_tests {
+    use super::*;
+    use base64::engine::general_purpose::STANDARD;
+    use soroban_env_host::events::{Events, HostEvent};
+    use soroban_env_host::xdr::{
+        ContractDataDurability, ContractDataEntry, ContractEvent, ContractEventBody,
+        ContractEventType, ContractEventV0, ContractId, ExtensionPoint, Hash, LedgerEntry,
+        LedgerEntryData, LedgerEntryExt, LedgerKey, LedgerKeyContractData, Limits, ScAddress,
+        ScErrorCode, ScErrorType, ScVal, VecM, WriteXdr,
+    };
+
+    #[test]
+    fn format_host_error_matches_sc_error_variants() {
+        let contract_err = runner::SimHostError::Host(soroban_env_host::HostError::from(
+            soroban_env_host::Error::from_contract_error(9),
+        ));
+        assert_eq!(
+            format_host_error(&contract_err).as_deref(),
+            Some("Contract, #9")
+        );
+
+        let budget_err = runner::SimHostError::Host(soroban_env_host::HostError::from(
+            soroban_env_host::Error::from_type_and_code(
+                ScErrorType::Budget,
+                ScErrorCode::ExceededLimit,
+            ),
+        ));
+        assert_eq!(
+            format_host_error(&budget_err).as_deref(),
+            Some("Budget, ExceededLimit")
+        );
+
+        let non_host = runner::SimHostError::Panic("boom".to_string());
+        assert_eq!(format_host_error(&non_host), None);
+    }
+
+    #[test]
+    fn collect_contract_events_keeps_order_and_skips_diagnostic_or_failed() {
+        let make_ev = |type_: ContractEventType, failed: bool, val: u32| -> HostEvent {
+            HostEvent {
+                failed_call: failed,
+                event: ContractEvent {
+                    ext: ExtensionPoint::V0,
+                    contract_id: Some(ContractId(Hash([1u8; 32]))),
+                    type_,
+                    body: ContractEventBody::V0(ContractEventV0 {
+                        topics: VecM::default(),
+                        data: ScVal::U32(val),
+                    }),
+                },
+            }
+        };
+
+        let first = make_ev(ContractEventType::Contract, false, 1);
+        let diag = make_ev(ContractEventType::Diagnostic, false, 2);
+        let rolled_back = make_ev(ContractEventType::Contract, true, 3);
+        let system = make_ev(ContractEventType::System, false, 4);
+
+        let encoded = collect_contract_events(&Events(vec![
+            first.clone(),
+            diag,
+            rolled_back,
+            system.clone(),
+        ]))
+        .expect("contract events should serialize");
+
+        assert_eq!(
+            encoded,
+            vec![
+                STANDARD.encode(first.event.to_xdr(Limits::none()).unwrap()),
+                STANDARD.encode(system.event.to_xdr(Limits::none()).unwrap()),
+            ]
+        );
+    }
+
+    #[test]
+    fn collect_ledger_changes_tracks_updated_deleted_and_ignores_readonly() {
+        let make_cd_key = |id: u8| -> LedgerKey {
+            LedgerKey::ContractData(LedgerKeyContractData {
+                contract: ScAddress::Contract(ContractId(Hash([id; 32]))),
+                key: ScVal::U32(u32::from(id)),
+                durability: ContractDataDurability::Persistent,
+            })
+        };
+        let make_cd_entry = |id: u8, val: u32| -> LedgerEntry {
+            LedgerEntry {
+                last_modified_ledger_seq: 10,
+                data: LedgerEntryData::ContractData(ContractDataEntry {
+                    ext: ExtensionPoint::V0,
+                    contract: ScAddress::Contract(ContractId(Hash([id; 32]))),
+                    key: ScVal::U32(u32::from(id)),
+                    durability: ContractDataDurability::Persistent,
+                    val: ScVal::U32(val),
+                }),
+                ext: LedgerEntryExt::V0,
+            }
+        };
+
+        let updated_key = make_cd_key(1);
+        let deleted_key = make_cd_key(2);
+        let ro_key = make_cd_key(3);
+
+        let mut entries = HashMap::new();
+        entries.insert(
+            STANDARD.encode(updated_key.to_xdr(Limits::none()).unwrap()),
+            STANDARD.encode(make_cd_entry(1, 100).to_xdr(Limits::none()).unwrap()),
+        );
+        entries.insert(
+            STANDARD.encode(ro_key.to_xdr(Limits::none()).unwrap()),
+            STANDARD.encode(make_cd_entry(3, 300).to_xdr(Limits::none()).unwrap()),
+        );
+
+        let mut sim_host = runner::SimHost::new(HostConfig::default());
+        load_ledger_entries(&mut sim_host, &entries, None).unwrap();
+        sim_host
+            .set_declared_footprint(vec![
+                (
+                    updated_key.clone(),
+                    soroban_env_host::storage::AccessType::ReadWrite,
+                ),
+                (
+                    deleted_key.clone(),
+                    soroban_env_host::storage::AccessType::ReadWrite,
+                ),
+                (
+                    ro_key.clone(),
+                    soroban_env_host::storage::AccessType::ReadOnly,
+                ),
+            ])
+            .unwrap();
+
+        let changes = collect_ledger_changes(
+            &sim_host.inner,
+            true,
+            &[updated_key.clone(), deleted_key.clone()],
+        )
+        .unwrap()
+        .expect("soroban tx should return ledger_changes map");
+
+        assert_eq!(changes.len(), 2);
+        let updated_b64 = STANDARD.encode(updated_key.to_xdr(Limits::none()).unwrap());
+        let deleted_b64 = STANDARD.encode(deleted_key.to_xdr(Limits::none()).unwrap());
+        let ro_b64 = STANDARD.encode(ro_key.to_xdr(Limits::none()).unwrap());
+
+        assert!(changes.get(&updated_b64).and_then(|v| v.as_ref()).is_some());
+        assert_eq!(changes.get(&deleted_b64), Some(&None));
+        assert!(!changes.contains_key(&ro_b64));
+        assert!(collect_ledger_changes(&sim_host.inner, false, &[])
+            .unwrap()
+            .is_none());
     }
 }

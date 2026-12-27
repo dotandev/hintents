@@ -4,16 +4,23 @@
 package simulator
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
+	"sort"
+	"strings"
 	"testing"
 	"time"
 
 	ierrors "github.com/dotandev/hintents/internal/errors"
 	"github.com/dotandev/hintents/internal/rpc"
+	"github.com/stellar/go-stellar-sdk/xdr"
 )
 
 // goldenNetworkPassphrase returns the passphrase of the network a fixture was
@@ -45,6 +52,14 @@ func goldenNetworkPassphrase(network string) string {
 // network id: the two testnet fixtures that used to diverge with
 // Auth/InvalidAction on require_auth now replay successfully, as on chain.
 var knownLimitations = map[string]string{}
+
+// knownFieldLimitations tracks per-field divergences on a golden fixture whose
+// overall outcome and remaining fields still match the chain.
+var knownFieldLimitations = map[string]map[string]string{
+	"255181d413307b6e466f5b146f8d37d503f3b08207ccf2b0afe86f6a335d16c9": {
+		"contract_events": "ROADMAP.md §1.3 (no archival ledger-state source): set_scores derives emitted score_change events from 39 ReadOnly oracle entries captured at ledger 5536376 (after tx execution at 5536050) because unmodified ReadOnly pre-state is absent from result_meta_xdr; return_value and all 13 RW ledger_changes still match.",
+	},
+}
 
 // TestGoldenReplay asserts that replaying each fixture in testdata/golden/
 // through the real erst-sim binary produces the same success/failure outcome
@@ -136,15 +151,289 @@ func TestGoldenReplay(t *testing.T) {
 				return
 			}
 
-			if gotSuccessful != fixture.Expected.Successful {
-				var status string
-				if resp != nil {
-					status = resp.Status
+			fieldDiffs := compareGoldenFields(fixture.Expected, resp, err)
+			fieldLimits := knownFieldLimitations[fixture.TxHash]
+			for field, reason := range fieldLimits {
+				if len(fieldDiffs.byField[field]) == 0 {
+					t.Errorf("fixture %s has %s listed in knownFieldLimitations (%s), "+
+						"but replay now matches — remove this entry so it's asserted normally",
+						fixture.TxHash, field, reason)
+				} else {
+					t.Logf("known field limitation (%s): %s (currently: %s)",
+						field, reason, strings.Join(fieldDiffs.byField[field], "; "))
 				}
-				t.Fatalf("replay of %s: local result was successful=%v (status=%q, err=%v), "+
-					"but the network recorded successful=%v",
-					fixture.TxHash, gotSuccessful, status, err, fixture.Expected.Successful)
+			}
+
+			for _, field := range goldenFieldOrder {
+				if _, skipKnown := fieldLimits[field]; skipKnown {
+					continue
+				}
+				for _, diff := range fieldDiffs.byField[field] {
+					t.Errorf("replay of %s: %s", fixture.TxHash, diff)
+				}
 			}
 		})
 	}
+}
+
+var goldenFieldOrder = []string{
+	"successful",
+	"return_value",
+	"contract_events",
+	"ledger_changes",
+	"error",
+}
+
+type goldenDiffReport struct {
+	byField map[string][]string
+}
+
+func (r *goldenDiffReport) add(field, msg string) {
+	r.byField[field] = append(r.byField[field], msg)
+}
+
+func compareGoldenFields(expected GoldenExpected, resp *SimulationResponse, runErr error) goldenDiffReport {
+	report := goldenDiffReport{
+		byField: make(map[string][]string),
+	}
+
+	gotSuccessful := runErr == nil
+	if gotSuccessful != expected.Successful {
+		var status string
+		if resp != nil {
+			status = resp.Status
+		}
+		report.add("successful", fmt.Sprintf(
+			"successful=%v (status=%q, err=%v), want successful=%v",
+			gotSuccessful, status, runErr, expected.Successful,
+		))
+	}
+
+	if expected.ReturnValue != "" {
+		if resp == nil {
+			report.add("return_value", fmt.Sprintf(
+				"no simulation response (err=%v), want return_value=%q",
+				runErr, expected.ReturnValue,
+			))
+		} else if resp.ReturnValue != expected.ReturnValue {
+			report.add("return_value", fmt.Sprintf(
+				"return_value=%q, want %q",
+				resp.ReturnValue, expected.ReturnValue,
+			))
+		}
+	}
+
+	if expected.ContractEvents != nil {
+		wantEvents := *expected.ContractEvents
+		if resp == nil {
+			report.add("contract_events", fmt.Sprintf(
+				"no simulation response (err=%v), want %d contract events",
+				runErr, len(wantEvents),
+			))
+		} else {
+			compareContractEvents(&report, wantEvents, resp.ContractEvents)
+		}
+	}
+
+	if expected.LedgerChanges != nil {
+		wantChanges := *expected.LedgerChanges
+		if resp == nil {
+			report.add("ledger_changes", fmt.Sprintf(
+				"no simulation response (err=%v), want %d RW ledger entries",
+				runErr, len(wantChanges),
+			))
+		} else {
+			compareLedgerChanges(&report, wantChanges, resp.LedgerChanges)
+		}
+	}
+
+	if expected.Error != "" {
+		gotErr := extractReplayHostError(resp, runErr)
+		if gotErr != expected.Error {
+			report.add("error", fmt.Sprintf(
+				"host error=%q (raw err=%v), want %q",
+				gotErr, runErr, expected.Error,
+			))
+		}
+	}
+
+	return report
+}
+
+func compareContractEvents(report *goldenDiffReport, want, got []string) {
+	if len(got) != len(want) {
+		report.add("contract_events", fmt.Sprintf(
+			"event count=%d, want %d",
+			len(got), len(want),
+		))
+	}
+	shared := len(want)
+	if len(got) < shared {
+		shared = len(got)
+	}
+	for i := 0; i < shared; i++ {
+		if got[i] != want[i] {
+			report.add("contract_events", fmt.Sprintf(
+				"contract_events[%d]=%q, want %q",
+				i, got[i], want[i],
+			))
+		}
+	}
+	for i := shared; i < len(got); i++ {
+		report.add("contract_events", fmt.Sprintf(
+			"unexpected extra contract_events[%d]=%q",
+			i, got[i],
+		))
+	}
+	for i := shared; i < len(want); i++ {
+		report.add("contract_events", fmt.Sprintf(
+			"missing contract_events[%d]=%q",
+			i, want[i],
+		))
+	}
+}
+
+func compareLedgerChanges(report *goldenDiffReport, want, got map[string]*string) {
+	if got == nil && len(want) > 0 {
+		report.add("ledger_changes", fmt.Sprintf(
+			"ledger_changes is nil, want %d RW footprint entries",
+			len(want),
+		))
+		return
+	}
+
+	wantKeys := make([]string, 0, len(want))
+	for k := range want {
+		wantKeys = append(wantKeys, k)
+	}
+	sort.Strings(wantKeys)
+
+	for _, k := range wantKeys {
+		wantVal := want[k]
+		gotVal, exists := got[k]
+		if !exists {
+			report.add("ledger_changes", fmt.Sprintf(
+				"missing RW key %s (want %s)",
+				k, formatLedgerEntryPtr(wantVal),
+			))
+			continue
+		}
+		equal, err := ledgerEntryStatesEqual(wantVal, gotVal)
+		if err != nil {
+			report.add("ledger_changes", fmt.Sprintf(
+				"RW key %s comparison error: %v",
+				k, err,
+			))
+			continue
+		}
+		if !equal {
+			report.add("ledger_changes", fmt.Sprintf(
+				"RW key %s mismatch: got %s, want %s",
+				k, formatLedgerEntryPtr(gotVal), formatLedgerEntryPtr(wantVal),
+			))
+		}
+	}
+
+	var extraKeys []string
+	for k := range got {
+		if _, expectedKey := want[k]; !expectedKey {
+			extraKeys = append(extraKeys, k)
+		}
+	}
+	sort.Strings(extraKeys)
+	for _, k := range extraKeys {
+		report.add("ledger_changes", fmt.Sprintf(
+			"unexpected extra RW key %s (%s)",
+			k, formatLedgerEntryPtr(got[k]),
+		))
+	}
+}
+
+func formatLedgerEntryPtr(val *string) string {
+	if val == nil {
+		return "<deleted>"
+	}
+	return *val
+}
+
+// ledgerEntryStatesEqual compares two post-state LedgerEntry XDR strings (or
+// nil for deleted entries). soroban-env-host leaves LastModifiedLedgerSeq at 0
+// because stellar-core sets it when committing the ledger, so that metadata
+// field is normalized when the raw base64 strings differ.
+func ledgerEntryStatesEqual(want, got *string) (bool, error) {
+	if want == nil && got == nil {
+		return true, nil
+	}
+	if want == nil || got == nil {
+		return false, nil
+	}
+	if *want == *got {
+		return true, nil
+	}
+
+	wantBytes, err := normalizeLedgerEntryForCompare(*want)
+	if err != nil {
+		return false, fmt.Errorf("want entry: %w", err)
+	}
+	gotBytes, err := normalizeLedgerEntryForCompare(*got)
+	if err != nil {
+		return false, fmt.Errorf("got entry: %w", err)
+	}
+	return bytes.Equal(wantBytes, gotBytes), nil
+}
+
+func normalizeLedgerEntryForCompare(b64 string) ([]byte, error) {
+	raw, err := base64.StdEncoding.DecodeString(b64)
+	if err != nil {
+		return nil, err
+	}
+	var entry xdr.LedgerEntry
+	if err := entry.UnmarshalBinary(raw); err != nil {
+		return nil, err
+	}
+	entry.LastModifiedLedgerSeq = 0
+	return entry.MarshalBinary()
+}
+
+var hostErrorDebugPattern = regexp.MustCompile(`Error\(([A-Za-z0-9_]+,\s*(?:#\d+|[A-Za-z0-9_]+))\)`)
+
+func extractReplayHostError(resp *SimulationResponse, runErr error) string {
+	if resp != nil {
+		if resp.HostError != "" {
+			return resp.HostError
+		}
+		if resp.Error != "" {
+			if code := extractHostErrorFromString(resp.Error); code != "" {
+				return code
+			}
+		}
+	}
+	if runErr != nil {
+		return extractHostErrorFromString(runErr.Error())
+	}
+	return ""
+}
+
+func extractHostErrorFromString(raw string) string {
+	for idx := 0; idx < len(raw); idx++ {
+		if raw[idx] != '{' {
+			continue
+		}
+		var structured StructuredError
+		dec := json.NewDecoder(strings.NewReader(raw[idx:]))
+		if err := dec.Decode(&structured); err == nil {
+			if structured.HostError != "" {
+				return structured.HostError
+			}
+			if structured.Message != "" {
+				if match := hostErrorDebugPattern.FindStringSubmatch(structured.Message); len(match) == 2 {
+					return match[1]
+				}
+			}
+		}
+	}
+	if match := hostErrorDebugPattern.FindStringSubmatch(raw); len(match) == 2 {
+		return match[1]
+	}
+	return ""
 }

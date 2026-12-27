@@ -633,6 +633,7 @@ mod contract_execution_tests {
             error_type: "HostError".to_string(),
             message: format!("{:?}", simulated_trap),
             details: Some("Contract execution failed: out of gas".to_string()),
+            host_error: Some("Budget, ExceededLimit".to_string()),
         };
 
         assert_eq!(structured_error.error_type, "HostError");
@@ -646,6 +647,7 @@ mod contract_execution_tests {
             error_type: "HostError".to_string(),
             message: "Invalid operation".to_string(),
             details: Some("Contract attempted to perform an invalid operation".to_string()),
+            host_error: None,
         };
 
         let json = serde_json::to_string(&structured_error).unwrap();
@@ -748,6 +750,7 @@ mod contract_execution_tests {
                  This occurred in function 'get_user_data' at contract address 0x1234..."
                     .to_string(),
             ),
+            host_error: None,
         };
 
         let json = serde_json::to_string(&error).unwrap();

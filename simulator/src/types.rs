@@ -132,6 +132,14 @@ pub struct SimulationResponse {
     /// Base64-encoded pprof protobuf data when `pprof_output_path` is set.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pprof_profile: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub return_value: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub contract_events: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ledger_changes: Option<std::collections::HashMap<String, Option<String>>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub host_error: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -175,6 +183,8 @@ pub struct StructuredError {
     pub error_type: String,
     pub message: String,
     pub details: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub host_error: Option<String>,
 }
 
 /// Captures the ledger state at a specific point in time during simulation.
