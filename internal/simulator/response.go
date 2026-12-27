@@ -25,6 +25,18 @@ type SimulationResponse struct {
 	WasmOffset         *uint64              `json:"wasm_offset,omitempty"`
 	LinearMemoryDump   string               `json:"linear_memory_dump,omitempty"`
 	AssetAnomalies     []AssetAnomaly       `json:"asset_anomalies,omitempty"`
+	ReturnValue        string               `json:"return_value,omitempty"`
+	ContractEvents     []string             `json:"contract_events,omitempty"`
+	LedgerChanges      map[string]*string   `json:"ledger_changes,omitempty"`
+	HostError          string               `json:"host_error,omitempty"`
+}
+
+// StructuredError mirrors the Rust simulator's structured JSON error payload.
+type StructuredError struct {
+	ErrorType string `json:"error_type"`
+	Message   string `json:"message"`
+	Details   string `json:"details,omitempty"`
+	HostError string `json:"host_error,omitempty"`
 }
 
 type AssetAnomaly struct {

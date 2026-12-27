@@ -111,11 +111,28 @@ fn response_blobs(response: &SimulationResponse) -> Vec<(&'static str, &str)> {
     if let Some(value) = &response.pprof_profile {
         blobs.push(("pprof_profile", value.as_str()));
     }
+    if let Some(value) = &response.return_value {
+        blobs.push(("return_value", value.as_str()));
+    }
+    if let Some(value) = &response.host_error {
+        blobs.push(("host_error", value.as_str()));
+    }
     for log in &response.logs {
         blobs.push(("logs", log.as_str()));
     }
     for event in &response.events {
         blobs.push(("events", event.as_str()));
+    }
+    for event in &response.contract_events {
+        blobs.push(("contract_events", event.as_str()));
+    }
+    if let Some(changes) = &response.ledger_changes {
+        for (key, value) in changes {
+            blobs.push(("ledger_changes", key.as_str()));
+            if let Some(entry) = value {
+                blobs.push(("ledger_changes", entry.as_str()));
+            }
+        }
     }
     blobs
 }
@@ -207,6 +224,10 @@ mod tests {
             linear_memory_dump: None,
             asset_anomalies: vec![],
             pprof_profile: None,
+            return_value: None,
+            contract_events: vec![],
+            ledger_changes: None,
+            host_error: None,
         }
     }
 
