@@ -8,7 +8,6 @@ bin/
 
 # --- OS/System Files ---
 .DS_Store
-.env
 .env.example
 .cursorrules
 Thumbs.db
@@ -39,7 +38,6 @@ ishus.py
 create_phase9.py
 .gemini/
 .idea/
-.vscode/
 .next/
 
 # Temporary docs/notes
@@ -169,3 +167,4 @@ coverage.html
 !internal/simulator/perf_baseline.json
 !testdata/golden/*.json
 !scripts/*.py
+config.bat
