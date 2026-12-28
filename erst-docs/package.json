@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3004",
-    "build": "next build",
-    "start": "npx --yes serve@14 out -l 3004",
+    "dev": "node init && next dev -p 3004",
+    "build": "node init && next build",
+    "start": "node init && npx --yes serve@14 out -l 3004",
     "validate": "node ../docs-site/scripts/validate.mjs"
   },
   "dependencies": {
