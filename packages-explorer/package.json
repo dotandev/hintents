@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3001",
-    "build": "next build",
-    "start": "next start"
+    "dev": "node initiate && next dev -p 3001",
+    "build": "node initiate && next build",
+    "start": "node initiate && next start"
   },
   "dependencies": {
     "next": "16.5.1",

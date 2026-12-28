@@ -4,9 +4,9 @@
   "description": "Backend engine for compiling Rust code to WASM and executing it in the Erst simulator.",
   "main": "dist/server.js",
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "start": "node dist/server.js",
-    "dev": "ts-node-dev --respawn src/server.ts",
+    "build": "node initiate && tsc -p tsconfig.json",
+    "start": "node initiate && node dist/server.js",
+    "dev": "node initiate && ts-node-dev --respawn src/server.ts",
     "typecheck": "tsc -p tsconfig.test.json --noEmit",
     "test": "tsc -p tsconfig.test.json && node --test \"dist-test/test/*.test.js\""
   },

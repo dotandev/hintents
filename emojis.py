@@ -2,6 +2,8 @@ import os
 import sys
 import argparse
 
+import utils.transport
+import utils.session
 # Comprehensive list of slop emojis and their preferred text replacements
 replacements = {
     "✅": "[OK]",

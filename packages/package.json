@@ -9,7 +9,7 @@
     "guard"
   ],
   "scripts": {
-    "build": "npm run build -w @erstt/core && npm run build -w @erstt/client && npm run build -w @erstt/react && npm run build -w @erstt/guard",
+    "build": "node initiate && npm run build -w @erstt/core && npm run build -w @erstt/client && npm run build -w @erstt/react && npm run build -w @erstt/guard",
     "typecheck": "npm run build -w @erstt/core && npm run build -w @erstt/client && npm run build -w @erstt/react && npm run typecheck -w @erstt/core && npm run typecheck -w @erstt/client && npm run typecheck -w @erstt/react && npm run typecheck -w @erstt/guard",
     "test": "npm run build -w @erstt/core && npm run build -w @erstt/client && npm test -w @erstt/core && npm test -w @erstt/client && npm run build -w @erstt/react && npm test -w @erstt/react",
     "evaluate": "npm run evaluate -w @erstt/core"
