@@ -1095,11 +1095,7 @@ fn main() {
                 budget_usage: Some(budget_usage),
                 stack_trace: None,
                 wasm_offset: None,
-                // If a WASM with debug symbols was provided, expose the first
-                // mappable source location so callers can correlate failures.
-                source_location: source_mapper
-                    .as_ref()
-                    .and_then(|m| m.map_wasm_offset_to_source(0)),
+                source_location: None,
                 linear_memory_dump: None,
                 asset_anomalies: asset_tracker.finalize(),
                 pprof_profile: pprof_profile_b64.clone(),
