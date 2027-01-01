@@ -1083,7 +1083,7 @@ func runLocalWasmReplayOnce(ctx context.Context, runner simulator.RunnerInterfac
 
 	if len(resp.Events) > 0 {
 		fmt.Printf("%s Events:\n", visualizer.Symbol("events"))
-		for _, event := range resp.Events {
+		for _, event := range simulator.EventTexts(resp.Events) {
 			if deprecatedFn, ok := findDeprecatedHostFunction(event); ok {
 				fmt.Printf("  %s %s %s\n", event, visualizer.Warning(), visualizer.Colorize("deprecated host fn: "+deprecatedFn, "yellow"))
 				continue
@@ -1576,14 +1576,14 @@ func diffResults(res1, res2 *simulator.SimulationResponse, net1, net2 string) {
 
 			if inRes1 {
 				ev1Raw = res1.Events[i]
-				ev1Display = visualizer.Colorize(ev1Raw, "red")
+				ev1Display = visualizer.Colorize(simulator.EventText(ev1Raw), "red")
 			} else {
 				ev1Raw = ""
 				ev1Display = visualizer.Colorize("<missing>", "red")
 			}
 			if inRes2 {
 				ev2Raw = res2.Events[i]
-				ev2Display = visualizer.Colorize(ev2Raw, "green")
+				ev2Display = visualizer.Colorize(simulator.EventText(ev2Raw), "green")
 			} else {
 				ev2Raw = ""
 				ev2Display = visualizer.Colorize("<missing>", "red")

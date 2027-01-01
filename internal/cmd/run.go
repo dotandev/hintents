@@ -290,7 +290,7 @@ func executeLoadedContract(ctx context.Context, path string, wasmBytes []byte, e
 		return fmt.Errorf("contract call failed")
 	}
 	fmt.Printf("%s Call succeeded\n", visualizer.Success())
-	for _, ev := range resp.Events {
+	for _, ev := range simulator.EventTexts(resp.Events) {
 		fmt.Printf("  %s\n", ev)
 	}
 	return nil

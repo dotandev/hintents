@@ -6,11 +6,14 @@ package simulator
 import "github.com/dotandev/hintents/internal/authtrace"
 
 type SimulationResponse struct {
-	Status             string               `json:"status"`
-	Error              string               `json:"error,omitempty"`
-	ErrorCode          string               `json:"error_code,omitempty"`
-	LCOVReport         string               `json:"lcov_report,omitempty"`
-	LCOVReportPath     string               `json:"lcov_report_path,omitempty"`
+	Status         string `json:"status"`
+	Error          string `json:"error,omitempty"`
+	ErrorCode      string `json:"error_code,omitempty"`
+	LCOVReport     string `json:"lcov_report,omitempty"`
+	LCOVReportPath string `json:"lcov_report_path,omitempty"`
+	// Events holds base64 DiagnosticEvent XDR, one per event in emission order.
+	// Entry i is the same event as DiagnosticEvents[i]. Decode an entry with
+	// DecodeEventXDR, or use EventText to show it to a person.
 	Events             []string             `json:"events,omitempty"`
 	DiagnosticEvents   []DiagnosticEvent    `json:"diagnostic_events,omitempty"`
 	Logs               []string             `json:"logs,omitempty"`

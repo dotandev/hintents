@@ -9,6 +9,7 @@ import (
 	"math/big"
 	"strings"
 
+	"github.com/dotandev/hintents/internal/simulator"
 	"github.com/stellar/go-stellar-sdk/xdr"
 )
 
@@ -54,6 +55,12 @@ func NewDetector() *Detector {
 // Analyze performs security checks on transaction data
 func (d *Detector) Analyze(envelopeXdr, resultMetaXdr string, events []string, logs []string) []Finding {
 	d.findings = make([]Finding, 0)
+
+	// The checks below match on text, so work on the readable form of each
+	// event. Verbose runs repeat the events in the logs; drop those copies so
+	// the findings do not depend on the log level.
+	events = simulator.EventTexts(events)
+	logs = simulator.WithoutEventLogs(logs)
 
 	// Decode envelope
 	envelope, err := decodeEnvelope(envelopeXdr)
