@@ -6,6 +6,10 @@ package trace
 import (
 	"fmt"
 	"strings"
+
+	"github.com/dotandev/hintents/internal/simulator"
+	"github.com/stellar/go-stellar-sdk/strkey"
+	"github.com/stellar/go-stellar-sdk/xdr"
 )
 
 // SimulationResponse represents a simulation response (to avoid import cycle)
@@ -113,6 +117,12 @@ func parseEvent(id, event string) *TraceNode {
 // parseEventWith parses a single event string, allocating its node with newNode.
 func parseEventWith(newNode traceNodeFactory, id, event string) *TraceNode {
 	node := newNode(id, "event")
+	if decoded, err := simulator.DecodeEventXDR(event); err == nil {
+		fillEventNode(node, event, decoded)
+		return node
+	}
+
+	// Not XDR: free text from an older recording.
 	node.EventData = event
 
 	// Try to extract contract ID and function from event
@@ -147,6 +157,37 @@ func parseEventWith(newNode traceNodeFactory, id, event string) *TraceNode {
 	}
 
 	return node
+}
+
+// fillEventNode describes a decoded simulator event in node.
+func fillEventNode(node *TraceNode, encoded string, decoded xdr.DiagnosticEvent) {
+	node.EventData = simulator.EventText(encoded)
+	if id := decoded.Event.ContractId; id != nil {
+		if address, err := strkey.Encode(strkey.VersionByteContract, id[:]); err == nil {
+			node.ContractID = address
+		}
+	}
+
+	topics := decoded.Event.Body.V0.Topics
+	if len(topics) == 0 {
+		return
+	}
+	// Host events are [fn_call, callee, function] and [fn_return, function].
+	if name, ok := topics[0].GetSym(); ok {
+		index := map[xdr.ScSymbol]int{"fn_call": 2, "fn_return": 1}[name]
+		if index > 0 && index < len(topics) {
+			if function, ok := topics[index].GetSym(); ok {
+				node.Function = string(function)
+			}
+		}
+	}
+	for _, topic := range topics {
+		if topic.Type == xdr.ScValTypeScvError {
+			node.Type = "error"
+			node.Error = simulator.ScValText(topic)
+			return
+		}
+	}
 }
 
 // CreateMockTrace creates a mock trace tree for testing.

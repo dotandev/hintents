@@ -7,6 +7,7 @@ mod config;
 mod context;
 mod debug_host_fn;
 mod events;
+mod footprint_report;
 mod gas_optimizer;
 mod git_detector;
 mod host;
@@ -88,6 +89,7 @@ fn send_error(msg: String) {
         asset_anomalies: vec![],
         pprof_profile: None,
         ledger_changes: vec![],
+        footprint_report: None,
     };
     ipc::response::emit_response(&res);
     std::process::exit(1);
@@ -119,6 +121,7 @@ fn emit_runner_error(error: runner::SimHostError) {
         asset_anomalies: vec![],
         pprof_profile: None,
         ledger_changes: vec![],
+        footprint_report: None,
     };
     ipc::response::emit_response(&response);
 }
@@ -197,6 +200,7 @@ fn emit_panic_response(
         asset_anomalies: vec![],
         pprof_profile: None,
         ledger_changes: vec![],
+        footprint_report: None,
     };
     ipc::response::emit_response(&response);
 }
@@ -375,6 +379,46 @@ fn execute_operations(
     })
 }
 
+/// Compares the transaction's declared footprint with the keys the host
+/// touched (see [`footprint_report`]). Only for a single
+/// `InvokeHostFunction` operation with a declared footprint; `None` when
+/// there is nothing to report or the recording run fails.
+fn build_footprint_report(
+    sim_host: &runner::SimHost,
+    envelope: &soroban_env_host::xdr::TransactionEnvelope,
+    operations: &[Operation],
+    tx_source: &soroban_env_host::xdr::AccountId,
+    request: &SimulationRequest,
+    outcome: footprint_report::ReplayOutcome,
+) -> Option<footprint_report::FootprintReport> {
+    let declared = replay::declared_footprint(envelope);
+    if declared.is_empty() {
+        return None;
+    }
+    let [op] = operations else {
+        return None;
+    };
+    let OperationBody::InvokeHostFunction(invoke_op) = &op.body else {
+        return None;
+    };
+    // Mirror the replay: enforce authorization only with the real network id.
+    let enforce_auth = request.network_passphrase.is_some();
+    let source = replay::operation_source_account(op.source_account.as_ref(), tx_source);
+    let recorded = match sim_host.record_footprint(
+        &invoke_op.host_function,
+        &source,
+        enforce_auth.then(|| invoke_op.auth.to_vec()),
+    ) {
+        Ok(footprint) => footprint,
+        Err(error) => {
+            tracing::warn!(%error, "footprint recording run failed; no footprint report");
+            return None;
+        }
+    };
+    let report = footprint_report::compare_footprints(&declared, &recorded, outcome, !enforce_auth);
+    (!report.is_empty()).then_some(report)
+}
+
 fn rollback_failed_execution(
     sim_host: &mut runner::SimHost,
     before: &snapshot::LedgerSnapshot,
@@ -390,6 +434,20 @@ fn rollback_failed_execution(
 fn scval_to_xdr_base64(val: &soroban_env_host::xdr::ScVal) -> String {
     base64::engine::general_purpose::STANDARD.encode(
         val.to_xdr(soroban_env_host::xdr::Limits::none())
+            .unwrap_or_default(),
+    )
+}
+
+/// Encode a host event as base64 `DiagnosticEvent` XDR, the form SDKs decode
+/// with `xdr.DiagnosticEvent.fromXDR`.
+fn event_to_xdr_base64(event: &soroban_env_host::events::HostEvent) -> String {
+    let diagnostic = soroban_env_host::xdr::DiagnosticEvent {
+        in_successful_contract_call: !event.failed_call,
+        event: event.event.clone(),
+    };
+    base64::engine::general_purpose::STANDARD.encode(
+        diagnostic
+            .to_xdr(soroban_env_host::xdr::Limits::none())
             .unwrap_or_default(),
     )
 }
@@ -603,6 +661,7 @@ fn main() {
             asset_anomalies: vec![],
             pprof_profile: None,
             ledger_changes: vec![],
+            footprint_report: None,
         };
         tracing::error!("Failed to read stdin: {}", e);
         ipc::response::emit_response(&res);
@@ -663,6 +722,7 @@ fn main() {
                 asset_anomalies: vec![],
                 pprof_profile: pprof_b64,
                 ledger_changes: vec![],
+                footprint_report: None,
             };
             ipc::response::emit_response(&res);
             return;
@@ -747,19 +807,6 @@ fn main() {
         send_error(format!("Failed to set ledger context: {e}"));
         return;
     }
-
-    // --- START: Local WASM Loading Integration (Issue #70) ---
-    if let Some(path) = &request.wasm_path {
-        match wasm::load_wasm_from_path(path) {
-            Ok(_wasm_bytes) => {
-                // `upload_contract_wasm` is crate-private in recent host versions.
-                // We still validate local WASM readability here.
-                eprintln!("Successfully loaded local WASM from path");
-            }
-            Err(e) => send_error(format!("Local WASM loading failed: {}", e)),
-        }
-    }
-    // --- END: Local WASM Loading Integration ---
 
     // Populate Host Storage
     // Populate Host Storage — resolve ledger entries (plain or zstd-compressed).
@@ -850,6 +897,18 @@ fn main() {
         send_error(format!("Failed to roll back transaction state: {error}"));
         return;
     }
+
+    // Runs after the rollback: the recording pass starts from the pre-state.
+    let replay_footprint_report = match &result {
+        Ok(Ok(_)) => Some(footprint_report::ReplayOutcome::Succeeded),
+        Ok(Err(_)) => Some(footprint_report::ReplayOutcome::Failed),
+        Err(_) => None,
+    }
+    .and_then(|outcome| {
+        build_footprint_report(
+            &sim_host, &envelope, operations, &tx_source, &request, outcome,
+        )
+    });
 
     let (budget, cpu_insns, mem_bytes) = match budget_result {
         Ok(values) => values,
@@ -947,7 +1006,15 @@ fn main() {
                 logs: exec_logs,
                 ledger_changes,
             } = exec_output;
-            let mut asset_tracker = asset_tracker::AssetTracker::new(request.enable_asset_safety);
+            let mut asset_tracker = asset_tracker::AssetTracker::new(
+                request.enable_asset_safety,
+                resolved_entries.as_ref(),
+            );
+
+            // The Debug text of each event is only useful to a person reading a
+            // verbose run, so it goes to the logs and only at debug level.
+            let verbose_events = tracing::enabled!(tracing::Level::DEBUG);
+            let mut event_debug_logs: Vec<String> = Vec::new();
 
             let (events, diagnostic_events): (Vec<String>, Vec<DiagnosticEvent>) =
                 match catch_unwind_safe(|| sim_host.events().map_err(|err| format!("{err:?}"))) {
@@ -956,6 +1023,8 @@ fn main() {
                         let diag_events: Vec<DiagnosticEvent> = (evs.0)
                             .iter()
                             .map(|event| {
+                                asset_tracker.record_event(event);
+
                                 let event_type = match event.event.type_ {
                                     soroban_env_host::xdr::ContractEventType::Contract => {
                                         "contract".to_string()
@@ -977,22 +1046,6 @@ fn main() {
                                             v0.topics.iter().map(scval_to_xdr_base64).collect();
                                         let data = scval_to_xdr_base64(&v0.data);
 
-                                        // Attempt to track assets if this looks like a token event
-                                        if topics.len() >= 2 && request.enable_asset_safety {
-                                            // Decoded event names are usually the second topic, we just do a heuristic
-                                            let function_topic =
-                                                format!("{:?}", v0.topics.first().unwrap());
-                                            if function_topic.contains("transfer") {
-                                                // mock tracking for MVP demo
-                                                asset_tracker
-                                                    .record_transfer("sender", "receiver", 100);
-                                            } else if function_topic.contains("mint") {
-                                                asset_tracker.record_mint("receiver", 100, true);
-                                            } else if function_topic.contains("burn") {
-                                                asset_tracker.record_burn("sender", 100);
-                                            }
-                                        }
-
                                         (topics, data)
                                     }
                                 };
@@ -1000,8 +1053,10 @@ fn main() {
                                 let wasm_instruction = extract_wasm_instruction(&topics, &data);
                                 let metadata =
                                     events::build_snapshot_metadata(cpu_insns, topics.len() as u32);
-                                raw_events
-                                    .push(format!("{:?} [snapshot_id={}]", event, metadata.id));
+                                raw_events.push(event_to_xdr_base64(event));
+                                if verbose_events {
+                                    event_debug_logs.push(format!("[event] {event:?}"));
+                                }
                                 DiagnosticEvent {
                                     event_type,
                                     contract_id,
@@ -1106,6 +1161,7 @@ fn main() {
                     }
                 };
             final_logs.extend(contract_debug_logs);
+            final_logs.extend(event_debug_logs);
             final_logs.extend(exec_logs);
 
             if let Some(required_fee) = mocked_required_fee_stroops(
@@ -1144,6 +1200,7 @@ fn main() {
                         asset_anomalies: vec![],
                         pprof_profile: pprof_profile_b64.clone(),
                         ledger_changes: vec![],
+                        footprint_report: None,
                     };
 
                     ipc::response::emit_response(&response);
@@ -1166,15 +1223,12 @@ fn main() {
                 budget_usage: Some(budget_usage),
                 stack_trace: None,
                 wasm_offset: None,
-                // If a WASM with debug symbols was provided, expose the first
-                // mappable source location so callers can correlate failures.
-                source_location: source_mapper
-                    .as_ref()
-                    .and_then(|m| m.map_wasm_offset_to_source(0)),
+                source_location: None,
                 linear_memory_dump: None,
                 asset_anomalies: asset_tracker.finalize(),
                 pprof_profile: pprof_profile_b64.clone(),
                 ledger_changes,
+                footprint_report: replay_footprint_report,
             };
 
             ipc::response::emit_response(&response);
@@ -1341,6 +1395,7 @@ fn main() {
                 asset_anomalies: vec![],
                 pprof_profile: pprof_profile_b64.clone(),
                 ledger_changes: vec![],
+                footprint_report: replay_footprint_report,
             };
             ipc::response::emit_response(&response);
         }
@@ -1401,6 +1456,7 @@ fn main() {
                 asset_anomalies: vec![],
                 pprof_profile: pprof_profile_b64.clone(),
                 ledger_changes: vec![],
+                footprint_report: None,
             };
             ipc::response::emit_response(&response);
         }
@@ -1683,6 +1739,38 @@ mod tests {
             categorized[0].event.in_successful_contract_call,
             "a successful call MUST be marked as a successful contract call"
         );
+    }
+
+    #[test]
+    fn test_event_to_xdr_base64_round_trips() {
+        use soroban_env_host::events::HostEvent;
+        use soroban_env_host::xdr::{
+            ContractEvent, ContractEventBody, ContractEventType, ContractEventV0, ContractId,
+            DiagnosticEvent, ExtensionPoint, Hash, Limits, ScVal,
+        };
+
+        for failed_call in [false, true] {
+            let host_event = HostEvent {
+                failed_call,
+                event: ContractEvent {
+                    ext: ExtensionPoint::V0,
+                    contract_id: Some(ContractId(Hash([7; 32]))),
+                    type_: ContractEventType::Contract,
+                    body: ContractEventBody::V0(ContractEventV0 {
+                        topics: vec![ScVal::U32(1)].try_into().unwrap(),
+                        data: ScVal::Bool(true),
+                    }),
+                },
+            };
+
+            let bytes = base64::engine::general_purpose::STANDARD
+                .decode(event_to_xdr_base64(&host_event))
+                .expect("events entry should be base64");
+            let decoded = DiagnosticEvent::from_xdr(bytes, Limits::none())
+                .expect("events entry should be DiagnosticEvent XDR");
+            assert_eq!(decoded.in_successful_contract_call, !failed_call);
+            assert_eq!(decoded.event, host_event.event);
+        }
     }
 
     /// categorize_events must correctly map ContractEventType variants to their
@@ -2281,6 +2369,256 @@ mod ttl_operation_tests {
             vec!["Skipping Inflation: classic operation, not replayed".to_string()]
         );
         assert!(output.ledger_changes.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod footprint_report_tests {
+    use super::*;
+    use footprint_report::ReplayOutcome;
+    use sha2::{Digest, Sha256};
+    use soroban_env_host::xdr::{
+        AccountId, ContractCodeCostInputs, ContractCodeEntry, ContractCodeEntryExt,
+        ContractCodeEntryV1, ContractDataDurability, ContractId, ExtensionPoint, Hash,
+        HostFunction, InvokeHostFunctionOp, LedgerEntry, LedgerEntryData, LedgerEntryExt,
+        LedgerFootprint, LedgerKey, LedgerKeyContractCode, LedgerKeyContractData, Limits, Memo,
+        MuxedAccount, Preconditions, PublicKey, ScAddress, ScEnvMetaEntry,
+        ScEnvMetaEntryInterfaceVersion, ScSymbol, ScVal, SequenceNumber, SorobanResources,
+        SorobanTransactionData, SorobanTransactionDataExt, Transaction, TransactionEnvelope,
+        TransactionExt, TransactionV1Envelope, Uint256, VecM,
+    };
+
+    const LEDGER: u32 = 1_000;
+
+    fn request() -> SimulationRequest {
+        serde_json::from_value(serde_json::json!({
+            "envelope_xdr": "",
+            "result_meta_xdr": "",
+            "enable_optimization_advisor": false,
+        }))
+        .expect("minimal request should deserialize")
+    }
+
+    fn source() -> AccountId {
+        AccountId(PublicKey::PublicKeyTypeEd25519(Uint256([7u8; 32])))
+    }
+
+    /// The smallest module the host accepts as contract code: no functions,
+    /// only the `contractenvmetav0` section naming this host's protocol.
+    fn minimal_contract_wasm() -> Vec<u8> {
+        let meta = ScEnvMetaEntry::ScEnvMetaKindInterfaceVersion(ScEnvMetaEntryInterfaceVersion {
+            protocol: runner::host_protocol_version(),
+            pre_release: 0,
+        })
+        .to_xdr(Limits::none())
+        .unwrap();
+        let name = b"contractenvmetav0";
+        let mut section = vec![u8::try_from(name.len()).unwrap()];
+        section.extend_from_slice(name);
+        section.extend_from_slice(&meta);
+        let mut wasm = b"\0asm\x01\0\0\0".to_vec();
+        wasm.push(0); // custom section
+        wasm.push(u8::try_from(section.len()).unwrap());
+        wasm.extend_from_slice(&section);
+        wasm
+    }
+
+    fn code_key(wasm: &[u8]) -> LedgerKey {
+        LedgerKey::ContractCode(LedgerKeyContractCode {
+            hash: Hash(Sha256::digest(wasm).into()),
+        })
+    }
+
+    fn config_key() -> LedgerKey {
+        LedgerKey::ContractData(LedgerKeyContractData {
+            contract: ScAddress::Contract(ContractId(Hash([3u8; 32]))),
+            key: ScVal::Symbol(ScSymbol("Config".try_into().unwrap())),
+            durability: ContractDataDurability::Persistent,
+        })
+    }
+
+    fn upload_op(wasm: &[u8]) -> Operation {
+        Operation {
+            source_account: None,
+            body: OperationBody::InvokeHostFunction(InvokeHostFunctionOp {
+                host_function: HostFunction::UploadContractWasm(wasm.to_vec().try_into().unwrap()),
+                auth: VecM::default(),
+            }),
+        }
+    }
+
+    fn envelope(
+        op: Operation,
+        read_only: Vec<LedgerKey>,
+        read_write: Vec<LedgerKey>,
+    ) -> TransactionEnvelope {
+        TransactionEnvelope::Tx(TransactionV1Envelope {
+            tx: Transaction {
+                source_account: MuxedAccount::Ed25519(Uint256([7u8; 32])),
+                fee: 1_000_000,
+                seq_num: SequenceNumber(1),
+                cond: Preconditions::None,
+                memo: Memo::None,
+                operations: vec![op].try_into().unwrap(),
+                ext: TransactionExt::V1(SorobanTransactionData {
+                    ext: SorobanTransactionDataExt::V0,
+                    resources: SorobanResources {
+                        footprint: LedgerFootprint {
+                            read_only: read_only.try_into().unwrap(),
+                            read_write: read_write.try_into().unwrap(),
+                        },
+                        instructions: 0,
+                        disk_read_bytes: 0,
+                        write_bytes: 0,
+                    },
+                    resource_fee: 0,
+                }),
+            },
+            signatures: VecM::default(),
+        })
+    }
+
+    fn host(existing_code: Option<&[u8]>) -> runner::SimHost {
+        let mut sim_host = runner::SimHost::new(HostConfig::default());
+        sim_host.set_ledger_context(LEDGER, None, None).unwrap();
+        if let Some(wasm) = existing_code {
+            let LedgerKey::ContractCode(k) = code_key(wasm) else {
+                unreachable!()
+            };
+            sim_host
+                .set_ledger_entry(
+                    code_key(wasm),
+                    LedgerEntry {
+                        last_modified_ledger_seq: 1,
+                        // Stored the way the host stores it (V1 with the cost
+                        // inputs it parses from this module, which counts the
+                        // meta section as one data segment), so uploading it
+                        // again has nothing to rewrite.
+                        data: LedgerEntryData::ContractCode(ContractCodeEntry {
+                            ext: ContractCodeEntryExt::V1(ContractCodeEntryV1 {
+                                ext: ExtensionPoint::V0,
+                                cost_inputs: ContractCodeCostInputs {
+                                    ext: ExtensionPoint::V0,
+                                    n_instructions: 0,
+                                    n_functions: 0,
+                                    n_globals: 0,
+                                    n_table_entries: 0,
+                                    n_types: 0,
+                                    n_data_segments: 1,
+                                    n_elem_segments: 0,
+                                    n_imports: 0,
+                                    n_exports: 0,
+                                    n_data_segment_bytes: 29,
+                                },
+                            }),
+                            hash: k.hash,
+                            code: wasm.to_vec().try_into().unwrap(),
+                        }),
+                        ext: LedgerEntryExt::V0,
+                    },
+                )
+                .unwrap();
+        }
+        sim_host
+    }
+
+    fn replay(
+        sim_host: &mut runner::SimHost,
+        env: &TransactionEnvelope,
+    ) -> Result<ExecutionOutput, runner::SimHostError> {
+        sim_host
+            .set_declared_footprint(replay::declared_footprint(env))
+            .unwrap();
+        let TransactionEnvelope::Tx(tx) = env else {
+            unreachable!()
+        };
+        execute_operations(
+            sim_host,
+            &tx.tx.operations,
+            replay::soroban_footprint(env),
+            &source(),
+            &request(),
+            &mut CoverageTracker::default(),
+        )
+    }
+
+    #[test]
+    fn reports_an_extra_read_only_key_and_a_read_write_key_that_is_only_read() {
+        let wasm = minimal_contract_wasm();
+        // The code already exists, so uploading it again only reads its key,
+        // and nothing reads the Config entry.
+        let mut sim_host = host(Some(&wasm));
+        let env = envelope(upload_op(&wasm), vec![config_key()], vec![code_key(&wasm)]);
+        replay(&mut sim_host, &env).expect("the over-declared upload still succeeds");
+
+        let TransactionEnvelope::Tx(tx) = &env else {
+            unreachable!()
+        };
+        let report = build_footprint_report(
+            &sim_host,
+            &env,
+            &tx.tx.operations,
+            &source(),
+            &request(),
+            ReplayOutcome::Succeeded,
+        )
+        .expect("the footprint is wrong, so there is a report");
+
+        assert_eq!(report.unused.len(), 1);
+        assert_eq!(report.unused[0].key_type, "ContractData");
+        assert_eq!(report.unused[0].data_key.as_deref(), Some("Config"));
+        assert_eq!(report.unused[0].declared_access, "read_only");
+        assert_eq!(report.downgradable.len(), 1);
+        assert_eq!(report.downgradable[0].key_type, "ContractCode");
+        assert_eq!(report.downgradable[0].declared_access, "read_write");
+        assert!(report.write_to_read_only.is_empty());
+    }
+
+    #[test]
+    fn reports_the_read_only_key_whose_write_failed() {
+        let wasm = minimal_contract_wasm();
+        // New code is written, but the footprint declares its key read-only.
+        let mut sim_host = host(None);
+        let env = envelope(upload_op(&wasm), vec![code_key(&wasm)], vec![]);
+        replay(&mut sim_host, &env).expect_err("writing a read-only key fails on chain");
+
+        let TransactionEnvelope::Tx(tx) = &env else {
+            unreachable!()
+        };
+        let report = build_footprint_report(
+            &sim_host,
+            &env,
+            &tx.tx.operations,
+            &source(),
+            &request(),
+            ReplayOutcome::Failed,
+        )
+        .expect("the failed write is reported");
+
+        assert_eq!(report.write_to_read_only.len(), 1);
+        assert_eq!(report.write_to_read_only[0].key_type, "ContractCode");
+        assert!(report.unused.is_empty() && report.downgradable.is_empty());
+    }
+
+    #[test]
+    fn an_exact_footprint_gives_no_report() {
+        let wasm = minimal_contract_wasm();
+        let mut sim_host = host(None);
+        let env = envelope(upload_op(&wasm), vec![], vec![code_key(&wasm)]);
+        replay(&mut sim_host, &env).expect("upload succeeds");
+
+        let TransactionEnvelope::Tx(tx) = &env else {
+            unreachable!()
+        };
+        assert!(build_footprint_report(
+            &sim_host,
+            &env,
+            &tx.tx.operations,
+            &source(),
+            &request(),
+            ReplayOutcome::Succeeded,
+        )
+        .is_none());
     }
 }
 

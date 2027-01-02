@@ -30,7 +30,9 @@ pub struct SimulationRequest {
     #[serde(default)]
     pub ledger_entries_zstd: Option<String>,
     pub contract_wasm: Option<String>,
-    pub wasm_path: Option<String>, // Added for local loading
+    /// Path of the contract WASM; only used as the source-file name in LCOV
+    /// coverage reports. Local builds are injected by the Go side.
+    pub wasm_path: Option<String>,
     #[serde(default)]
     pub no_cache: bool,
     pub enable_optimization_advisor: bool,
@@ -113,6 +115,8 @@ pub struct SimulationResponse {
     pub lcov_report: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lcov_report_path: Option<String>,
+    /// Base64 `DiagnosticEvent` XDR, one per event in emission order. Entry `i`
+    /// is the same event as `diagnostic_events[i]`, which has its snapshot ID.
     pub events: Vec<String>,
     pub diagnostic_events: Vec<DiagnosticEvent>,
     pub categorized_events: Vec<CategorizedEvent>,
@@ -136,6 +140,10 @@ pub struct SimulationResponse {
     /// `RestoreFootprint` operations.
     #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub ledger_changes: Vec<crate::storage::TtlChange>,
+    /// Declared footprint keys whose use did not match their declaration;
+    /// omitted when there are none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub footprint_report: Option<crate::footprint_report::FootprintReport>,
 }
 
 #[derive(Debug, Serialize)]

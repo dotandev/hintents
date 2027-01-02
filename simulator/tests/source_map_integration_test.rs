@@ -15,12 +15,17 @@
 //! The fixture WASM is synthesised in-memory using `gimli::write` so no binary
 //! file needs to be committed and no external toolchain is required at test time.
 
+use base64::Engine as _;
 use erst_sim::source_mapper::SourceMapper;
 use gimli::write::{
     Address, DebugLineStrOffsets, DebugStrOffsets, EndianVec, LineProgram, LineString, Sections,
 };
 use gimli::{EndianSlice, LineEncoding, LittleEndian, SectionId};
 use object::{Object, ObjectSection};
+use serde_json::{json, Value};
+use soroban_env_host::xdr::{Limits, TransactionEnvelope, TransactionV1Envelope, WriteXdr};
+use std::io::Write as _;
+use std::process::{Command, Stdio};
 
 // Address in the fixture that maps to src/test.rs:42
 const CRASH_ADDR: u64 = 0x1000;
@@ -33,20 +38,24 @@ const CRASH_ADDR: u64 = 0x1000;
 /// - `.debug_line` — a DWARF32/v4 line program mapping `CRASH_ADDR` to
 ///   `src/test.rs` line 42.
 fn build_wasm_fixture() -> Vec<u8> {
-    let debug_line_bytes = build_debug_line_section();
-    let debug_abbrev_bytes = build_debug_abbrev_section();
-    let debug_info_bytes = build_debug_info_section();
-
     let mut wasm = vec![0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00];
-    wasm.extend(wasm_custom_section(b".debug_abbrev", &debug_abbrev_bytes));
-    wasm.extend(wasm_custom_section(b".debug_info", &debug_info_bytes));
-    wasm.extend(wasm_custom_section(b".debug_line", &debug_line_bytes));
+    append_debug_sections(&mut wasm, CRASH_ADDR, "src/test.rs", 42);
     wasm
 }
 
+fn append_debug_sections(wasm: &mut Vec<u8>, addr: u64, file: &str, line: u64) {
+    let debug_line_bytes = build_debug_line_section(addr, file, line);
+    let debug_abbrev_bytes = build_debug_abbrev_section();
+    let debug_info_bytes = build_debug_info_section();
+
+    wasm.extend(wasm_custom_section(b".debug_abbrev", &debug_abbrev_bytes));
+    wasm.extend(wasm_custom_section(b".debug_info", &debug_info_bytes));
+    wasm.extend(wasm_custom_section(b".debug_line", &debug_line_bytes));
+}
+
 /// Emits a DWARF32/v4 `.debug_line` section using `gimli::write` where
-/// `CRASH_ADDR` → `src/test.rs` line 42.
-fn build_debug_line_section() -> Vec<u8> {
+/// `addr` → `file` line `line`.
+fn build_debug_line_section(addr: u64, file: &str, line: u64) -> Vec<u8> {
     let encoding = gimli::Encoding {
         format: gimli::Format::Dwarf32,
         version: 4,
@@ -55,23 +64,23 @@ fn build_debug_line_section() -> Vec<u8> {
 
     // The compilation directory is empty; the comp_file carries the full relative path.
     let comp_dir = LineString::String(b"".to_vec());
-    let comp_file = LineString::String(b"src/test.rs".to_vec());
+    let comp_file = LineString::String(file.as_bytes().to_vec());
 
     let mut program =
         LineProgram::new(encoding, LineEncoding::default(), comp_dir, comp_file, None);
 
-    // Explicitly add "src/test.rs" to the file names table.
+    // Explicitly add `file` to the file names table.
     // comp_file in LineProgram::new is not written to the file_names section
     // automatically; only files added via add_file appear in the header.
     let dir_id = program.default_directory();
-    let file_id = program.add_file(LineString::String(b"src/test.rs".to_vec()), dir_id, None);
+    let file_id = program.add_file(LineString::String(file.as_bytes().to_vec()), dir_id, None);
 
-    // Emit one sequence: CRASH_ADDR → src/test.rs:42.
+    // Emit one sequence: addr → file:line.
     // end_sequence takes an address_offset relative to the sequence start,
     // not an absolute address.
-    program.begin_sequence(Some(Address::Constant(CRASH_ADDR)));
+    program.begin_sequence(Some(Address::Constant(addr)));
     program.row().file = file_id;
-    program.row().line = 42;
+    program.row().line = line;
     program.generate_row();
     program.end_sequence(4); // sequence spans 4 bytes past the first instruction
 
@@ -263,5 +272,74 @@ fn source_map_wasm_without_symbols_yields_none() {
     assert!(
         mapper.map_wasm_offset_to_source(CRASH_ADDR).is_none(),
         "lookup on a symbol-free WASM must return None"
+    );
+}
+
+#[test]
+fn successful_replay_with_debug_symbols_returns_null_source_location() {
+    let mut wasm = wat::parse_str(r#"(module (func (export "ok") (result i32) i32.const 1))"#)
+        .expect("valid WAT module");
+    append_debug_sections(&mut wasm, 0, "src/lib.rs", 10);
+
+    // Confirm the fixture maps WASM offset 0 so the test actually exercises
+    // the former offset-0 fallback on success.
+    let mapper = SourceMapper::new_with_options(wasm.clone(), true);
+    assert!(mapper.has_debug_symbols());
+    assert!(
+        mapper.map_wasm_offset_to_source(0).is_some(),
+        "fixture must map offset 0 to a source line"
+    );
+
+    let envelope = TransactionEnvelope::Tx(TransactionV1Envelope::default());
+    let envelope_bytes = envelope
+        .to_xdr(Limits::none())
+        .expect("default TransactionEnvelope should encode to XDR");
+
+    let request = json!({
+        "envelope_xdr": base64::engine::general_purpose::STANDARD.encode(envelope_bytes),
+        "result_meta_xdr": "",
+        "enable_optimization_advisor": false,
+        "contract_wasm": base64::engine::general_purpose::STANDARD.encode(&wasm),
+        "no_cache": true,
+    });
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_erst-sim"))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("failed to spawn erst-sim binary");
+
+    child
+        .stdin
+        .take()
+        .expect("stdin pipe should exist")
+        .write_all(request.to_string().as_bytes())
+        .expect("failed to write request JSON to erst-sim stdin");
+
+    let output = child
+        .wait_with_output()
+        .expect("failed to wait on erst-sim process");
+    let stdout = String::from_utf8(output.stdout).expect("stdout must be UTF-8");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        output.status.success(),
+        "expected erst-sim to succeed, status={:?}, stdout={stdout:?}, stderr={stderr:?}",
+        output.status
+    );
+
+    let resp: Value = serde_json::from_str(&stdout).unwrap_or_else(|err| {
+        panic!("invalid JSON from erst-sim ({err}): stdout={stdout:?}, stderr={stderr:?}");
+    });
+
+    assert_eq!(
+        resp.get("status").and_then(Value::as_str),
+        Some("success"),
+        "expected successful status: {resp}"
+    );
+    assert!(
+        resp["source_location"].is_null(),
+        "successful replay must return source_location: null, got: {}",
+        resp["source_location"]
     );
 }

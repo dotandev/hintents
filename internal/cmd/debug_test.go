@@ -4,9 +4,11 @@
 package cmd
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"testing"
@@ -367,4 +369,59 @@ func buildTestEnvelopeXdr(t *testing.T) string { //nolint:unused // Reserved for
 	assert.NoError(t, err)
 
 	return base64.StdEncoding.EncodeToString(envelopeBytes)
+}
+
+func captureStdoutForResult(t *testing.T, fn func()) string {
+	t.Helper()
+
+	origStdout := os.Stdout
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatalf("failed to create stdout pipe: %v", err)
+	}
+	os.Stdout = w
+	defer func() {
+		os.Stdout = origStdout
+	}()
+
+	fn()
+
+	_ = w.Close()
+	os.Stdout = origStdout
+
+	var buf bytes.Buffer
+	if _, err := io.Copy(&buf, r); err != nil {
+		t.Fatalf("failed to read captured stdout: %v", err)
+	}
+	_ = r.Close()
+	return buf.String()
+}
+
+func TestPrintSimulationResult_SkipsSourceLocationOnSuccess(t *testing.T) {
+	t.Setenv("NO_COLOR", "1")
+
+	loc := &simulator.SourceLocation{
+		File:   "src/lib.rs",
+		Line:   10,
+		Column: 4,
+	}
+
+	successOut := captureStdoutForResult(t, func() {
+		printSimulationResult("testnet", &simulator.SimulationResponse{
+			Status:         "success",
+			SourceLocation: loc,
+		})
+	})
+	assert.NotContains(t, successOut, "Location:")
+	assert.NotContains(t, successOut, "src/lib.rs:10")
+
+	errorOut := captureStdoutForResult(t, func() {
+		printSimulationResult("testnet", &simulator.SimulationResponse{
+			Status:         "error",
+			Error:          "execution trapped",
+			SourceLocation: loc,
+		})
+	})
+	assert.Contains(t, errorOut, "Location:")
+	assert.Contains(t, errorOut, "src/lib.rs:10")
 }
