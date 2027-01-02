@@ -337,7 +337,7 @@ func printVerboseResponse(label string, resp *simulator.SimulationResponse) {
 	}
 	fmt.Printf("  Events : %d\n", len(resp.Events))
 	fmt.Printf("  DiagEvt: %d\n", len(resp.DiagnosticEvents))
-	for _, e := range resp.Events {
+	for _, e := range simulator.EventTexts(resp.Events) {
 		fmt.Printf("    • %s\n", e)
 	}
 	if resp.BudgetUsage != nil {

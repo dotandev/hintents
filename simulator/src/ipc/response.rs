@@ -208,6 +208,7 @@ mod tests {
             asset_anomalies: vec![],
             pprof_profile: None,
             resource_fee: None,
+            footprint_report: None,
         }
     }
 

@@ -6,11 +6,14 @@ package simulator
 import "github.com/dotandev/hintents/internal/authtrace"
 
 type SimulationResponse struct {
-	Status             string               `json:"status"`
-	Error              string               `json:"error,omitempty"`
-	ErrorCode          string               `json:"error_code,omitempty"`
-	LCOVReport         string               `json:"lcov_report,omitempty"`
-	LCOVReportPath     string               `json:"lcov_report_path,omitempty"`
+	Status         string `json:"status"`
+	Error          string `json:"error,omitempty"`
+	ErrorCode      string `json:"error_code,omitempty"`
+	LCOVReport     string `json:"lcov_report,omitempty"`
+	LCOVReportPath string `json:"lcov_report_path,omitempty"`
+	// Events holds base64 DiagnosticEvent XDR, one per event in emission order.
+	// Entry i is the same event as DiagnosticEvents[i]. Decode an entry with
+	// DecodeEventXDR, or use EventText to show it to a person.
 	Events             []string             `json:"events,omitempty"`
 	DiagnosticEvents   []DiagnosticEvent    `json:"diagnostic_events,omitempty"`
 	Logs               []string             `json:"logs,omitempty"`
@@ -26,6 +29,7 @@ type SimulationResponse struct {
 	LinearMemoryDump   string               `json:"linear_memory_dump,omitempty"`
 	AssetAnomalies     []AssetAnomaly       `json:"asset_anomalies,omitempty"`
 	ResourceFee        *ResourceFeeReport   `json:"resource_fee,omitempty"`
+	FootprintReport    *FootprintReport     `json:"footprint_report,omitempty"`
 }
 
 // ErrCodeInsufficientRefundableFee is the error_code reported when the
@@ -62,11 +66,44 @@ type ResourceFeeReport struct {
 	Resources     FeeResources  `json:"resources"`
 }
 
+// FootprintReport lists declared footprint keys whose use during the replay
+// did not match their declaration. The simulator omits it when there are none.
+type FootprintReport struct {
+	// Unused are declared keys the host never accessed: read bytes and fee
+	// paid for nothing.
+	Unused []FootprintKey `json:"unused,omitempty"`
+	// Downgradable are keys declared read-write that were only read: write
+	// fee and contention paid for nothing.
+	Downgradable []FootprintKey `json:"downgradable,omitempty"`
+	// WriteToReadOnly are keys declared read-only that the transaction wrote,
+	// which fails on chain. Only reported for failed replays.
+	WriteToReadOnly []FootprintKey `json:"write_to_read_only,omitempty"`
+}
+
+// IsEmpty reports whether the report has no findings.
+func (r *FootprintReport) IsEmpty() bool {
+	return r == nil || len(r.Unused)+len(r.Downgradable)+len(r.WriteToReadOnly) == 0
+}
+
+// FootprintKey is one footprint ledger key, decoded for display.
+type FootprintKey struct {
+	Key            string `json:"key"`
+	KeyType        string `json:"key_type"`
+	DeclaredAccess string `json:"declared_access"`
+	ContractID     string `json:"contract_id,omitempty"`
+	DataKey        string `json:"data_key,omitempty"`
+	Durability     string `json:"durability,omitempty"`
+	Account        string `json:"account,omitempty"`
+	Asset          string `json:"asset,omitempty"`
+	Description    string `json:"description"`
+}
+
 type AssetAnomaly struct {
 	AnomalyType string `json:"anomaly_type"`
 	ContractID  string `json:"contract_id"`
-	Amount      int64  `json:"amount"`
-	Message     string `json:"message"`
+	// Amount is a decimal string: SEP-41 amounts are i128 and overflow int64.
+	Amount  string `json:"amount"`
+	Message string `json:"message"`
 }
 
 type OptimizationTip struct {

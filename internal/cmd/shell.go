@@ -240,7 +240,7 @@ func handleInvoke(ctx context.Context, session *shell.Session, args []string) er
 	}
 	if len(result.Events) > 0 {
 		fmt.Printf("  Events: %d\n", len(result.Events))
-		for i, event := range result.Events {
+		for i, event := range simulator.EventTexts(result.Events) {
 			fmt.Printf("    [%d] %s\n", i, event)
 		}
 	}

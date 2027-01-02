@@ -59,7 +59,7 @@ The authoritative definitions are `internal/simulator/request.go` and `response.
 {
   "status": "success",
   "error": null,
-  "events": ["..."],
+  "events": ["<base64 DiagnosticEvent XDR>"],
   "logs": ["..."]
 }
 ```
@@ -69,7 +69,8 @@ The authoritative definitions are `internal/simulator/request.go` and `response.
 | `status` | string | `success` or `error` |
 | `error` | string or null | Error message when `status` is `error` |
 | `error_code` | string | Structured error code, when the simulator provides one |
-| `events`, `diagnostic_events` | arrays | Diagnostic events |
+| `events` | array of base64 | Base64 `DiagnosticEvent` XDR, one per event in emission order. Decode with `xdr.DiagnosticEvent.fromXDR(entry, "base64")` |
+| `diagnostic_events` | array | The same events in the same order, split into fields, with `snapshot_id` |
 | `logs` | array | Execution logs |
 | `budget_usage` | object | `cpu_instructions`, `memory_bytes`, `operations_count`, their limits and usage percentages |
 | `categorized_events` | array | Events grouped by category |
@@ -79,7 +80,7 @@ The authoritative definitions are `internal/simulator/request.go` and `response.
 | `source_location` | object | `file`, `line`, `column` from DWARF, when available |
 | `wasm_offset` | uint64 | Offset of the trapping instruction |
 | `linear_memory_dump` | string, base64 | Linear memory at the failure point |
-| `asset_anomalies` | array | Asset-safety findings |
+| `asset_anomalies` | array | Asset-safety findings: `anomaly_type`, `contract_id` of the token, `amount` as a decimal string, `message` |
 | `lcov_report`, `lcov_report_path` | string | Coverage report, inline or as a path |
 | `flamegraph` | string | Flamegraph payload |
 | `protocol_version` | uint32 | Protocol version used |

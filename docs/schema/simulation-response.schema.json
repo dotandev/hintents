@@ -41,7 +41,7 @@
       "items": {
         "type": "string"
       },
-      "description": "Array of event strings for backward compatibility"
+      "description": "Base64-encoded DiagnosticEvent XDR, one per event in emission order"
     },
     "diagnostic_events": {
       "type": "array",
