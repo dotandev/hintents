@@ -16,5 +16,8 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "overrides": {
+    "axios": "^1.23.0"
   }
 }
