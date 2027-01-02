@@ -187,6 +187,22 @@ pub fn soroban_data(envelope: &TransactionEnvelope) -> Option<&SorobanTransactio
     }
 }
 
+/// Transaction size the network charges for. A fee-bump transaction is charged
+/// for its inner transaction's envelope, not for the fee-bump wrapper.
+fn transaction_size_bytes(envelope: &TransactionEnvelope) -> u32 {
+    let encoded = match envelope {
+        TransactionEnvelope::TxFeeBump(bump) => match &bump.tx.inner_tx {
+            FeeBumpTransactionInnerTx::Tx(inner) => {
+                TransactionEnvelope::Tx(inner.clone()).to_xdr(Limits::none())
+            }
+        },
+        _ => envelope.to_xdr(Limits::none()),
+    };
+    encoded
+        .map(|b| u32::try_from(b.len()).unwrap_or(u32::MAX))
+        .unwrap_or(0)
+}
+
 fn is_soroban_key(key: &LedgerKey) -> bool {
     matches!(
         key,
@@ -391,10 +407,7 @@ pub fn compute_resource_fee_report(
     ledger_sequence: u32,
 ) -> Option<ResourceFeeReport> {
     let data = soroban_data(envelope)?;
-    let tx_size = envelope
-        .to_xdr(Limits::none())
-        .map(|b| u32::try_from(b.len()).unwrap_or(u32::MAX))
-        .unwrap_or(0);
+    let tx_size = transaction_size_bytes(envelope);
     let fee_config = FeeConfiguration::from(&config.fee_configuration);
     let rent_config = RentFeeConfiguration::from(&config.rent_fee_configuration);
 
@@ -662,6 +675,31 @@ mod tests {
             .failure_message()
             .unwrap()
             .contains("txSOROBAN_INVALID"));
+    }
+
+    #[test]
+    fn fee_bump_is_charged_for_the_inner_transaction() {
+        use soroban_env_host::xdr::{
+            FeeBumpTransaction, FeeBumpTransactionEnvelope, FeeBumpTransactionExt, MuxedAccount,
+            Uint256, VecM,
+        };
+        let inner = envelope_with_resource_fee(1_000_000);
+        let TransactionEnvelope::Tx(v1) = &inner else {
+            unreachable!()
+        };
+        let bump = TransactionEnvelope::TxFeeBump(FeeBumpTransactionEnvelope {
+            tx: FeeBumpTransaction {
+                fee_source: MuxedAccount::Ed25519(Uint256([9u8; 32])),
+                fee: 2_000_000,
+                inner_tx: FeeBumpTransactionInnerTx::Tx(v1.clone()),
+                ext: FeeBumpTransactionExt::V0,
+            },
+            signatures: VecM::default(),
+        });
+        assert_eq!(
+            compute_resource_fee_report(&bump, &fee_config(), &[], 0, 1),
+            compute_resource_fee_report(&inner, &fee_config(), &[], 0, 1)
+        );
     }
 
     #[test]

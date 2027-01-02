@@ -1203,7 +1203,13 @@ fn main() {
                         vec![]
                     }
                 };
-                let ledger_seq = cfg.ledger_sequence.or(request.ledger_sequence).unwrap_or(0);
+                // Without an explicit ledger use the one the host ran in: rent is
+                // charged from it, so a wrong value inflates the fee.
+                let ledger_seq = cfg
+                    .ledger_sequence
+                    .or(request.ledger_sequence)
+                    .or_else(|| sim_host.get_ledger_sequence())
+                    .unwrap_or(0);
                 fees::compute_resource_fee_report(
                     &envelope,
                     cfg,
