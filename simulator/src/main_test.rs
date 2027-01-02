@@ -76,6 +76,7 @@ mod restore_preamble_tests {
             ledger_sequence: None,
             protocol_version: None,
             network_passphrase: None,
+            resource_fee_config: None,
         };
         // Simulate main logic: inject restore_preamble into host storage
         let sim_host = crate::runner::SimHost::new(crate::runner::HostConfig::default());

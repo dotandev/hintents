@@ -526,13 +526,22 @@ mod contract_execution_tests {
             ledger_sequence: None,
             protocol_version: None,
             network_passphrase: None,
+            resource_fee_config: None,
         };
         let source = soroban_env_host::xdr::AccountId(
             soroban_env_host::xdr::PublicKey::PublicKeyTypeEd25519(soroban_env_host::xdr::Uint256(
                 [0u8; 32],
             )),
         );
-        let result = execute_operations(&sim_host, &operations, &source, &request, &mut coverage);
+        let mut return_values_size = 0u32;
+        let result = execute_operations(
+            &sim_host,
+            &operations,
+            &source,
+            &request,
+            &mut coverage,
+            &mut return_values_size,
+        );
         assert!(result.is_ok());
 
         let logs = result.unwrap();

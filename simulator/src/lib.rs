@@ -5,6 +5,7 @@
 
 pub mod asset_tracker;
 pub mod context;
+pub mod fees;
 pub mod footprint_report;
 pub mod gas_optimizer;
 pub mod git_detector;

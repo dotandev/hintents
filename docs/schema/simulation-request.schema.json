@@ -61,6 +61,92 @@
           "description": "Fixed cost for Ed25519 operations"
         }
       }
+    },
+    "FeeConfiguration": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Mirror of soroban_env_host::fees::FeeConfiguration",
+      "required": ["fee_per_instruction_increment", "fee_per_disk_read_entry", "fee_per_write_entry", "fee_per_disk_read_1kb", "fee_per_write_1kb", "fee_per_historical_1kb", "fee_per_contract_event_1kb", "fee_per_transaction_size_1kb"],
+      "properties": {
+        "fee_per_instruction_increment": {
+          "type": "integer",
+          "description": "Fee per 10000 instructions"
+        },
+        "fee_per_disk_read_entry": {
+          "type": "integer",
+          "description": "Fee per entry read from disk"
+        },
+        "fee_per_write_entry": {
+          "type": "integer",
+          "description": "Fee per entry written"
+        },
+        "fee_per_disk_read_1kb": {
+          "type": "integer",
+          "description": "Fee per 1KB read from disk"
+        },
+        "fee_per_write_1kb": {
+          "type": "integer",
+          "description": "Fee per 1KB written"
+        },
+        "fee_per_historical_1kb": {
+          "type": "integer",
+          "description": "Fee per 1KB written to history"
+        },
+        "fee_per_contract_event_1kb": {
+          "type": "integer",
+          "description": "Fee per 1KB of contract events"
+        },
+        "fee_per_transaction_size_1kb": {
+          "type": "integer",
+          "description": "Fee per 1KB of transaction size"
+        }
+      }
+    },
+    "RentFeeConfiguration": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Mirror of soroban_env_host::fees::RentFeeConfiguration",
+      "required": ["fee_per_write_1kb", "fee_per_rent_1kb", "fee_per_write_entry", "persistent_rent_rate_denominator", "temporary_rent_rate_denominator"],
+      "properties": {
+        "fee_per_write_1kb": {
+          "type": "integer",
+          "description": "Fee per 1KB written"
+        },
+        "fee_per_rent_1kb": {
+          "type": "integer",
+          "description": "Rent write fee per 1KB (compute_rent_write_fee_per_1kb)"
+        },
+        "fee_per_write_entry": {
+          "type": "integer",
+          "description": "Fee per entry written"
+        },
+        "persistent_rent_rate_denominator": {
+          "type": "integer",
+          "description": "Persistent rent rate denominator"
+        },
+        "temporary_rent_rate_denominator": {
+          "type": "integer",
+          "description": "Temporary rent rate denominator"
+        }
+      }
+    },
+    "ResourceFeeConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fee_configuration", "rent_fee_configuration"],
+      "properties": {
+        "fee_configuration": {
+          "$ref": "#/$defs/FeeConfiguration"
+        },
+        "rent_fee_configuration": {
+          "$ref": "#/$defs/RentFeeConfiguration"
+        },
+        "ledger_sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Ledger the transaction is applied in (for rent)"
+        }
+      }
     }
   },
   "properties": {
@@ -147,6 +233,10 @@
     "custom_auth_config": {
       "type": "object",
       "description": "Optional custom authentication configuration (flexible structure)"
+    },
+    "resource_fee_config": {
+      "$ref": "#/$defs/ResourceFeeConfig",
+      "description": "Optional network fee configuration; enables the Soroban resource fee check"
     }
   }
 }

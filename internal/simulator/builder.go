@@ -25,6 +25,7 @@ type SimulationRequestBuilder struct {
 	ledgerEntries             map[string]string
 	restorePreamble           map[string]interface{}
 	mockBaseFee               *uint32
+	resourceFeeConfig         *ResourceFeeConfig
 	enableOptimizationAdvisor bool
 	enableAssetSafety         bool
 	errors                    []string
@@ -121,6 +122,13 @@ func (b *SimulationRequestBuilder) WithMockBaseFee(baseFee uint32) *SimulationRe
 	return b
 }
 
+// WithResourceFeeConfig enables the Soroban resource fee check using the given
+// network fee configuration (see NewResourceFeeConfig).
+func (b *SimulationRequestBuilder) WithResourceFeeConfig(cfg *ResourceFeeConfig) *SimulationRequestBuilder {
+	b.resourceFeeConfig = cfg
+	return b
+}
+
 // WithOptimizationAdvisor enables the gas optimization advisor for the simulation.
 func (b *SimulationRequestBuilder) WithOptimizationAdvisor(enable bool) *SimulationRequestBuilder {
 	b.enableOptimizationAdvisor = enable
@@ -173,6 +181,10 @@ func (b *SimulationRequestBuilder) Build() (req *SimulationRequest, err error) {
 		req.MockBaseFee = b.mockBaseFee
 	}
 
+	if b.resourceFeeConfig != nil {
+		req.ResourceFeeConfig = b.resourceFeeConfig
+	}
+
 	req.EnableOptimizationAdvisor = b.enableOptimizationAdvisor
 	req.EnableAssetSafety = b.enableAssetSafety
 
@@ -196,6 +208,7 @@ func (b *SimulationRequestBuilder) Reset() *SimulationRequestBuilder {
 	b.ledgerEntries = make(map[string]string)
 	b.restorePreamble = nil
 	b.mockBaseFee = nil
+	b.resourceFeeConfig = nil
 	b.enableOptimizationAdvisor = false
 	b.errors = make([]string, 0)
 	return b
